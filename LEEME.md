@@ -49,7 +49,7 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/ejemplos.js` | Los dos ejemplos (aquí puedes añadir más) |
 | `js/app.js` | Une todas las piezas |
 | `manifest.webmanifest`, `sw.js`, `iconos/` | Lo que la hace instalable y usable sin conexión |
-| `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4, unas 45 páginas), que se descarga desde la pestaña *Descargas* |
+| `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4, unas 50 páginas), que se descarga desde la pestaña *Descargas* |
 | `pruebas/` | Pruebas automáticas de los cálculos y de los planos (opcional) |
 
 ---
