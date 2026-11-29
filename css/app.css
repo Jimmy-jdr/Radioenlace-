@@ -399,6 +399,7 @@ sub, sup { font-size: .72em; line-height: 0; }
 .botones-exportar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .botones-exportar .boton { margin-top: 0; flex: 1 1 14em; }
 .boton.secundario { background: var(--campo); color: var(--senal); border: 2px solid var(--senal); }
+a.boton { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 .boton { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--senal); color: #fff; font-weight: 700; margin-top: 8px; }
 @media (max-width: 520px) {
   .barra-ejercicio { padding-top: 8px; gap: 6px 10px; }

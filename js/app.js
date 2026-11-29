@@ -1049,6 +1049,10 @@ $('#pie-version').textContent = VERSION;
 $('#pie-mini-nombre').textContent = NOMBRE;
 $('#pie-mini-version').textContent = VERSION;
 $('#acerca-correo').addEventListener('click', () => contar('contacto-correo', 'Correo de contacto'));
+// Versión 1.5.1: manual de uso (el nombre del archivo lleva la versión de la app)
+$('#btn-manual').setAttribute('download', `Manual-Radioenlace-PtP-v${VERSION}.pdf`);
+$('#btn-manual').addEventListener('click', () => contar('descarga-manual', 'Descarga: manual de uso (PDF)'));
+$('#btn-manual-ver').addEventListener('click', () => contar('manual-abierto', 'Manual de uso abierto en el navegador'));
 $('#pie-registro').textContent = REGISTRO;
 $('#pie-registro').href = URL_REGISTRO;
 

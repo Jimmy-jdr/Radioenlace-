@@ -8,6 +8,7 @@ terrestre con factor k, presupuesto de enlace en espacio libre o con el modelo
 **mapas de cobertura** alrededor del transmisor, **altura mínima de las antenas** y
 **ejercicios aleatorios con comprobación automática** para clase (con su código QR) y
 **pérdidas de línea y accesorios** calculadas con los datos de las fichas de los fabricantes.
+Desde la 1.5.1 incluye un **manual de uso en PDF** (pestaña *Descargas*, tarjeta «Manual de uso»).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -48,6 +49,7 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/ejemplos.js` | Los dos ejemplos (aquí puedes añadir más) |
 | `js/app.js` | Une todas las piezas |
 | `manifest.webmanifest`, `sw.js`, `iconos/` | Lo que la hace instalable y usable sin conexión |
+| `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4, unas 45 páginas), que se descarga desde la pestaña *Descargas* |
 | `pruebas/` | Pruebas automáticas de los cálculos y de los planos (opcional) |
 
 ---
@@ -404,7 +406,7 @@ desde la 1.4, los ejercicios, las alturas aplicadas y los códigos QR (eventos `
 `alturas-aplicadas`, `ejercicio-creado`, `ejercicio-iniciado`, `ejercicio-comprobado`,
 `descarga-solucionario-csv`, `ejercicio-cobertura-creado`, `ejercicio-cobertura-iniciado`,
 `ejercicio-cobertura-comprobado`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
-`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo` y desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`).
+`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada` y desde la 1.5.1 `descarga-manual` y `manual-abierto`).
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador
 visible: los datos se consultan en el panel <https://radioenlace.goatcounter.com>.
 Las pruebas en `localhost` no se cuentan.

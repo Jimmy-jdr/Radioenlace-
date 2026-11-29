@@ -7,7 +7,7 @@
 // actualizar (zonas guardadas para usar sin conexión).
 // Al publicar una versión nueva, cambia el número de VERSION.
 // =====================================================================
-const VERSION = 'radioenlace-v1.5.0';
+const VERSION = 'radioenlace-v1.5.1';
 const NUCLEO = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/radio.js', './js/terreno.js', './js/modelos.js', './js/mapa.js',
@@ -55,7 +55,9 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(req).then((r) => {
       if (r.ok) { const copia = r.clone(); caches.open(VERSION).then((c) => c.put(req, copia)); }
       return r;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r
+      // El manual (1.5.1) no está en NUCLEO: se guarda al descargarlo; sin conexión y sin copia, aviso en vez de la página
+      || (url.pathname.endsWith('.pdf') ? new Response('El manual se guarda para usarlo sin conexión la primera vez que se descarga con conexión.', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8' } }) : caches.match('./index.html')))));
     return;
   }
 
