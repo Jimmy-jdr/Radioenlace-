@@ -36,6 +36,8 @@
       </div>
     </div>
     <div class="acciones">
+      <!-- Versión 1.5.4: vista básica para 1.º de CFGM Instalaciones de Telecomunicaciones (módulo 0365) -->
+      <button type="button" id="btn-vista" class="boton-cab boton-vista" aria-pressed="false" title="Vista básica para 1.º de Instalaciones de Telecomunicaciones (módulo 0365): oculta, sin borrarlo, lo avanzado"><span class="sw" aria-hidden="true"></span><span class="txt-largo">Vista básica 1.º IT</span><span class="txt-corto">1.º IT</span></button>
       <button type="button" id="btn-ejercicio" class="boton-cab" aria-pressed="false">Modo ejercicio</button>
     </div>
   </header>
@@ -95,7 +97,7 @@
             <div class="campo"><label for="cob-l">Pérdidas (dB)</label><input id="cob-l" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small></div>
           </div>
           <p id="cob-detalle" class="nota"></p>
-          <p id="cob-aviso-modelo" class="aviso-texto" hidden>En «Datos» está elegido el modelo de espacio libre: el mapa usará espacio libre más la difracción del obstáculo principal (UIT-R P.526). Para la cobertura se recomienda Longley–Rice. <button type="button" id="cob-usar-itm" class="boton secundario">Usar Longley–Rice</button></p>
+          <p id="cob-aviso-modelo" class="aviso-texto solo-completa" hidden>En «Datos» está elegido el modelo de espacio libre: el mapa usará espacio libre más la difracción del obstáculo principal (UIT-R P.526). Para la cobertura se recomienda Longley–Rice. <button type="button" id="cob-usar-itm" class="boton secundario">Usar Longley–Rice</button></p>
           <p id="cob-confirmar" class="aviso-texto" hidden><span id="cob-confirmar-texto"></span> Pulsa «Confirmar y calcular» para seguir.</p>
           <div class="cob-botones">
             <button type="button" id="cob-calcular" class="boton">Calcular cobertura</button>
@@ -161,7 +163,7 @@
         <div class="altmin-cuerpo">
           <p class="nota solo-ejercicio">En modo ejercicio se muestra al pulsar «Comprobar resultados».</p>
           <div class="solo-revelado">
-            <div class="altmin-p530 solo-revelado">
+            <div class="altmin-p530 solo-revelado solo-completa">
               <div class="campo"><label for="altmin-criterio">Criterio de despeje</label>
                 <select id="altmin-criterio">
                   <option value="60">60 % de r₁ con el factor k de «Datos»</option>
@@ -205,6 +207,7 @@
         <h2>Datos del enlace</h2>
         <label class="ejemplos"><span>Cargar ejemplo o ejercicio</span><select id="ejemplo"></select></label>
       </div>
+      <p id="nota-basica" class="nota-basica solo-basica"><b>Vista básica 1.º IT</b> (módulo 0365). Se calcula en espacio libre con la difracción del obstáculo principal. Longley–Rice, la disponibilidad, la capacidad, el detalle de las pérdidas de cada accesorio y los diagramas de archivo solo se ven en la vista completa, y lo que haya allí elegido se conserva. <span id="nota-basica-extra"></span></p>
       <form id="formulario" autocomplete="off" onsubmit="return false">
         <div class="tabla-sitios">
           <span></span><span class="col-cab"><i class="pastilla-a">A</i> Transmisor</span><span class="col-cab"><i class="pastilla-b">B</i> Receptor</span>
@@ -238,7 +241,7 @@
           <div class="campo"><input id="b-l" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Pérdidas del lado B (dB)"><small class="error"></small></div>
         </div>
 
-        <details id="lineas" class="lineas solo-revelado">
+        <details id="lineas" class="lineas solo-revelado solo-completa">
           <summary><span class="lin-tit">Pérdidas de cada lado: línea de transmisión y accesorios</span><small id="lin-resumen"></small></summary>
           <div class="lin-cuerpo">
             <p class="nota">Las pérdidas de cada lado se pueden escribir a mano (como hasta ahora) o <b>calcular</b> a partir de sus cables, guías de onda y accesorios, a la frecuencia del enlace, con los datos de las fichas de los fabricantes. Cada dato es un valor típico editable y tiene su fuente.</p>
@@ -253,20 +256,21 @@
 
         <!-- Versión 1.5.3: diagramas de radiación y apuntamiento de las antenas -->
         <details id="diagramas" class="lineas diagramas solo-sin-ejercicio">
-          <summary><span class="lin-tit">Antenas: diagramas de radiación y apuntamiento</span><small id="dia-resumen"></small></summary>
+          <summary><span class="lin-tit"><span class="solo-completa-i">Antenas: diagramas de radiación y apuntamiento</span><span class="solo-basica-i">Antenas: orientación y polarización</span></span><small id="dia-resumen"></small></summary>
           <div class="lin-cuerpo">
-            <p class="nota">Sin diagrama, la ganancia de cada antena es la de la tabla de arriba en cualquier dirección (como hasta ahora). Con un diagrama <b>de norma</b> (con la ganancia y, si se quiere, el ancho de haz de la ficha) o <b>de archivo</b> del fabricante, la app usa la ganancia de cada antena <b>hacia el otro extremo</b> según hacia dónde apunte, y calcula la pérdida por desapuntamiento.</p>
+            <p class="nota solo-basica">Cada antena se puede orientar <b>hacia el otro extremo</b> (lo normal) o <b>a mano</b>, con su acimut (rumbo) y su elevación. Si no apunta bien, recibe menos: la diferencia es la <b>pérdida por desorientación</b>. Para verla, la antena tiene que ser <b>directiva</b> (diagrama típico de la UIT-R F.1245-3 con la ganancia de la tabla); con «la misma en todas las direcciones» la ganancia no cambia.</p>
+            <p class="nota solo-completa">Sin diagrama, la ganancia de cada antena es la de la tabla de arriba en cualquier dirección (como hasta ahora). Con un diagrama <b>de norma</b> (con la ganancia y, si se quiere, el ancho de haz de la ficha) o <b>de archivo</b> del fabricante, la app usa la ganancia de cada antena <b>hacia el otro extremo</b> según hacia dónde apunte, y calcula la pérdida por desapuntamiento.</p>
             <div class="lin-lados">
               <section id="dia-a" class="lin-lado dia-lado" data-lado="a"></section>
               <section id="dia-b" class="lin-lado dia-lado" data-lado="b"></section>
             </div>
             <div class="dia-comun">
               <label class="interruptor"><input type="checkbox" id="dia-girada"> Antena B girada 90° (polarización cruzada)</label>
-              <label class="lin-num" style="--ancho:7em"><span>XPD (dB)</span><input id="dia-xpd" type="text" inputmode="decimal"></label>
+              <label class="lin-num solo-completa" style="--ancho:7em"><span>XPD (dB)</span><input id="dia-xpd" type="text" inputmode="decimal"></label>
               <p id="dia-pol" class="nota"></p>
             </div>
             <p id="dia-avisos" class="nota aviso-texto"></p>
-            <details class="lin-fuentes"><summary>Fuentes y criterios</summary><div id="dia-fuentes"></div></details>
+            <details class="lin-fuentes solo-completa"><summary>Fuentes y criterios</summary><div id="dia-fuentes"></div></details>
           </div>
         </details>
 
@@ -325,13 +329,17 @@
             <label for="obs-z">Obstáculo: cota de la cima (m)</label>
             <input id="obs-z" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small>
           </div>
-          <div class="campo">
+          <div class="campo solo-completa">
             <label for="modelo">Modelo de propagación</label>
             <select id="modelo"></select>
           </div>
+          <div class="campo solo-basica">
+            <span class="etq-campo">Modelo de propagación</span>
+            <output id="modelo-basica" class="dato">Espacio libre + difracción</output>
+          </div>
         </div>
 
-        <fieldset id="itm-opciones" class="opciones-itm" hidden>
+        <fieldset id="itm-opciones" class="opciones-itm solo-completa" hidden>
           <legend>Parámetros de Longley–Rice (ITM)</legend>
           <div class="rejilla-radio">
             <div class="campo">
@@ -397,7 +405,7 @@
         </dl>
         <p id="veredicto-fresnel" class="veredicto solo-revelado"></p>
       </article>
-      <article id="tarjeta-itm" class="tarjeta resultado" hidden>
+      <article id="tarjeta-itm" class="tarjeta resultado solo-completa" hidden>
         <div class="tarjeta-cab"><h2>Longley–Rice (ITM) y evaluación</h2></div>
         <p id="itm-aviso" class="aviso-texto" hidden></p>
         <dl class="cifras">
@@ -425,7 +433,7 @@
         <p id="veredicto-global" class="veredicto solo-revelado"></p>
       </article>
     </div>
-    <details id="disp" class="tarjeta disp solo-revelado">
+    <details id="disp" class="tarjeta disp solo-revelado solo-completa">
       <summary><span class="disp-tit">Disponibilidad del enlace</span> <small>UIT-R P.530-19: multitrayecto, lluvia y nieve húmeda</small></summary>
       <div class="disp-cuerpo">
         <p class="nota">Porcentaje del año en que el enlace queda fuera de servicio porque el desvanecimiento supera el margen. Usa los mapas climáticos oficiales de la UIT para el punto medio del trayecto (incluidos para España, Baleares, Canarias, Ceuta y Melilla). Si tienes datos locales, escríbelos: tienen prioridad.</p>
@@ -447,7 +455,7 @@
         </details>
       </div>
     </details>
-    <details id="cap" class="tarjeta disp cap solo-revelado">
+    <details id="cap" class="tarjeta disp cap solo-revelado solo-completa">
       <summary><span class="disp-tit">Capacidad según la modulación</span> <small>ETSI EN 302 217-2: Mbit/s, umbrales y modulación adaptativa</small></summary>
       <div class="disp-cuerpo">
         <p class="nota">Velocidad binaria de cada modulación en el canal elegido, R<sub>b</sub> = CS/(1 + α)·log<sub>2</sub>M·r, comparada con la capacidad mínima (RIC) que exige la norma europea. Marca las modulaciones que admite tu equipo: con una sola es un enlace de modulación fija; con varias, de modulación adaptativa, y la app calcula con la P.530 cuánto tiempo funciona cada una.</p>
@@ -485,6 +493,7 @@
     <article class="tarjeta">
       <div class="tarjeta-cab"><h2>Compartir</h2></div>
       <p class="nota">Crea un enlace con todos los datos de este radioenlace. Si el modo ejercicio está activo, el enlace abre el ejercicio con los resultados ocultos. El código QR se genera aquí mismo, también sin conexión, para proyectarlo o imprimirlo.</p>
+      <p class="nota solo-basica">Estás en la vista básica 1.º IT: el enlace y el código QR abren la app en la vista básica.</p>
       <div class="fila-botones">
         <button type="button" id="btn-compartir" class="boton">Compartir enlace</button>
         <button type="button" id="btn-qr" class="boton secundario">Código QR</button>
@@ -494,6 +503,7 @@
     <article class="tarjeta">
       <div class="tarjeta-cab"><h2>Ejercicios para clase</h2></div>
       <p class="nota">Crea un ejercicio aleatorio con comprobación automática: cada alumno escribe su número de lista y recibe datos distintos. Para un ejercicio con el mapa de cobertura, calcula antes el mapa (pestaña <a href="#enlace" class="enlace-vista">Enlace</a>) y pulsa «Crear ejercicio con este mapa».</p>
+      <p class="nota solo-basica">En la vista básica 1.º IT se ofrecen los niveles 1 a 4, y los enlaces y códigos QR que se creen abren la app en la vista básica.</p>
       <div class="fila-botones">
         <button type="button" id="btn-ej-aleatorio" class="boton">Ejercicio aleatorio…</button>
       </div>
@@ -563,7 +573,7 @@
     <article class="tarjeta acerca">
       <div class="acerca-cab">
         <img src="iconos/icono-192.png" alt="" width="64" height="64">
-        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.5.3</span> · planificador didáctico de radioenlaces punto a punto</p></div>
+        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.5.4</span> · planificador didáctico de radioenlaces punto a punto</p></div>
       </div>
       <p>Radioenlace PtP sirve para diseñar y comprobar un radioenlace entre dos puntos: se colocan las antenas en el mapa, la app descarga el relieve real del terreno y calcula si la señal llega, con cuánto margen y durante qué parte del año. Funciona en el móvil y en el ordenador, se puede instalar y trabaja sin conexión.</p>
       <h3>Para quién es</h3>
@@ -572,6 +582,7 @@
         <li><b>Estudiantes universitarios</b> de ingeniería que quieren contrastar sus cálculos con las Recomendaciones de la UIT.</li>
         <li><b>Docentes</b>, que pueden crear ejercicios con datos distintos para cada alumno y corregirlos con la propia app.</li>
       </ul>
+      <p>La <b>vista básica 1.º IT</b> (botón de la cabecera, junto a «Modo ejercicio») está pensada para 1.º del CFGM Instalaciones de Telecomunicaciones, módulo 0365 Instalaciones de radiocomunicaciones: deja el mapa, el perfil con la línea de visión y la zona de Fresnel, el presupuesto sencillo, la altura mínima, la orientación de las antenas, el mapa de cobertura y los ejercicios de los niveles 1 a 4, y oculta sin borrarlo lo avanzado. Un enlace o un código QR creado en esa vista la abre directamente.</p>
       <h3>Qué calcula</h3>
       <ul>
         <li><b>Perfil del terreno</b> con el relieve del IGN, curvatura de la Tierra (factor k) y zona de Fresnel.</li>
@@ -597,7 +608,7 @@
   </main>
 
   <footer class="pie">
-    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.5.3</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
+    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.5.4</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
   </footer>
 </div>
 
@@ -627,6 +638,7 @@
   <div role="dialog" aria-modal="true" aria-labelledby="hoja-ej-tit">
     <h3 id="hoja-ej-tit">Ejercicio aleatorio</h3>
     <p class="nota">Cada alumno abre el enlace, escribe su número de lista y recibe sus propios datos (los mismos en cualquier dispositivo). Escribe sus resultados y la app le dice cuáles son correctos.</p>
+    <p class="nota solo-basica"><b>Vista básica 1.º IT:</b> niveles 1 a 4. El enlace y el código QR del ejercicio abren la app en la vista básica.</p>
     <div class="campo"><label for="ej-nivel">Nivel</label><select id="ej-nivel"></select></div>
     <p id="ej-nivel-texto" class="nota"></p>
     <label class="interruptor"><input type="checkbox" id="ej-sol" checked> Permitir ver la solución</label>
@@ -669,7 +681,7 @@
     <h3 id="hoja-qr-tit">Código QR</h3>
     <div class="qr-que" role="radiogroup" aria-label="Qué dirección lleva el código">
       <label><input type="radio" name="qr-que" value="enlace" checked> <span id="qr-que-enlace">Este enlace</span></label>
-      <label><input type="radio" name="qr-que" value="app"> La app (sin datos)</label>
+      <label><input type="radio" name="qr-que" value="app"> <span id="qr-que-app">La app (sin datos)</span></label>
     </div>
     <div id="qr-imagen" class="qr-imagen"></div>
     <p id="qr-info" class="nota"></p>

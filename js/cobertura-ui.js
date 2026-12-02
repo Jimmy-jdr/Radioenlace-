@@ -25,7 +25,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const MODOS = { 1: 'línea de visión', 2: 'difracción', 3: 'dispersión troposférica' };
 
 export function iniciarCobertura(h) {
-  // h = { mapa, estado(), entradas(), guardar(), toast(), contar(), ocultando(), ponerB(geo, rx), usarITM(), f, esc,
+  // h = { mapa, estado(), entradas(), guardar(), toast(), contar(), ocultando(), modelo() (1.5.4: el que se aplica), ponerB(geo, rx), usarITM(), f, esc,
   //       mapaVisibleEnEjercicio(), marcando(geo), alCambiarResultado() }
   const { mapa, f, esc } = h;
   const mb = (bytes) => `${f(bytes / 1e6, bytes < 1e7 ? 1 : 0)} MB`;
@@ -98,7 +98,7 @@ export function iniciarCobertura(h) {
     return {
       a: { lat: s.a.lat, lon: s.a.lon }, terreno: s.terreno === 'ign' ? 'ign' : 'plano',
       fMHz: e.fMHz, ptxDbm: e.ptxDbm, gtx: e.gtx, ltx: e.ltx, hA: e.hA, sens: e.sens, k: e.k,
-      rx, modelo: s.modelo, itm: { ...s.itm }, radioKm: c.radio, N: C.RESOLUCIONES[c.res],
+      rx, modelo: h.modelo ? h.modelo() : s.modelo, itm: { ...s.itm }, radioKm: c.radio, N: C.RESOLUCIONES[c.res],
     };
   }
 

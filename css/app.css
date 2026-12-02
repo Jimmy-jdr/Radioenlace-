@@ -727,3 +727,39 @@ input.calculado { background: var(--fondo); color: var(--senal); font-weight: 60
 .dia-comun p { flex: 1 1 100%; margin: 0; }
 .hoja > div.hoja-ancha { width: min(100%, 720px); }
 @media (max-width: 520px) { .dia-polares .dia-svg { width: 130px; } }
+
+/* ---------- Versión 1.5.4: vista básica 1.º IT (CFGM Instalaciones de Telecomunicaciones, módulo 0365) ---------- */
+/* La clase «basica» va en <body> para que también alcance a las hojas (diálogos), que están fuera de #app. */
+.solo-basica, .solo-basica-i { display: none; }
+body.basica .solo-basica { display: block; }
+body.basica .campo.solo-basica { display: grid; }
+body.basica .solo-basica-i { display: inline; }
+body.basica .solo-completa, body.basica .solo-completa-i { display: none !important; }
+#app.ejercicio:not(.revelado) .solo-basica.solo-revelado { display: none !important; }
+.boton-vista { display: inline-flex; align-items: center; gap: 8px; }
+.boton-vista .sw {
+  position: relative; flex: none; width: 30px; height: 18px; border-radius: 9px;
+  background: rgba(255, 255, 255, .22); border: 1px solid rgba(255, 255, 255, .35); transition: background .15s;
+}
+.boton-vista .sw::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+  background: #fff; transition: transform .15s;
+}
+.boton-vista[aria-pressed="true"] { background: #fff; color: var(--cab); border-color: #fff; font-weight: 600; }
+.boton-vista[aria-pressed="true"] .sw { background: #2ee0cf; border-color: #11a596; }
+.boton-vista[aria-pressed="true"] .sw::after { transform: translateX(12px); }
+@media (prefers-reduced-motion: reduce) { .boton-vista .sw, .boton-vista .sw::after { transition: none; } }
+@media (max-width: 520px) {
+  /* Móvil: «1.º IT» y «Ejercicio» en la misma línea que el nombre */
+  .acciones { flex-wrap: nowrap; gap: 6px; }
+  .boton-cab { padding: 0 9px; font-size: 14px; }
+  .marca { gap: 8px; } .logo { width: 32px; height: 32px; } .marca h1 { font-size: 17px; white-space: nowrap; }
+  .boton-vista { gap: 6px; } .boton-vista .sw { width: 26px; } .boton-vista[aria-pressed="true"] .sw::after { transform: translateX(8px); }
+}
+@media (max-width: 374px) { .boton-vista .sw { display: none; } .cabecera { padding-left: 10px; padding-right: 10px; } }
+.nota-basica {
+  margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.45;
+  background: color-mix(in srgb, #2ee0cf 12%, var(--papel)); border: 1px solid color-mix(in srgb, #11a596 45%, var(--linea));
+}
+.etq-campo { font-size: 14px; color: var(--suave); }
+.dia-basica-tipo { margin: 6px 0 2px; }

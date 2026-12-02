@@ -65,6 +65,22 @@ let ultimoAntenas = null;   // ganancias hacia el otro extremo del último recá
 let configPendiente = null; // ?g=…: ejercicio aleatorio que espera el identificador del alumno
 let avisoInicial = '';
 
+// ---------------------------------------------------------------------
+// Vista básica 1.º IT (versión 1.5.4): 1.º del CFGM Instalaciones de Telecomunicaciones, módulo 0365.
+// Es una preferencia del dispositivo (no forma parte de los datos del enlace). Oculta sin borrar lo
+// avanzado: con ella se calcula en espacio libre + difracción P.526, sin gases, con el criterio del 60 %
+// y sin disponibilidad ni capacidad; lo elegido en la vista completa se conserva y vuelve al salir.
+// Los enlaces y QR creados en esta vista llevan «vista=basica».
+// ---------------------------------------------------------------------
+const CLAVE_VISTA = 'radioenlace-vista-v1';
+let vista = 'completa';
+try { if (localStorage.getItem(CLAVE_VISTA) === 'basica') vista = 'basica'; } catch { /* sin almacenamiento */ }
+let vistaDesdeEnlace = false;
+const basica = () => vista === 'basica';
+const modeloEf = () => (basica() ? 'espacio-libre' : estado.modelo);
+const p530Ef = () => !basica() && estado.altcrit.criterio === 'p530';
+const conVista = (url, b = basica()) => (b ? `${url}${url.includes('?') ? '&' : '?'}vista=basica` : url);
+
 const ALTCRIT_DEFECTO = { criterio: '60', obstaculo: 'aislado', clima: 'templado' };
 function copiaEjemplo(id) {
   const e = EJEMPLOS[id];
@@ -80,6 +96,12 @@ function copiaEjemplo(id) {
 // Enlaces: ?e=… (todas las versiones), ?z=… (comprimido, 1.4) y ?g=… (ejercicio aleatorio, 1.4)
 async function estadoInicial() {
   const q = new URLSearchParams(location.search);
+  const qv = q.get('vista');
+  if (qv === 'basica' || qv === 'completa') {
+    vista = qv;
+    vistaDesdeEnlace = qv === 'basica';
+    try { localStorage.setItem(CLAVE_VISTA, qv); } catch { /* sin almacenamiento */ }
+  }
   if (q.get('g')) {
     configPendiente = paramAConfig(q.get('g'));
     if (!configPendiente) avisoInicial = 'El enlace del ejercicio no es válido.';
@@ -153,7 +175,7 @@ function guardar() {
 const urlApp = () => `${location.origin}${location.pathname}`;
 async function enlaceDe(datos) {
   const { clave, valor } = await codificarDatos(datos);
-  return `${urlApp()}?${clave}=${valor}`;
+  return conVista(`${urlApp()}?${clave}=${valor}`);
 }
 // Ejercicio aleatorio: solo su configuración (?g=); ejercicio de cobertura: los datos
 // sin el identificador ni las respuestas del alumno; si no, todos los datos.
@@ -258,7 +280,7 @@ const claveTerreno = () => (estado.terreno === 'obstaculo' ? `obstaculo:${estado
 
 // Las opciones de Longley–Rice solo se ven con ese modelo elegido
 function mostrarOpcionesModelo() {
-  $('#itm-opciones').hidden = estado.modelo !== 'longley-rice';
+  $('#itm-opciones').hidden = modeloEf() !== 'longley-rice';
 }
 
 function errorCampo(el, msg) {
@@ -453,7 +475,7 @@ function altitudMediaKm(e, vigente) {
   return Math.max(0, (zA + e.hA + zB + e.hB) / 2000);
 }
 function gasesActuales(e, dKm, vigente) {
-  if (!estado.gases) return null;
+  if (!estado.gases || basica()) return null;
   const datos = disp?.datos();
   if (!datos) disp?.necesitaDatos();
   const altKm = altitudMediaKm(e, vigente);
@@ -466,7 +488,7 @@ function gasesActuales(e, dKm, vigente) {
   return { ...atenuacionGases({ fGHz: e.fMHz / 1000, dKm, altKm, T, rho }), altKm, origen };
 }
 function alturasSegunCriterio(e, dKm) {
-  if (estado.altcrit.criterio !== 'p530') return R.alturasMinimas(analisis);
+  if (!p530Ef()) return R.alturasMinimas(analisis);
   return alturasMinimasP530({
     dKm, clima: estado.altcrit.clima, obstaculo: estado.altcrit.obstaculo,
     analizar: (k) => R.analizarPerfil({ perfil: perfil.puntos, hA: e.hA, hB: e.hB, fMHz: e.fMHz, k }),
@@ -497,13 +519,13 @@ function entradaDisponibilidad(ctx, vigente) {
   return { dKm, fGHz: e.fMHz / 1000, pol: estado.itm.pol, yA: an.yA, yB: an.yB, ht, F, clima, nieve: estado.disp.nieve, formulaF, sustitucionF };
 }
 function disponibilidadActual(ctx, vigente) {
-  if (!disp?.abierta()) return null;
+  if (basica() || !disp?.abierta()) return null;
   const ent = entradaDisponibilidad(ctx, vigente);
   return ent.pendiente ? ent : calcularDisponibilidad(ent);
 }
 // Capacidad (versión 1.5): tabla de modulaciones con la disponibilidad de cada una
 function capacidadActual(ctx, vigente) {
-  if (!cap?.abierta()) return null;
+  if (basica() || !cap?.abierta()) return null;
   const e = ctx.e, base = { fGHz: e.fMHz / 1000, cap: estado.cap, sens: e.sens };
   if (!vigente || !ctx.an) return calcularCapacidad(base);
   const ent = entradaDisponibilidad(ctx, vigente);
@@ -588,7 +610,8 @@ function recalcular() {
   ultimoAntenas = ant;
   if (ant?.activo) { e.gtxMax = e.gtx; e.grxMax = e.grx; e.gtx = ant.a.g.co; e.grx = ant.b.g.co; e.lpol = ant.lpol; }
   dia?.alRecalcular();
-  const modelo = obtenerModelo(estado.modelo);
+  pintarNotaBasica();
+  const modelo = obtenerModelo(modeloEf());
   const resModelo = modelo.calcular({ dKm, fMHz: e.fMHz, perfil: vigente ? perfil.puntos : null, hA: e.hA, hB: e.hB, itm: estado.itm });
   // Versión 1.5: atenuación por gases (P.676) sumada al presupuesto si se pide
   const gases = gasesActuales(e, dKm, vigente);
@@ -604,7 +627,7 @@ function recalcular() {
     disp?.pintar(disp.abierta() ? { pendiente: 'Esperando el perfil del terreno.' } : null);
     const capR = capacidadActual(base, false);
     cap?.pintar(capR);
-    ultimoContexto = { ...base, an: null, dif: null, perfil: null, cap: capR, pasos: construirPasos({ ...base, an: null }, f).concat(pasosCapacidad(capR, f)) };
+    ultimoContexto = { ...base, an: null, dif: null, perfil: null, cap: capR, pasos: pasosVista(construirPasos({ ...base, an: null }, f).concat(pasosCapacidad(capR, f))) };
     ej?.alRecalcular();
     return; // el perfil llegará al terminar la descarga en curso
   }
@@ -629,12 +652,31 @@ function recalcular() {
   disp?.pintar(ctx.disp);
   ctx.cap = capacidadActual(ctx, vigente);
   cap?.pintar(ctx.cap);
-  const pasos = construirPasos(ctx, f).concat(pasosDisponibilidad(ctx.disp, f), pasosCapacidad(ctx.cap, f));
+  const pasos = pasosVista(construirPasos(ctx, f).concat(pasosDisponibilidad(ctx.disp, f), pasosCapacidad(ctx.cap, f)));
   pintarPasos(pasos);
   ultimoCalculo = { perdida: resModelo.perdida, prx: pres.prx, margen: pres.margen, r1Medio: analisis.r1Medio };
   ultimoContexto = { ...ctx, perfil, pasos };
   pintarComprobacion();
   ej?.alRecalcular();
+}
+
+// Vista básica: sin el desglose de la línea y los accesorios (el total L_A, L_B sí se usa y se ve)
+const pasosVista = (pasos) => (basica() ? pasos.filter((p) => !/^linea-/.test(p.id)) : pasos);
+
+// Nota de la vista básica (pestaña Datos): lo de la vista completa que sigue guardado
+function pintarNotaBasica() {
+  const caja = $('#nota-basica-extra');
+  if (!caja) return;
+  if (!basica()) { caja.textContent = ''; return; }
+  const guardado = [];
+  if (estado.modelo === 'longley-rice') guardado.push('el modelo Longley–Rice');
+  if (estado.gases) guardado.push('la atenuación por gases');
+  if (estado.altcrit.criterio === 'p530') guardado.push('el criterio de despeje de la P.530');
+  const t = [];
+  if (guardado.length) t.push(`En la vista completa están elegidos ${guardado.join(', ').replace(/, ([^,]*)$/, ' y $1')}: aquí no se aplican.`);
+  const calc = ['a', 'b'].filter((s) => estado[s].linea?.modo === 'calculada').map((s) => s.toUpperCase());
+  if (calc.length) t.push(`Las pérdidas de ${calc.join(' y ')} son las calculadas con su línea y sus accesorios (el detalle está en la vista completa).`);
+  caja.textContent = t.join(' ');
 }
 
 // ---------------------------------------------------------------------
@@ -644,7 +686,7 @@ const arriba01 = (h) => (h <= 0 ? 0 : Math.ceil(h * 10 - 1e-9) / 10);   // redon
 function dibujoAltura(an, alt) {
   if (!alt?.b || !$('#altmin').open || ocultando()) { $('#ley-altmin').hidden = true; return null; }
   $('#ley-altmin').hidden = false;
-  $('#ley-altmin').lastChild.textContent = estado.altcrit.criterio === 'p530' ? 'Altura mínima (P.530)' : 'Altura mínima (60 %)';
+  $('#ley-altmin').lastChild.textContent = p530Ef() ? 'Altura mínima (P.530)' : 'Altura mínima (60 %)';
   const v = estado.altmin, x = alt[v];
   if (v === 'a') return { yA: an.zA + Math.max(0, x.h), yB: an.yB, punto: x.punto, q: x.q };
   if (v === 'b') return { yA: an.yA, yB: an.zB + Math.max(0, x.h), punto: x.punto, q: x.q };
@@ -654,7 +696,7 @@ function pintarAlturas(alt) {
   const txt = (h) => (h <= 0 ? 'cualquier altura' : `${f(arriba01(h), 1)} m`);
   const donde = (p) => `${f(p.d / 1000, 2)} km de A (cota ${f(p.z, 0)} m)`;
   $('#altmin-var').value = estado.altmin;
-  const ac = estado.altcrit, p530 = ac.criterio === 'p530';
+  const ac = estado.altcrit, p530 = p530Ef();
   $('#altmin-criterio').value = ac.criterio;
   $('#altmin-obst').value = ac.obstaculo;
   $('#altmin-clima').value = ac.clima;
@@ -675,7 +717,7 @@ function pintarAlturas(alt) {
   $('#altmin-filas').innerHTML = filas.map(([t, x]) => `<tr><td>${esc(t)}</td><td class="num"><b>${txt(x.h)}</b></td><td>${x.h <= 0 ? '— (ya despeja)' : donde(x.punto)}</td></tr>`).join('');
   const notas = [];
   if (alt.sinCota) notas.push(`⚠ ${alt.sinCota} puntos sin cota no se han tenido en cuenta.`);
-  if (estado.modelo === 'longley-rice') notas.push('El criterio es geométrico (despeje de Fresnel con el factor k): no depende del modelo de propagación elegido.');
+  if (modeloEf() === 'longley-rice') notas.push('El criterio es geométrico (despeje de Fresnel con el factor k): no depende del modelo de propagación elegido.');
   if (p530) {
     const paso = (x) => (x.h <= 0 ? '' : x.paso === 1 ? 'paso 1' : 'paso 3');
     notas.push(`Paso que limita: B, ${paso(alt.b) || '—'}; A, ${paso(alt.a) || '—'}; misma altura, ${paso(alt.igual) || '—'}.`);
@@ -702,7 +744,7 @@ $('#altmin-aplicar').addEventListener('click', () => {
   if (v === 'b' || v === 'igual') estado.b.h = h;
   escribirFormulario();
   recalcular();
-  const p530 = estado.altcrit.criterio === 'p530';
+  const p530 = p530Ef();
   if (p530) contar('altura-p530-aplicada', 'Altura mínima con el criterio de la P.530 aplicada');
   else contar('alturas-aplicadas', 'Altura mínima de antena aplicada');
   const cumple = p530 ? 'cumplen el criterio de despeje de la P.530' : 'despejan el 60 % de r₁';
@@ -771,7 +813,7 @@ function pintarResumen(res, pres, an, dif) {
   d.textContent = an?.peor ? `${f(an.peor.relacion * 100, 0)} % de r₁` : '—';
   d.className = `oculta ${an ? { despejado: '', fresnel: 'aviso', obstruido: 'mal' }[an.estado] : ''}`;
   const fl = R.perdidasEspacioLibre(R.distanciaKm(estado.a, estado.b), entradas().fMHz);
-  $('#sum-nota').textContent = res.aviso && estado.modelo === 'longley-rice' && an ? res.aviso
+  $('#sum-nota').textContent = res.aviso && modeloEf() === 'longley-rice' && an ? res.aviso
     : !an ? 'Esperando el perfil del terreno.'
     : res.incluyeTerreno ? `Pérdidas calculadas con Longley–Rice (modo ${res.detalle.modoTexto.toLowerCase()}) para el ${f(res.parametros.tiempo, Number.isInteger(res.parametros.tiempo) ? 0 : 1)} % del tiempo: ${comparaEspacioLibre(res.perdida, fl, f)}. Ya incluyen el relieve.`
     : J > 0 ? `Incluye la pérdida por difracción estimada del obstáculo principal (J = ${f(J, 1)} dB, UIT-R P.526). En espacio libre serían ${f(res.perdida, 1)} dB de pérdidas y ${f(pres.margen, 1)} dB de margen.`
@@ -1010,6 +1052,36 @@ $('#btn-comprobar').addEventListener('click', () => {
 });
 
 // ---------------------------------------------------------------------
+// Vista básica 1.º IT (versión 1.5.4): interruptor junto a «Modo ejercicio»
+// ---------------------------------------------------------------------
+function aplicarVista() {
+  document.body.classList.toggle('basica', basica());
+  $('#btn-vista').setAttribute('aria-pressed', String(basica()));
+  $('#qr-que-app').textContent = basica() ? 'La app en la vista básica (sin datos)' : 'La app (sin datos)';
+}
+// Los ejercicios de los niveles 5 a 9 usan tarjetas de la vista completa
+const nivelAvanzado = () => !!estado.ejercicio && estado.generado?.n >= 5;
+function ponerVista(v) {
+  if (v === 'basica' && nivelAvanzado()) { toast(`Este ejercicio (nivel ${estado.generado.n}) necesita la vista completa.`); return false; }
+  vista = v === 'basica' ? 'basica' : 'completa';
+  try { localStorage.setItem(CLAVE_VISTA, vista); } catch { /* sin almacenamiento */ }
+  aplicarVista();
+  dia?.pintar();
+  escribirFormulario();
+  recalcular();
+  ej?.alCambiarVista();
+  return true;
+}
+$('#btn-vista').addEventListener('click', () => {
+  const nueva = basica() ? 'completa' : 'basica';
+  if (!ponerVista(nueva)) return;
+  if (nueva === 'basica') {
+    contar('vista-basica', 'Vista básica 1.º IT activada');
+    toast('Vista básica 1.º IT: espacio libre y difracción, niveles 1 a 4. Lo avanzado queda oculto, no se borra.');
+  } else toast('Vista completa: vuelve todo lo que estaba elegido.');
+});
+
+// ---------------------------------------------------------------------
 // Ejemplos, compartir, instalación
 // ---------------------------------------------------------------------
 function cargarEjemplo(id) {
@@ -1168,6 +1240,10 @@ function aplicarEstado() {
 }
 
 estado = await estadoInicial();
+// Un ejercicio de los niveles 5 a 9 en curso no se puede hacer en la vista básica
+if (basica() && nivelAvanzado()) { vista = 'completa'; try { localStorage.setItem(CLAVE_VISTA, vista); } catch { /* sin almacenamiento */ } }
+aplicarVista();
+if (vistaDesdeEnlace) contar('vista-basica-enlace', 'App abierta en la vista básica 1.º IT desde un enlace o QR');
 
 // ---------------------------------------------------------------------
 // Mapas de cobertura (versión 1.3)
@@ -1180,6 +1256,7 @@ cob = iniciarCobertura({
   toast,
   contar,
   ocultando,
+  modelo: modeloEf,     // versión 1.5.4: en la vista básica, espacio libre + difracción
   // «Poner B aquí»: B en el centro del píxel y, si el mapa usa una antena
   // receptora propia, también su altura, ganancia y pérdidas
   ponerB(geo, rx) {
@@ -1224,6 +1301,7 @@ dia = iniciarDiagramas({
   fMHz: () => R.aMHz(estado.f.v, estado.f.u),
   pol: () => estado.itm.pol,
   resultado: () => ultimoAntenas,
+  basica,
   leerNumero: R.leerNumero,
   recalcular() { recalcular(); escribirFormulario(document.activeElement); },
 });
@@ -1252,6 +1330,7 @@ cap = iniciarCapacidad({
 // ---------------------------------------------------------------------
 ej = iniciarEjercicios({
   mapa, f, esc, toast, contar, guardar, irA, urlApp, enlaceDe,
+  basica, conVista, ponerVista,   // versión 1.5.4: vista básica 1.º IT
   estado: () => estado,
   cob: () => cob,
   revelado: () => revelado,
@@ -1294,4 +1373,4 @@ if (configPendiente) ej.pedirId({ tipo: 'aleatorio', cfg: configPendiente });
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* sin modo sin conexión */ });
 }
-window.__app = { get estado() { return estado; }, get analisis() { return analisis; }, get perfil() { return perfil; }, get calculo() { return ultimoCalculo; }, get contexto() { return ultimoContexto; }, mapa, get cobertura() { return cob; }, get ejercicios() { return ej; }, get revelado() { return revelado; }, enlaceCompartir, recalcular };
+window.__app = { get estado() { return estado; }, get analisis() { return analisis; }, get perfil() { return perfil; }, get calculo() { return ultimoCalculo; }, get contexto() { return ultimoContexto; }, mapa, get cobertura() { return cob; }, get ejercicios() { return ej; }, get revelado() { return revelado; }, enlaceCompartir, recalcular, get vista() { return vista; }, ponerVista };

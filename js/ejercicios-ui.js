@@ -19,9 +19,14 @@ const $ = (s, el = document) => el.querySelector(s);
 
 export function iniciarEjercicios(h) {
   // h = { mapa, f, esc, toast, contar, guardar, irA, urlApp(), enlaceDe(), estado(), cob(), revelado(), revelar(si),
-  //       modoEjercicio(si), aplicarModoEjercicio(), ponerColocar(id), cargarEjemplo(id), cargarEstado(parcial), ponerB(geo, rx), restaurarB(o) }
+  //       modoEjercicio(si), aplicarModoEjercicio(), ponerColocar(id), cargarEjemplo(id), cargarEstado(parcial), ponerB(geo, rx), restaurarB(o),
+  //       basica(), conVista(url, b), ponerVista(v) }   ← versión 1.5.4: vista básica 1.º IT
   const { f, esc } = h;
-  const urlEjercicio = (cfg) => `${h.urlApp()}?g=${E.configAParam(cfg)}`;
+  const basica = () => !!h.basica?.();
+  const conVista = (url, b) => (h.conVista ? h.conVista(url, b) : url);
+  // Versión 1.5.4: un ejercicio creado en la vista básica abre la app en la vista básica (&vista=basica)
+  const urlEjercicio = (cfg, b = basica()) => conVista(`${h.urlApp()}?g=${E.configAParam(cfg)}`, b);
+  const NIVEL_MAX_BASICA = 4;
   const marca = (c) => (!c ? '' : c.vacia ? '<span class="aviso-texto">sin contestar</span>'
     : c.ok ? '<span class="ok-texto">✓ correcto</span>' : '<span class="mal-texto">✗ revisa</span>');
 
@@ -53,21 +58,29 @@ export function iniciarEjercicios(h) {
   }
 
   // ---------- Creación (profesor) ----------
-  $('#ej-nivel').innerHTML = Object.entries(E.NIVELES).map(([n, x]) => `<option value="${n}">${esc(x.titulo)}</option>`).join('');
+  // Versión 1.5.4: en la vista básica solo los niveles 1 a 4
+  function opcionesNivel() {
+    const sel = $('#ej-nivel'), antes = +sel.value || 1, max = basica() ? NIVEL_MAX_BASICA : 9;
+    sel.innerHTML = Object.entries(E.NIVELES).filter(([n]) => +n <= max).map(([n, x]) => `<option value="${n}">${esc(x.titulo)}</option>`).join('');
+    sel.value = String(Math.min(antes, max));
+    textoNivel();
+  }
   const textoNivel = () => { $('#ej-nivel-texto').textContent = E.NIVELES[$('#ej-nivel').value].texto; };
   $('#ej-nivel').addEventListener('change', textoNivel);
-  textoNivel();
-  let creado = null;
+  opcionesNivel();
+  let creado = null, vistaCreado = false;
   function abrirCrear() {
+    opcionesNivel();
     $('#ej-creado').hidden = true;
     creado = null;
     abrir('#hoja-ej');
   }
   $('#ej-crear').addEventListener('click', () => {
     creado = { v: 1, c: E.nuevoCodigo(), n: +$('#ej-nivel').value, s: $('#ej-sol').checked ? 1 : 0 };
-    const url = urlEjercicio(creado);
+    vistaCreado = basica() && creado.n <= NIVEL_MAX_BASICA;
+    const url = urlEjercicio(creado, vistaCreado);
     const caja = $('#ej-creado');
-    caja.innerHTML = `<p class="codigo-ej">Código <b>${creado.c}</b> · ${esc(E.NIVELES[creado.n].titulo)}${creado.s ? '' : ' · sin ver la solución'}</p>
+    caja.innerHTML = `<p class="codigo-ej">Código <b>${creado.c}</b> · ${esc(E.NIVELES[creado.n].titulo)}${creado.s ? '' : ' · sin ver la solución'}${vistaCreado ? ' · vista básica 1.º IT' : ''}</p>
       <div class="campo"><label for="ej-url">Enlace para los alumnos</label><input id="ej-url" type="text" readonly value="${esc(url)}"></div>
       <div class="botones-exportar">
         <button type="button" data-acc="copiar" class="boton">Copiar enlace</button>
@@ -84,7 +97,7 @@ export function iniciarEjercicios(h) {
   $('#ej-creado').addEventListener('click', async (e) => {
     const acc = e.target.closest('[data-acc]')?.dataset.acc;
     if (!acc || !creado) return;
-    const url = urlEjercicio(creado);
+    const url = urlEjercicio(creado, vistaCreado);
     if (acc === 'copiar') copiar(url, $('#ej-url'));
     if (acc === 'qr') abrirQR(url, 'Este ejercicio', `ejercicio_${creado.c}`);
     if (acc === 'probar') { cerrar('#hoja-ej'); pedirId({ tipo: 'aleatorio', cfg: creado }); }
@@ -129,12 +142,18 @@ export function iniciarEjercicios(h) {
       h.toast(`Identificador: ${id}. Calcula el mapa de cobertura para ver tus puntos.`);
       return;
     }
+    // Versión 1.5.4: los niveles 5 a 9 necesitan tarjetas de la vista completa
+    let avisoVista = '';
+    if (p.cfg.n > NIVEL_MAX_BASICA && basica()) {
+      h.ponerVista?.('completa');
+      avisoVista = `El nivel ${p.cfg.n} necesita la vista completa: se ha desactivado la vista básica. `;
+    }
     try {
       const { datos } = E.generarDatos(p.cfg, id);
       h.cargarEstado({ ...E.datosAEstado(datos), ejercicio: true, generado: { c: p.cfg.c, n: p.cfg.n, s: p.cfg.s, id, resp: {} } });
       h.irA('calculos');
       h.contar('ejercicio-iniciado', 'Ejercicio aleatorio iniciado');
-      h.toast(`Ejercicio ${p.cfg.c} para «${id}»: lee el enunciado y escribe tus resultados.`);
+      h.toast(`${avisoVista}Ejercicio ${p.cfg.c} para «${id}»: lee el enunciado y escribe tus resultados.`);
     } catch (err) { h.toast(`No se pudo crear el ejercicio: ${err.message}`); }
   }
   $('#id-empezar').addEventListener('click', empezar);
@@ -316,7 +335,7 @@ export function iniciarEjercicios(h) {
     abrir('#hoja-ejcob');
   });
   $('#ejcob-crear').addEventListener('click', () => {
-    const cfg = { c: E.nuevoCodigo(), modo: $('#ejcob-modo').value, n: +$('#ejcob-n').value, s: $('#ejcob-sol').checked ? 1 : 0, fijos: null };
+    const cfg = { c: E.nuevoCodigo(), modo: $('#ejcob-modo').value, n: +$('#ejcob-n').value, s: $('#ejcob-sol').checked ? 1 : 0, fijos: null, basica: basica() };
     if ($('#ejcob-puntos').value === 'fijos') {
       cerrar('#hoja-ejcob');
       marcado = { cfg, puntos: [] };
@@ -361,7 +380,7 @@ export function iniciarEjercicios(h) {
     const url = await h.enlaceDe({ ...datos, ejercicio: true, ejcob: { c: cfg.c, modo: cfg.modo, n: cfg.n, s: cfg.s, fijos: cfg.fijos } });
     creadoCob = { cfg, url };
     const caja = $('#ejcob-creado');
-    caja.innerHTML = `<p class="codigo-ej">Código <b>${cfg.c}</b> · ${cfg.modo === 'lectura' ? 'lectura del mapa' : 'predicción'} · ${cfg.fijos ? `${cfg.fijos.length} puntos fijos` : `${cfg.n} puntos aleatorios por alumno`}${cfg.s ? '' : ' · sin ver la solución'}</p>
+    caja.innerHTML = `<p class="codigo-ej">Código <b>${cfg.c}</b> · ${cfg.modo === 'lectura' ? 'lectura del mapa' : 'predicción'} · ${cfg.fijos ? `${cfg.fijos.length} puntos fijos` : `${cfg.n} puntos aleatorios por alumno`}${cfg.s ? '' : ' · sin ver la solución'}${cfg.basica ? ' · vista básica 1.º IT' : ''}</p>
       <div class="campo"><label for="ejcob-url">Enlace para los alumnos</label><input id="ejcob-url" type="text" readonly value="${esc(url)}"></div>
       <div class="botones-exportar">
         <button type="button" data-acc="copiar" class="boton">Copiar enlace</button>
@@ -426,7 +445,8 @@ export function iniciarEjercicios(h) {
   // 4. Código QR
   // =====================================================================
   let qr = { enlace: '', nombre: 'radioenlace', actual: null };
-  const textoQR = () => ($('#hoja-qr input[name="qr-que"]:checked').value === 'app' ? h.urlApp() : qr.enlace);
+  // Versión 1.5.4: «La app (sin datos)» en la vista básica abre la app en la vista básica
+  const textoQR = () => ($('#hoja-qr input[name="qr-que"]:checked').value === 'app' ? conVista(h.urlApp(), basica()) : qr.enlace);
   function pintarQR() {
     const texto = textoQR();
     try {
@@ -450,7 +470,7 @@ export function iniciarEjercicios(h) {
     h.contar('qr-generado', 'Código QR generado');
   }
   $('#hoja-qr').addEventListener('change', (e) => { if (e.target.name === 'qr-que') pintarQR(); });
-  const nombreQR = (ext) => `qr_${$('#hoja-qr input[name="qr-que"]:checked').value === 'app' ? 'radioenlace_app' : qr.nombre}.${ext}`;
+  const nombreQR = (ext) => `qr_${$('#hoja-qr input[name="qr-que"]:checked').value === 'app' ? (basica() ? 'radioenlace_app_basica' : 'radioenlace_app') : qr.nombre}.${ext}`;
   $('#qr-svg').addEventListener('click', async () => {
     if (!qr.actual) return;
     const r = await descargar(qrSVG(qr.actual, { modulo: 10 }), nombreQR('svg'), 'image/svg+xml');
@@ -490,6 +510,7 @@ export function iniciarEjercicios(h) {
     alRecalcular() { pintar(); },
     alCambiarEjercicio() { pintar(); pintarCob(); },
     alCambiarCobertura() { pintarCob(); },
+    alCambiarVista() { opcionesNivel(); },
     aplicarEstado() {
       cachePuntos = null;
       delete $('#ej-respuestas').dataset.clave;

@@ -8,7 +8,8 @@ terrestre con factor k, presupuesto de enlace en espacio libre o con el modelo
 **mapas de cobertura** alrededor del transmisor, **altura mínima de las antenas** y
 **ejercicios aleatorios con comprobación automática** para clase (con su código QR) y
 **pérdidas de línea y accesorios** calculadas con los datos de las fichas de los fabricantes.
-Desde la 1.5.1 incluye un **manual de uso en PDF** (pestaña *Descargas*, tarjeta «Manual de uso»).
+Desde la 1.5.1 incluye un **manual de uso en PDF** (pestaña *Descargas*, tarjeta «Manual de uso») y, desde
+la 1.5.4, una **vista básica 1.º IT** para 1.º del CFGM Instalaciones de Telecomunicaciones (apartado 18).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -97,7 +98,7 @@ PDF, DXF y KML lo toman de ahí. Cambia también el código y el enlace de las l
 
 - **Enlace:** copia la dirección de GitHub Pages y pégala en el aula virtual.
 - **Código QR:** en la pestaña *Descargas*, pulsa **Código QR** y elige *La app (sin
-  datos)* o *Este enlace*. Se genera en la propia app, también sin conexión: **Pantalla
+  datos)* o *Este enlace*. En la vista básica 1.º IT, los dos abren la app en la vista básica. Se genera en la propia app, también sin conexión: **Pantalla
   completa** para proyectarlo, o descárgalo en **PNG** o **SVG** para imprimirlo.
 - **Compartir un ejercicio concreto:** dentro de la app, prepara los datos y pulsa
   **Compartir**. Se genera un enlace que abre la app con esos mismos emplazamientos y
@@ -162,7 +163,9 @@ Si no quieres instalar nada, publícala directamente (apartado 2) y pruébala al
    el 60 % de la 1.ª zona de Fresnel; se dibuja en el perfil y se puede aplicar.
 7. **Descargas:** enlace y código QR, ejercicios para clase, planos PDF/DXF/KML, tablas CSV
    para Excel y la cobertura en KMZ, PNG y CSV.
-8. **Acerca de** (desde la 1.4.3): qué hace la app, para quién es, qué calcula, fuentes de los
+8. **Vista básica 1.º IT** (desde la 1.5.4): botón de la cabecera, junto a *Modo ejercicio*. Deja solo
+   lo que se trabaja en 1.º de Instalaciones de Telecomunicaciones (apartado 18).
+9. **Acerca de** (desde la 1.4.3): qué hace la app, para quién es, qué calcula, fuentes de los
    datos, privacidad, licencia completa, registro en Safe Creative y correo de contacto
    (jimmy.jdr112@gmail.com). Las demás pestañas solo llevan una línea con el autor y la licencia.
 
@@ -410,7 +413,7 @@ desde la 1.4, los ejercicios, las alturas aplicadas y los códigos QR (eventos `
 `alturas-aplicadas`, `ejercicio-creado`, `ejercicio-iniciado`, `ejercicio-comprobado`,
 `descarga-solucionario-csv`, `ejercicio-cobertura-creado`, `ejercicio-cobertura-iniciado`,
 `ejercicio-cobertura-comprobado`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
-`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada` y desde la 1.5.1 `descarga-manual` y `manual-abierto`).
+`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR)).
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador
 visible: los datos se consultan en el panel <https://radioenlace.goatcounter.com>.
 Las pruebas en `localhost` no se cuentan.
@@ -520,6 +523,40 @@ primer lóbulo lateral de la F.699-9.
   fuera del eje.
 - Antena B girada 90° (polarización cruzada): UIT-R F.699-9, recomienda 7.1, con los cortes
   contrapolares del archivo o, si no los hay, con una XPD de 27 dB (editable).
+
+---
+
+## 18. Vista básica 1.º IT (desde la 1.5.4)
+
+Pensada para **1.º del CFGM Instalaciones de Telecomunicaciones**, módulo **0365 Instalaciones de
+radiocomunicaciones** (UT1–UT3, UT5 orientación de antenas, UT6 medidas de cobertura y UT7). Es la misma app:
+se activa y desactiva con el botón **«Vista básica 1.º IT»** de la cabecera (en el móvil, «1.º IT»), junto a
+*Modo ejercicio*, y el dispositivo la recuerda.
+
+| Se ve | Queda oculto (no se borra) |
+|---|---|
+| Mapa A–B, distancia y rumbo | Longley–Rice y sus parámetros |
+| Perfil con la línea de visión, la 1.ª zona de Fresnel y el 60 % | Disponibilidad (UIT-R P.530) y gases |
+| Presupuesto sencillo: potencia, ganancias, pérdidas de cada lado, nivel recibido y margen | Capacidad según la modulación |
+| Difracción del obstáculo principal (UIT-R P.526) | Detalle de la línea y de cada accesorio (se usa su total) |
+| Altura mínima con el 60 % de r₁ | Criterio de despeje de la P.530 |
+| Antenas: orientación (rumbo y elevación), pérdida por desorientación y «antena B girada 90°» | Diagramas de archivo y de otras normas, XPD |
+| Mapa de cobertura (con espacio libre + difracción) | «Usar Longley–Rice» de la cobertura |
+| Ejercicios de los niveles 1 a 4 y ejercicios con el mapa de cobertura | Niveles 5 a 9 |
+
+- **Cálculo:** en la vista básica se calcula siempre en **espacio libre con la difracción** del obstáculo principal,
+  sin gases y con el criterio del 60 %. Lo que esté elegido en la vista completa (Longley–Rice, gases, criterio de la
+  P.530, tarjetas de disponibilidad y capacidad) se conserva y vuelve al desactivarla. Una nota en *Datos* dice qué
+  hay elegido allí.
+- **Antenas:** cada antena es «la misma ganancia en todas las direcciones» (sin diagrama) o **«directiva típica»**
+  (diagrama de la UIT-R F.1245-3 con la ganancia de la tabla). Al orientar a mano una antena sin diagrama, pasa sola a
+  directiva típica, porque si no la pérdida por desorientación sería siempre 0. Un diagrama elegido en la vista
+  completa se mantiene y se usa. Los cambios que se hagan aquí (tipo de antena, orientación) se ven también en la
+  vista completa.
+- **Enlaces y QR:** lo que se cree en la vista básica (*Compartir*, *Código QR*, ejercicios aleatorios y de cobertura,
+  y el QR de «La app») lleva `vista=basica` y abre la app directamente en la vista básica, también en un móvil que no
+  la haya usado nunca. Los enlaces creados en la vista completa no cambian la vista del que los abre.
+- Si un alumno abre en la vista básica un ejercicio de los niveles 5 a 9, la app pasa a la vista completa y lo avisa.
 
 ---
 

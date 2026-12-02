@@ -8,6 +8,10 @@
 // · Cada antena: «Sin diagrama» (como hasta ahora), «De norma» o «De archivo».
 // · Apuntamiento: «Al otro extremo» (por defecto) o acimut y elevación a mano.
 // · Común: «Antena B girada 90°» y XPD (27 dB por defecto, editable).
+// · Versión 1.5.4, vista básica 1.º IT: «Antenas: orientación y polarización». Cada antena es
+//   «la misma ganancia en todas las direcciones» (sin diagrama) o «directiva típica» (UIT-R F.1245-3
+//   con la ganancia de la tabla); un diagrama elegido en la vista completa se conserva y se usa.
+//   Orientación hacia el otro extremo o a mano, pérdida por desorientación y antena B girada 90°.
 // =====================================================================
 import * as D from './diagramas.js';
 import * as N from './diagramas-norma.js';
@@ -17,7 +21,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const MAX_BYTES = 2 * 1024 * 1024;
 
 export function iniciarDiagramas(h) {
-  // h = { estado(), fMHz(), pol(), resultado(), recalcular(), contar(), toast(), f, fe, esc, leerNumero }
+  // h = { estado(), fMHz(), pol(), resultado(), recalcular(), contar(), toast(), basica(), f, fe, esc, leerNumero }
   const { f, fe, esc } = h;
   const panel = $('#diagramas');
   const lado = (s) => h.estado()[s];
@@ -26,6 +30,11 @@ export function iniciarDiagramas(h) {
   const leer = (t) => h.leerNumero(t);
 
   const modoDe = (d) => (!d ? 'ninguno' : d.origen === 'norma' ? 'norma' : 'archivo');
+  const basica = () => !!h.basica?.();
+  // Vista básica: «directiva típica» = diagrama de norma F.1245-3 con D/λ a partir de la ganancia
+  const esDirectiva = (d) => d?.origen === 'norma' && d.norma === 'F.1245' && (d.params.fuenteDl || 'ganancia') === 'ganancia';
+  const tipoBasico = (d) => (!d ? 'ninguno' : esDirectiva(d) ? 'directiva' : 'otro');
+  const directiva = () => D.crearDiagramaNorma({ norma: 'F.1245', xpd: h.estado().xpd });
 
   // ---------- Formulario de cada lado ----------
   function htmlNorma(s, d) {
@@ -79,7 +88,21 @@ export function iniciarDiagramas(h) {
         '<button type="button" class="boton secundario" data-acc="apuntar">Apuntar al otro extremo</button></div>' : '') + '</div>';
   }
 
+  function pintarLadoBasico(s) {
+    const d = lado(s).diag, tipo = tipoBasico(d);
+    const nombre = d ? (d.origen === 'fijo' ? 'ganancia recibida en el enlace' : d.nombre || d.archivo || 'diagrama') : '';
+    const op = (v, t) => `<label><input type="radio" name="dia-tipo-${s}" value="${v}" ${tipo === v ? 'checked' : ''}> ${t}</label>`;
+    $(`#dia-${s}`).innerHTML = `<div class="lin-cab"><h3>Antena ${s.toUpperCase()}</h3></div>` +
+      `<div class="dia-basica-tipo"><span class="dia-etq">Tipo de antena</span><div class="lin-modo" role="radiogroup" aria-label="Tipo de la antena ${s.toUpperCase()}">` +
+      op('ninguno', 'La misma ganancia en todas las direcciones') + op('directiva', 'Directiva típica (UIT-R F.1245-3)') +
+      (tipo === 'otro' ? op('otro', `La de la vista completa: ${esc(nombre)}`) : '') + '</div></div>' +
+      htmlApunt(s) +
+      `<div class="dia-res" data-res="${s}"></div>` +
+      `<div class="dia-polares" data-polares="${s}"></div>`;
+  }
+
   function pintarLado(s) {
+    if (basica()) { delete $(`#dia-${s}`).dataset.pidiendo; pintarLadoBasico(s); return; }
     const x = lado(s), d = x.diag;
     const cont = $(`#dia-${s}`);
     const modo = cont.dataset.pidiendo ? 'archivo' : modoDe(d);
@@ -138,6 +161,16 @@ export function iniciarDiagramas(h) {
       const x = r && r[s];
       if (!x) { cont.innerHTML = '<p class="nota">Esperando el perfil del terreno para la elevación de cada antena.</p>'; pol.innerHTML = ''; continue; }
       const o = otro(s);
+      if (basica()) {
+        cont.innerHTML = `<dl class="dia-tabla">` +
+          `<dt>Hacia ${o}</dt><dd>rumbo ${f(x.haciaAz, 1)}° · elevación ${f(x.haciaEl, 2)}°</dd>` +
+          `<dt>Apunta a</dt><dd>acimut ${f(x.apunt.az, 1)}° · elevación ${f(x.apunt.el, 2)}°</dd>` +
+          `<dt>Desorientación</dt><dd>${f(x.dir.psi, 2)}° fuera del eje</dd>` +
+          `<dt>Ganancia</dt><dd>máxima ${f(x.gmax, 2)} dBi · hacia ${o} <b>${f(x.g.co, 2)} dBi</b></dd>` +
+          `<dt>Pérdida por desorientación</dt><dd><b>${f(x.Ldes, 2)} dB</b></dd></dl>`;
+        pol.innerHTML = x.diag && x.diag.origen !== 'fijo' ? `${polaresDe(s, 150)}<button type="button" class="boton secundario dia-ampliar" data-acc="ampliar" data-lado="${s}">Ampliar</button>` : '';
+        continue;
+      }
       cont.innerHTML = `<dl class="dia-tabla">` +
         `<dt>Hacia ${o}</dt><dd>rumbo ${f(x.haciaAz, 2)}° · elevación ${f(x.haciaEl, 3)}°</dd>` +
         `<dt>Apunta a</dt><dd>acimut ${f(x.apunt.az, 2)}° · elevación ${f(x.apunt.el, 3)}°</dd>` +
@@ -147,11 +180,14 @@ export function iniciarDiagramas(h) {
         `<dt>Desapuntamiento</dt><dd>L = ${f(x.Ldes, 2)} dB</dd></dl>`;
       pol.innerHTML = x.diag && x.diag.origen !== 'fijo' ? `${polaresDe(s, 150)}<button type="button" class="boton secundario dia-ampliar" data-acc="ampliar" data-lado="${s}">Ampliar</button>` : '';
     }
-    $('#dia-pol').innerHTML = r && r.activo
+    $('#dia-pol').innerHTML = basica()
+      ? (r && e.girada ? `Antena B girada 90°: pérdida por polarización cruzada <b>${f(r.lpol, 2)} dB</b>.` : 'Las dos antenas tienen la misma polarización.')
+      : r && r.activo
       ? (e.girada ? `B girada 90°: pérdida por polarización <b>${f(r.lpol, 2)} dB</b> (UIT-R F.699-9, rec. 7.1).` : Math.abs(r.lpol) >= 0.005 ? `Acoplamiento contrapolar entre las antenas: ${f(-r.lpol, 3)} dB (F.699-9, anexo 2, ec. 2).` : 'Misma polarización en las dos antenas.')
       : 'Misma polarización en las dos antenas.';
     $('#dia-avisos').innerHTML = (r?.avisos || []).map(esc).join('<br>');
-    const res = ['a', 'b'].map((s) => { const d = lado(s).diag; return d ? `${s.toUpperCase()}: ${d.origen === 'norma' ? d.nombre : d.nombre || 'archivo'}` : null; }).filter(Boolean);
+    const res = ['a', 'b'].map((s) => { const d = lado(s).diag; return d ? `${s.toUpperCase()}: ${basica() && esDirectiva(d) ? 'directiva típica' : d.origen === 'norma' ? d.nombre : d.nombre || 'archivo'}` : null; }).filter(Boolean);
+    if (basica()) for (const s of ['a', 'b']) if (lado(s).apunt?.modo === 'manual') res.push(`${s.toUpperCase()} orientada a mano`);
     if (e.girada) res.push('B girada 90°');
     $('#dia-resumen').textContent = res.length ? res.join(' · ') : 'Sin diagramas';
   }
@@ -192,6 +228,12 @@ export function iniciarDiagramas(h) {
     if (t.id === 'dia-girada') { cambiar(() => { h.estado().girada = t.checked; }); if (t.checked) h.contar('antena-girada', 'Antena B girada 90° (polarización cruzada)'); return; }
     if (!cont) return;
     const s = cont.dataset.lado;
+    // Vista básica (1.5.4): tipo de antena
+    if (t.name === `dia-tipo-${s}`) {
+      if (t.value === 'ninguno') cambiar(() => { lado(s).diag = null; }, true);
+      if (t.value === 'directiva') { cambiar(() => { lado(s).diag = directiva(); }, true); h.contar('diagrama-generico', 'Diagrama genérico de norma'); }
+      return;
+    }
     if (t.name === `dia-modo-${s}`) {
       if (t.value === 'ninguno') { delete cont.dataset.pidiendo; cambiar(() => { lado(s).diag = null; }, true); return; }
       if (t.value === 'norma') {
@@ -208,10 +250,14 @@ export function iniciarDiagramas(h) {
     }
     if (t.dataset.acc === 'archivo') { if (t.files?.[0]) leerArchivo(s, t.files[0]); return; }
     if (t.name === `dia-ap-${s}`) {
+      // Vista básica: sin diagrama la desorientación no cambia la ganancia → se pasa a «directiva típica»
+      const ponerDirectiva = basica() && t.value === 'manual' && !lado(s).diag;
       cambiar(() => {
         const r = h.resultado()?.[s];
         lado(s).apunt = t.value === 'manual' ? { modo: 'manual', az: r ? +r.haciaAz.toFixed(2) : 0, el: r ? +r.haciaEl.toFixed(3) : 0 } : { modo: 'auto' };
+        if (ponerDirectiva) lado(s).diag = directiva();
       }, true);
+      if (ponerDirectiva) h.toast(`Antena ${s.toUpperCase()}: directiva típica (UIT-R F.1245-3), para que se vea la pérdida por desorientación.`);
       if (t.value === 'manual') h.contar('apuntamiento-manual', 'Apuntamiento de la antena a mano');
       return;
     }
