@@ -586,6 +586,25 @@ function antenasActuales(e, dKm, vigente) {
   return { activo, a, b, lpol, girada: estado.girada, xpd: estado.xpd, geo, avisos: [...new Set(avisos)] };
 }
 
+// Versión 1.5.5: antenas del mapa de cobertura (null si no hay diagramas ni B girada, o en modo ejercicio).
+// A mantiene en todo el mapa el apuntamiento que tiene ahora (hacia B o a mano); el receptor («la de B», con
+// su diagrama, o el propio, sin diagrama y con la polarización de A) se supone orientado hacia A en cada píxel.
+function antenasCobertura() {
+  if (estado.ejercicio || !ultimoAntenas) return null;
+  const rxB = estado.cobertura.rx === 'b';
+  if (!(estado.a.diag || (rxB && (estado.b.diag || estado.girada)))) return null;
+  const conXpd = (d) => (d && d.origen === 'norma' ? { ...d, xpd: estado.xpd } : d);
+  const pA = ultimoAntenas.a.apunt, dA = estado.a.diag;
+  const lam = R.longitudOnda(R.aMHz(estado.f.v, estado.f.u));
+  const Dm = dA?.origen === 'norma' && dA.params.fuenteDl === 'diametro' && dA.params.D > 0 ? dA.params.D : dlDesdeGanancia(ultimoAntenas.a.gmax) * lam;
+  return {
+    a: { diag: conXpd(dA), pol: polDe('a'), apunt: { modo: 'manual', az: pA.az, el: pA.el }, auto: estado.a.apunt?.modo !== 'manual' },
+    b: rxB ? { diag: conXpd(estado.b.diag), pol: polDe('b'), gmax: estado.b.g } : { diag: null, pol: polDe('a'), gmax: estado.cobertura.g },
+    girada: rxB && estado.girada, xpd: estado.xpd,
+    campoCercanoM: dA ? campoLejanoM(Dm, R.aMHz(estado.f.v, estado.f.u)) : 0,
+  };
+}
+
 function recalcular() {
   aplicarLineas();
   aplicarDiagramas();
@@ -593,7 +612,6 @@ function recalcular() {
   guardar();
   pintarDistancia();
   mostrarOpcionesModelo();
-  cob?.alRecalcular();
   const e = entradas();
   const dKm = R.distanciaKm(estado.a, estado.b);
 
@@ -610,6 +628,8 @@ function recalcular() {
   ultimoAntenas = ant;
   if (ant?.activo) { e.gtxMax = e.gtx; e.grxMax = e.grx; e.gtx = ant.a.g.co; e.grx = ant.b.g.co; e.lpol = ant.lpol; }
   dia?.alRecalcular();
+  // Versión 1.5.5: después de las antenas (el mapa de cobertura usa su apuntamiento y sus ganancias)
+  cob?.alRecalcular();
   pintarNotaBasica();
   const modelo = obtenerModelo(modeloEf());
   const resModelo = modelo.calcular({ dKm, fMHz: e.fMHz, perfil: vigente ? perfil.puntos : null, hA: e.hA, hB: e.hB, itm: estado.itm });
@@ -1257,17 +1277,28 @@ cob = iniciarCobertura({
   contar,
   ocultando,
   modelo: modeloEf,     // versión 1.5.4: en la vista básica, espacio libre + difracción
+  antenas: antenasCobertura,   // versión 1.5.5: diagramas de radiación en el mapa
   // «Poner B aquí»: B en el centro del píxel y, si el mapa usa una antena
   // receptora propia, también su altura, ganancia y pérdidas
-  ponerB(geo, rx) {
+  ponerB(geo, rx, params) {
     const b = estado.b;
+    const propio = estado.cobertura.rx !== 'b';
     const cambiaAntena = b.h !== rx.h || b.g !== rx.g || b.l !== rx.l;
-    const conDiag = cambiaAntena && !!b.diag;
-    if (cambiaAntena) { b.diag = null; b.h = rx.h; b.g = rx.g; perdidaManual('b', rx.l); lin?.pintar(); dia?.pintar(); }
-    if (conDiag) toast('La antena receptora del mapa no tiene diagrama: se quita el de B.');
+    // La antena receptora propia del mapa no tiene diagrama ni está girada (versión 1.5.5)
+    const conDiag = (cambiaAntena || propio) && !!b.diag;
+    const quitaGiro = propio && estado.girada;
+    if (cambiaAntena) { b.h = rx.h; b.g = rx.g; perdidaManual('b', rx.l); lin?.pintar(); }
+    if (cambiaAntena || propio) b.diag = null;
+    if (quitaGiro) estado.girada = false;
+    // Versión 1.5.5: con diagramas, A se queda apuntada como en el mapa (a mano) y B, orientada hacia A
+    const an = params?.antenas;
+    if (an) { estado.a.apunt = { ...an.a.apunt }; b.apunt = { modo: 'auto' }; }
+    if (conDiag || an || quitaGiro) dia?.pintar();
     moverSitio('B', geo, true);
     sincronizarDeslizadores();
-    toast(`B colocado en el centro del píxel${cambiaAntena ? ' con la antena receptora del mapa' : ''}: el enlace A–B da el mismo resultado que el mapa.`);
+    const extra = [conDiag && 'la antena receptora del mapa no tiene diagrama, así que se quita el de B', quitaGiro && 'B deja de estar girada 90°',
+      an && `A queda apuntada a mano como en el mapa (${f(an.a.apunt.az, 1)}°, ${f(an.a.apunt.el, 2)}°)`].filter(Boolean);
+    toast(`B colocado en el centro del píxel${cambiaAntena ? ' con la antena receptora del mapa' : ''}${extra.length ? `; ${extra.join('; ')}` : ''}: el enlace A–B da el mismo resultado que el mapa.`);
   },
   usarITM() {
     estado.modelo = 'longley-rice';

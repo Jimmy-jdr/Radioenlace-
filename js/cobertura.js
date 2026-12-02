@@ -25,6 +25,8 @@
 // para que «Poner B aquí» use exactamente el mismo punto.
 // =====================================================================
 import * as R from './radio.js';
+import * as DG from './diagramas.js';
+import { geometriaEnlace } from './apuntamiento.js';
 import { obtenerModelo } from './modelos.js';
 import { FUENTES, puntosPerfil, asignarCotas, nuevoAlmacen, teselasDeCaja, urlTesela, cargarTeselasIGN, bloquesDudosos, cargarBloquesCopernicus, BLOQUE, NODOS_GRADO } from './terreno.js';
 
@@ -121,7 +123,12 @@ export function calcularPixel(params, malla, alm, r, c, modelo = obtenerModelo(p
   const hB = params.rx.h;
   const res = modelo.calcular({ dKm, fMHz: params.fMHz, perfil: puntos, hA: params.hA, hB, itm: params.itm });
   if (res.aviso) return { estado: PIXEL.MODELO, dKm, aviso: res.aviso };
-  const pres = R.presupuesto({ ptxDbm: params.ptxDbm, gtx: params.gtx, grx: params.rx.g, ltx: params.ltx, lrx: params.rx.l, perdidaTrayecto: res.perdida, sensibilidad: params.sens });
+  // Versión 1.5.5: con diagramas (params.antenas), la ganancia de A hacia el píxel según su diagrama y su
+  // apuntamiento, la del receptor hacia A y la pérdida por polarización: exactamente como antenasActuales() de app.js
+  const ant = params.antenas ? gananciasPixel(params, a, b, puntos, hB, dKm) : null;
+  const pres = ant
+    ? R.presupuesto({ ptxDbm: params.ptxDbm, gtx: ant.gA.co, grx: ant.gB.co, ltx: params.ltx, lrx: params.rx.l, perdidaTrayecto: res.perdida + ant.lpol, sensibilidad: params.sens })
+    : R.presupuesto({ ptxDbm: params.ptxDbm, gtx: params.gtx, grx: params.rx.g, ltx: params.ltx, lrx: params.rx.l, perdidaTrayecto: res.perdida, sensibilidad: params.sens });
   // Con Longley–Rice el relieve ya está en la pérdida; con espacio libre se
   // descuenta la difracción del obstáculo principal (como evaluarEnlace()).
   let J = 0;
@@ -139,7 +146,28 @@ export function calcularPixel(params, malla, alm, r, c, modelo = obtenerModelo(p
     cota: puntos[puntos.length - 1].z,
     modo: res.detalle?.inter?.mode ?? 0,
     avisos: res.detalle?.warnings ?? 0,
+    gA: ant ? ant.gA.co : NaN,
   };
+}
+
+// Ganancias del píxel con diagramas (versión 1.5.5). params.antenas = {
+//   a: { diag, pol, apunt: { modo: 'manual', az, el } }   ← apuntamiento de A ya resuelto (fijo en todo el mapa)
+//   b: { diag, pol, gmax }                                ← receptor: «la de B» o la propia (sin diagrama), orientado hacia A
+//   girada, xpd }
+// Elevaciones con las cotas de los extremos del perfil del píxel y la k de «Datos», como en el enlace A–B.
+export function gananciasPixel(params, a, b, puntos, hB, dKm) {
+  const an = params.antenas;
+  const zA = puntos.find((p) => p.z != null)?.z ?? 0, zB = [...puntos].reverse().find((p) => p.z != null)?.z ?? 0;
+  const geo = geometriaEnlace({ lat: a.lat, lon: a.lon, cota: zA, h: params.hA }, { lat: b.lat, lon: b.lon, cota: zB, h: hB }, params.k, an.a.apunt, { modo: 'auto' });
+  const una = (d, gmax, dir, pol) => {
+    let g;
+    try { g = DG.gananciaHacia(d, params.fMHz, gmax, dir, pol, an.xpd); } catch { g = null; }
+    return g && Number.isFinite(g.co) ? g : DG.gananciaHacia(null, params.fMHz, gmax, dir, pol, an.xpd);
+  };
+  const gA = una(an.a.diag, params.gtx, geo.dirA, an.a.pol);
+  const gB = una(an.b.diag, an.b.gmax, geo.dirB, an.b.pol);
+  const lpol = gA.co + gB.co - DG.sumaGanancias(gA, gB, an.girada);
+  return { gA, gB, lpol, geo, dKm };
 }
 
 // Calcula una fila completa y la devuelve en vectores (transferibles)
@@ -149,6 +177,7 @@ export function calcularFila(params, malla, alm, r) {
     estado: new Uint8Array(N), modo: new Uint8Array(N), cop: new Uint8Array(N), avisos: new Uint16Array(N),
     prx: new Float64Array(N).fill(NaN), margen: new Float64Array(N).fill(NaN), perdida: new Float64Array(N).fill(NaN),
     J: new Float64Array(N).fill(NaN), cota: new Float64Array(N).fill(NaN), dKm: new Float64Array(N),
+    gA: new Float64Array(N).fill(NaN),
   };
   const modelo = obtenerModelo(params.modelo);
   for (let c = 0; c < N; c++) {
@@ -157,7 +186,7 @@ export function calcularFila(params, malla, alm, r) {
     fila.dKm[c] = p.dKm;
     if (p.estado !== PIXEL.OK) continue;
     fila.prx[c] = p.prx; fila.margen[c] = p.margen; fila.perdida[c] = p.perdida; fila.J[c] = p.J;
-    fila.cota[c] = p.cota; fila.modo[c] = p.modo; fila.avisos[c] = p.avisos; fila.cop[c] = p.cop ? 1 : 0;
+    fila.cota[c] = p.cota; fila.modo[c] = p.modo; fila.avisos[c] = p.avisos; fila.cop[c] = p.cop ? 1 : 0; fila.gA[c] = p.gA;
   }
   return fila;
 }
@@ -170,6 +199,7 @@ export function nuevoResultado(N) {
     estado: new Uint8Array(n), modo: new Uint8Array(n), cop: new Uint8Array(n), avisos: new Uint16Array(n),
     prx: new Float64Array(n).fill(NaN), margen: new Float64Array(n).fill(NaN), perdida: new Float64Array(n).fill(NaN),
     J: new Float64Array(n).fill(NaN), cota: new Float64Array(n).fill(NaN), dKm: new Float64Array(n),
+    gA: new Float64Array(n).fill(NaN),
     filasHechas: 0,
   };
 }
@@ -198,8 +228,13 @@ export function almacenDeMensaje(m) {
 // Huella de los datos que influyen en el mapa: si cambia, queda desactualizado
 export function huella(params) {
   const { a, terreno, fMHz, ptxDbm, gtx, ltx, hA, sens, k, rx, modelo, itm, radioKm, N } = params;
+  // Versión 1.5.5: con diagramas también cuentan las antenas (diagramas, apuntamiento de A, polarización) y la k
+  // (las elevaciones dependen de ella aunque el modelo sea Longley–Rice)
+  // («auto» y el campo cercano no cuentan: «Poner B aquí» fija a mano el mismo apuntamiento y el mapa sigue valiendo)
+  const antenas = params.antenas ? { ...params.antenas, a: { ...params.antenas.a, auto: undefined }, campoCercanoM: undefined } : null;
   return JSON.stringify({ a: [a.lat, a.lon], terreno, fMHz, ptxDbm, gtx, ltx, hA, sens, rx, modelo, radioKm, N,
-    k: modelo === 'longley-rice' ? null : String(k), itm: modelo === 'longley-rice' ? itm : null });
+    k: modelo === 'longley-rice' && !antenas ? null : String(k), itm: modelo === 'longley-rice' ? itm : null,
+    ...(antenas ? { antenas } : {}) });
 }
 
 // Recuento final

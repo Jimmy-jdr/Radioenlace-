@@ -82,6 +82,13 @@ export function lineasParametros(meta) {
     ['Relieve', p.terreno === 'plano' ? 'terreno plano teórico (cota 0 m)' : 'MDT25 del IGN/CNIG por teselas fijas; respaldo Copernicus GLO-90'],
     ['Malla', `radio ${p.radioKm} km · ${malla.N} × ${malla.N} píxeles de ${n(malla.s, 0)} m · un perfil propio desde A hasta el centro de cada píxel`],
   ];
+  // Versión 1.5.5: diagramas de radiación (la ganancia de A cambia en cada píxel según su diagrama y su apuntamiento)
+  if (p.antenas) {
+    const an = p.antenas;
+    const nom = (d) => (!d ? 'sin diagrama' : d.origen === 'fijo' ? 'ganancia recibida en el enlace' : d.nombre || d.archivo || 'diagrama');
+    l.splice(3, 0, ['Antena A (diagrama)', `${nom(an.a.diag)} · ganancia máxima ${n(p.gtx, 2)} dBi · apuntada a ${n(an.a.apunt.az, 2)}° de acimut y ${n(an.a.apunt.el, 3)}° de elevación${an.a.auto ? ' (hacia B)' : ' (a mano)'} · en cada píxel, la ganancia hacia su centro`]);
+    l.splice(5, 0, ['Receptor (diagrama)', `${nom(an.b.diag)}${an.girada ? ' · girado 90° (polarización cruzada, UIT-R F.699-9 rec. 7.1)' : ''} · XPD ${n(an.xpd, 1)} dB si no hay corte contrapolar`]);
+  }
   if (meta.resumen) {
     const s = meta.resumen;
     l.push(['Píxeles', `${s.calculados} calculados (${s.conServicio} con servicio, ${s.sinServicio} por debajo de la sensibilidad) · ${s.faltan + s.modelo + s.cerca} sin cálculo`]);
@@ -151,6 +158,8 @@ export function filasCSV(meta) {
   const vacia = []; vacia.numericas = []; filas.push(vacia);
   const t = ['fila', 'columna', 'latitud (°)', 'longitud (°)', 'X UTM (m)', 'Y UTM (m)', 'distancia (km)', 'rumbo desde A (°)',
     'cota (m)', 'pérdida total (dB)', 'difracción J (dB)', 'nivel recibido (dBm)', 'margen (dB)', 'banda de margen', 'modo ITM', 'avisos ITM', 'con cotas de Copernicus', 'estado'];
+  const conAnt = !!p.antenas;   // versión 1.5.5: columna con la ganancia de A hacia el píxel
+  if (conAnt) t.splice(9, 0, 'ganancia de A hacia el píxel (dBi)');
   t.numericas = [];
   filas.push(t);
   for (let r = 0; r < N; r++) {
@@ -167,6 +176,7 @@ export function filasCSV(meta) {
         okp && res.modo[i] ? MODOS[res.modo[i]] : '', okp && res.modo[i] ? `0x${res.avisos[i].toString(16).padStart(4, '0')}` : '',
         okp ? (res.cop[i] ? 'sí' : 'no') : '', TEXTO_ESTADO[e]];
       fila.numericas = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+      if (conAnt) { fila.splice(9, 0, okp ? num(res.gA[i], 3) : ''); fila.numericas.push(13); }
       fila.pixel = { r, c, estado: e };
       filas.push(fila);
     }

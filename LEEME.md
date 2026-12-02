@@ -252,6 +252,13 @@ En la pestaña **Enlace**, debajo del mapa, despliega **Mapa de cobertura**:
 - **Modo ejercicio:** el mapa se puede calcular, pero no se ve hasta pulsar *Comprobar resultados*.
 - **Descargas:** KMZ para Google Earth (un KML no puede llevar la imagen dentro), imagen PNG
   con leyenda y datos, y CSV con una fila por píxel.
+- **Con el diagrama de la antena A** (desde la 1.5.5; tarjeta *Antenas* de *Datos*): cada píxel usa la ganancia
+  de A **hacia su centro**, según el diagrama y hacia dónde apunte A, así que el mapa dibuja el haz. A mantiene en
+  todo el mapa el apuntamiento que tiene (hacia B o a mano); el receptor se supone orientado hacia A en cada píxel
+  («la de B», con su diagrama y su polarización, o la propia, sin diagrama). *Poner B aquí* deja A apuntada a mano
+  como en el mapa y B orientada hacia A: el enlace A–B da exactamente el mismo resultado que el píxel. La ficha del
+  píxel, el CSV (columna «ganancia de A hacia el píxel»), el KMZ y el PNG indican las antenas. Si el mapa usa
+  diagramas, no se puede crear con él un ejercicio de cobertura (en modo ejercicio no se usan diagramas).
 
 ---
 
@@ -413,7 +420,7 @@ desde la 1.4, los ejercicios, las alturas aplicadas y los códigos QR (eventos `
 `alturas-aplicadas`, `ejercicio-creado`, `ejercicio-iniciado`, `ejercicio-comprobado`,
 `descarga-solucionario-csv`, `ejercicio-cobertura-creado`, `ejercicio-cobertura-iniciado`,
 `ejercicio-cobertura-comprobado`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
-`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR)).
+`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) y desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación)).
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador
 visible: los datos se consultan en el panel <https://radioenlace.goatcounter.com>.
 Las pruebas en `localhost` no se cuentan.
@@ -471,8 +478,7 @@ El presupuesto usa la ganancia de cada antena hacia el otro extremo (y la pérdi
 y *Cálculos* explica el paso. En modo ejercicio la tarjeta se oculta y no se usa. Al **compartir**, un
 diagrama de norma viaja con sus parámetros; uno de archivo no (el código QR sería muy denso): viaja la
 ganancia ya calculada hacia el otro extremo, de modo que el enlace A–B da el mismo resultado, y quien lo
-abre ve un aviso. Los mapas de cobertura todavía usan la ganancia máxima (el diagrama llegará a la
-cobertura en la 1.5.5).
+abre ve un aviso. Desde la 1.5.5 los mapas de cobertura usan el diagrama de A (apartado 9).
 
 **Archivos que se pueden cargar**
 - **MSI/Planet** (`.msi`, `.pln`): la ganancia (`GAIN`) se toma en dBd si no indica la unidad, como
@@ -541,7 +547,7 @@ se activa y desactiva con el botón **«Vista básica 1.º IT»** de la cabecera
 | Difracción del obstáculo principal (UIT-R P.526) | Detalle de la línea y de cada accesorio (se usa su total) |
 | Altura mínima con el 60 % de r₁ | Criterio de despeje de la P.530 |
 | Antenas: orientación (rumbo y elevación), pérdida por desorientación y «antena B girada 90°» | Diagramas de archivo y de otras normas, XPD |
-| Mapa de cobertura (con espacio libre + difracción) | «Usar Longley–Rice» de la cobertura |
+| Mapa de cobertura (con espacio libre + difracción; con la directiva típica de A, si la tiene) | «Usar Longley–Rice» de la cobertura |
 | Ejercicios de los niveles 1 a 4 y ejercicios con el mapa de cobertura | Niveles 5 a 9 |
 
 - **Cálculo:** en la vista básica se calcula siempre en **espacio libre con la difracción** del obstáculo principal,

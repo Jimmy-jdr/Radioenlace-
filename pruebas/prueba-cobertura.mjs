@@ -103,6 +103,76 @@ for (const [nombre, params] of casos) {
 }
 fallo.om = false;
 
+// ---------- 3 bis. Versión 1.5.5: mapa con diagramas de radiación = enlace A–B (camino de antenasActuales de app.js) ----------
+{
+  const DG = await import('../js/diagramas.js');
+  const AP = await import('../js/apuntamiento.js');
+  // Enlace A–B reescrito aquí como en app.js (no usa gananciasPixel de cobertura.js)
+  async function puntoAPuntoAnt(params, b) {
+    const a = params.a, an = params.antenas;
+    const p = await obtenerPerfil(a, b, { modo: params.terreno === 'plano' ? 'plano' : 'ign' });
+    const dKm = R.distanciaKm(a, b);
+    const modelo = obtenerModelo(params.modelo);
+    const e = { fMHz: params.fMHz, hA: params.hA, hB: params.rx.h, k: params.k };
+    const res = modelo.calcular({ dKm, fMHz: e.fMHz, perfil: p.puntos, hA: e.hA, hB: e.hB, itm: params.itm });
+    const zA = p.puntos.find((x) => x.z != null)?.z ?? 0, zB = [...p.puntos].reverse().find((x) => x.z != null)?.z ?? 0;
+    const geo = AP.geometriaEnlace({ lat: a.lat, lon: a.lon, cota: zA, h: e.hA }, { lat: b.lat, lon: b.lon, cota: zB, h: e.hB }, e.k, an.a.apunt, { modo: 'auto' });
+    const gA = DG.gananciaHacia(an.a.diag, e.fMHz, params.gtx, geo.dirA, an.a.pol, an.xpd);
+    const gB = DG.gananciaHacia(an.b.diag, e.fMHz, params.rx.g, geo.dirB, an.b.pol, an.xpd);
+    const lpol = gA.co + gB.co - DG.sumaGanancias(gA, gB, an.girada);
+    const Ag = 0;
+    const pres = R.presupuesto({ ptxDbm: params.ptxDbm, gtx: gA.co, grx: gB.co, ltx: params.ltx, lrx: params.rx.l, perdidaTrayecto: res.perdida + Ag + (lpol || 0), sensibilidad: params.sens });
+    const anl = R.analizarPerfil({ perfil: p.puntos, hA: e.hA, hB: e.hB, fMHz: e.fMHz, k: e.k });
+    const dif = res.incluyeTerreno ? null : R.difraccionObstaculoPrincipal(anl, e.fMHz);
+    const ev = evaluarEnlace(pres, anl, dif, undefined, res);
+    return { prx: pres.prx - ev.J, margen: ev.margenCorregido, gA: gA.co };
+  }
+  const f1245 = DG.crearDiagramaNorma({ norma: 'F.1245', xpd: 27 });
+  const etsi = DG.crearDiagramaNorma({ norma: 'ETSI', clase: 2, xpd: 27 });
+  const sector = DG.crearDiagramaNorma({ norma: 'F.1336-sector', phi3: 65, xpd: 27 });
+  const archivo = DG.leerDiagrama('NOMBRE;Parábola de prueba\nGANANCIA;31,5\nFRECUENCIA;5800\nCORTE;H\n-180;-40\n-10;-20\n0;0\n10;-20\n180;-40\nCORTE;V\n-180;-40\n-10;-22\n0;0\n10;-22\n180;-40\n', 'p.csv');
+  const ap = (az, el) => ({ modo: 'manual', az, el });
+  const conAnt = (base, antenas) => ({ ...base, antenas: { girada: false, xpd: 27, ...antenas } });
+  const CASOS_ANT = [
+    ['Diagramas: A directiva F.1245-3 apuntada al NE (espacio libre)', conAnt({ ...BASE, modelo: 'espacio-libre', radioKm: 5, N: 30 }, { a: { diag: f1245, pol: 'V', apunt: ap(45, 0.5) }, b: { diag: null, pol: 'V', gmax: 30 } })],
+    ['Diagramas: A clase ETSI 2 a mano, B sectorial F.1336 girada 90° (Longley–Rice)', conAnt({ ...BASE, radioKm: 5, N: 30, rx: { h: 10, g: 17, l: 1 } }, { a: { diag: etsi, pol: 'V', apunt: ap(200, 2) }, b: { diag: sector, pol: 'H', gmax: 17 }, girada: true })],
+    ['Diagramas: A de archivo CSV, receptor propio sin diagrama (k = 2/3)', conAnt({ ...BASE, modelo: 'espacio-libre', k: 2 / 3, radioKm: 5, N: 30, gtx: 31.5, rx: { h: 3, g: 10, l: 0 } }, { a: { diag: archivo, pol: 'V', apunt: ap(300, -1) }, b: { diag: null, pol: 'V', gmax: 10 } })],
+  ];
+  for (const [nombre, params] of CASOS_ANT) {
+    const malla = C.definirMalla(params);
+    const rel = await C.prepararRelieve(params, malla);
+    const alm = C.almacenDeMensaje(structuredClone(C.almacenAMensaje(rel.alm)));
+    // El worker recibe los diagramas por copia estructurada
+    const res = await C.calcularEnHilo(structuredClone(params), malla, alm);
+    let comparados = 0, distintos = 0, ejemplo = '';
+    for (let i = 0; i < malla.N * malla.N; i += 5) {
+      if (res.estado[i] !== C.PIXEL.OK) continue;
+      const r = Math.floor(i / malla.N), c = i % malla.N;
+      const p = await puntoAPuntoAnt(params, { lat: malla.latC[r], lon: malla.lonC[c] });
+      comparados++;
+      if (p.prx !== res.prx[i] || p.margen !== res.margen[i] || p.gA !== res.gA[i]) { distintos++; if (!ejemplo) ejemplo = `píxel ${r},${c}: ${p.prx} frente a ${res.prx[i]}`; }
+    }
+    ok(`${nombre}: píxeles idénticos al enlace A–B con los diagramas (===), también G_A`, comparados > 20 && distintos === 0, `${comparados} comparados${ejemplo ? `; ${ejemplo}` : ''}`);
+  }
+  // Efecto del diagrama: delante del haz, la ganancia máxima; detrás, la del lóbulo trasero de la F.1245-3
+  {
+    const params = conAnt({ ...BASE, modelo: 'espacio-libre', terreno: 'plano', radioKm: 5, N: 40 }, { a: { diag: f1245, pol: 'V', apunt: ap(90, 0) }, b: { diag: null, pol: 'V', gmax: 30 } });
+    const sin = { ...params }; delete sin.antenas;
+    const malla = C.definirMalla(params);
+    const rel = await C.prepararRelieve(params, malla);
+    const r1 = await C.calcularEnHilo(params, malla, rel.alm), r0 = await C.calcularEnHilo(sin, malla, rel.alm);
+    const fila = malla.N / 2 - 1;   // fila al norte de A, casi a la latitud de A
+    const este = fila * malla.N + malla.N - 3, oeste = fila * malla.N + 2;
+    const dif = (i) => r0.margen[i] - r1.margen[i];
+    // F.1245-3 con 30 dBi a 5,8 GHz: 20·log(D/λ) ≈ Gmax − 7,7 → D/λ ≈ 13 (< 100) → detrás, −3 − 5·log(D/λ) ≈ −8,6 dBi
+    const N1245 = await import('../js/diagramas-norma.js');
+    const gAtras = N1245.f1245(180, { gmax: 30, dl: N1245.dlDesdeGanancia(30), fGHz: 5.8 });
+    const coherente = [este, oeste].every((i) => Math.abs(dif(i) - (30 - r1.gA[i])) < 1e-3);
+    ok('Diagramas: la diferencia de margen es Gmax − G_A en cada píxel; hacia el eje (E) G_A ≈ Gmax y detrás (O) la de la F.1245-3 a 180°', coherente && r1.gA[este] > 28.5 && Math.abs(r1.gA[oeste] - gAtras) < 1e-6 && Number.isNaN(r0.gA[oeste]), `E ${dif(este).toFixed(3)} dB, O ${dif(oeste).toFixed(3)} dB (G(180°) = ${gAtras.toFixed(3)} dBi)`);
+    ok('Diagramas: la huella cambia con el diagrama y con el apuntamiento de A', C.huella(sin) !== C.huella(params) && C.huella(params) !== C.huella({ ...params, antenas: { ...params.antenas, a: { ...params.antenas.a, apunt: ap(91, 0) } } }) && C.huella(sin) === C.huella({ ...sin }));
+  }
+}
+
 // ---------- 4. Malla ----------
 {
   const m = C.definirMalla({ ...BASE, radioKm: 10, N: 200 });

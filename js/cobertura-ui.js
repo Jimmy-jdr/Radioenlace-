@@ -25,7 +25,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const MODOS = { 1: 'línea de visión', 2: 'difracción', 3: 'dispersión troposférica' };
 
 export function iniciarCobertura(h) {
-  // h = { mapa, estado(), entradas(), guardar(), toast(), contar(), ocultando(), modelo() (1.5.4: el que se aplica), ponerB(geo, rx), usarITM(), f, esc,
+  // h = { mapa, estado(), entradas(), guardar(), toast(), contar(), ocultando(), modelo() (1.5.4: el que se aplica), antenas() (1.5.5: diagramas, o null), ponerB(geo, rx, params), usarITM(), f, esc,
   //       mapaVisibleEnEjercicio(), marcando(geo), alCambiarResultado() }
   const { mapa, f, esc } = h;
   const mb = (bytes) => `${f(bytes / 1e6, bytes < 1e7 ? 1 : 0)} MB`;
@@ -99,6 +99,8 @@ export function iniciarCobertura(h) {
       a: { lat: s.a.lat, lon: s.a.lon }, terreno: s.terreno === 'ign' ? 'ign' : 'plano',
       fMHz: e.fMHz, ptxDbm: e.ptxDbm, gtx: e.gtx, ltx: e.ltx, hA: e.hA, sens: e.sens, k: e.k,
       rx, modelo: h.modelo ? h.modelo() : s.modelo, itm: { ...s.itm }, radioKm: c.radio, N: C.RESOLUCIONES[c.res],
+      // Versión 1.5.5: diagramas de radiación (solo si hay alguno o B girada; si no, el mapa es el de siempre)
+      ...(h.antenas?.() ? { antenas: h.antenas() } : {}),
     };
   }
 
@@ -107,8 +109,17 @@ export function iniciarCobertura(h) {
     const modelo = obtenerModelo(p.modelo);
     const s = (2 * p.radioKm * 1000) / p.N;
     $('#cob-detalle').innerHTML = `Píxeles de <b>${f(s, 0)} m</b> (${p.N} × ${p.N}) · modelo <b>${esc(modelo.corto)}</b>` +
-      ` · receptor a ${f(p.rx.h, 1)} m con ${f(p.rx.g, 1)} dBi orientado hacia A y ${f(p.rx.l, 1)} dB de pérdidas · sensibilidad ${f(p.sens, 1)} dBm.`;
+      ` · receptor a ${f(p.rx.h, 1)} m con ${f(p.rx.g, 1)} dBi orientado hacia A y ${f(p.rx.l, 1)} dB de pérdidas · sensibilidad ${f(p.sens, 1)} dBm.` +
+      (p.antenas ? ` · ${textoAntenas(p.antenas)}.` : '');
     $('#cob-aviso-modelo').hidden = p.modelo === 'longley-rice';
+  }
+  // Versión 1.5.5: descripción de las antenas del mapa
+  function textoAntenas(an) {
+    const nom = (d) => (!d ? 'sin diagrama' : d.origen === 'fijo' ? 'ganancia recibida en el enlace' : d.nombre || d.archivo || 'diagrama');
+    const t = [`antena A: ${nom(an.a.diag)}, apuntada a ${f(an.a.apunt.az, 1)}° de acimut y ${f(an.a.apunt.el, 2)}° de elevación${an.a.auto ? ' (hacia B)' : ''}`];
+    if (an.b.diag) t.push(`receptor: ${nom(an.b.diag)}`);
+    if (an.girada) t.push('receptor girado 90° (polarización cruzada)');
+    return t.join(' · ');
   }
   $('#cob-usar-itm').addEventListener('click', () => { h.usarITM(); pintarDetalle(); comprobarVigencia(); });
 
@@ -221,7 +232,10 @@ export function iniciarCobertura(h) {
       const ctx = lienzo.getContext('2d');
       const res = C.nuevoResultado(malla.N);
       const nuevo = {
-        params, malla, res, huella, lienzo, circulo: circulo(params), fecha: new Date(), avisos: rel.avisos,
+        params, malla, res, huella, lienzo, circulo: circulo(params), fecha: new Date(),
+        avisos: params.antenas?.campoCercanoM >= C.D_MIN_KM * 1000
+          ? [...rel.avisos, `Los píxeles a menos de ${f(params.antenas.campoCercanoM, 0)} m de A están en el campo cercano de su antena (2D²/λ): allí el diagrama no es aplicable.`]
+          : rel.avisos,
         nombreA: h.estado().a.nombre || 'A', modeloNombre: obtenerModelo(params.modelo).nombre, completo: false,
       };
       resultado = nuevo;
@@ -256,6 +270,7 @@ export function iniciarCobertura(h) {
       nuevo.rel = { teselas: rel.teselas, bloques: rel.bloques, bytes: rel.bytes, red: rel.red };
       pintarResultado();
       h.contar('cobertura-calculada', 'Mapa de cobertura calculado');
+      if (nuevo.params.antenas) h.contar('cobertura-diagrama', 'Mapa de cobertura con diagrama de radiación');   // versión 1.5.5
       h.toast(h.ocultando() ? 'Mapa de cobertura calculado: se mostrará al pulsar «Comprobar resultados».' : `Mapa de cobertura calculado: ${f(nuevo.resumen.conServicio, 0)} de ${f(nuevo.resumen.calculados, 0)} píxeles con servicio.`);
     } catch (err) {
       if (err.name !== 'AbortError') { h.toast(`No se pudo calcular la cobertura: ${err.message}`); $('#cob-resumen').textContent = `Error: ${err.message}`; }
@@ -352,6 +367,7 @@ export function iniciarCobertura(h) {
         <div><dt>Margen</dt><dd class="${b < 0 ? 'mal' : ''}">${f(res.margen[i], 1)} dB</dd></div>
         <div><dt>Pérdida total</dt><dd>${f(res.perdida[i], 1)} dB</dd></div>
         <div><dt>Cota del terreno</dt><dd>${f(res.cota[i], 1)} m</dd></div>
+        ${Number.isFinite(res.gA?.[i]) ? `<div><dt>Ganancia de A hacia aquí</dt><dd>${f(res.gA[i], 1)} dBi</dd></div>` : ''}
       </dl>
       <p>${itm ? `Longley–Rice: modo ${MODOS[res.modo[i]] || '—'}${res.avisos[i] ? ' · con avisos del modelo' : ''}` : `Espacio libre ${f(res.perdida[i] - res.J[i], 1)} dB + difracción ${f(res.J[i], 1)} dB`}${res.cop[i] ? ' · con cotas de Copernicus' : ''}.</p>`;
     } else cuerpo = `<p>${esc(C.TEXTO_ESTADO[e])}.</p>`;
@@ -359,11 +375,11 @@ export function iniciarCobertura(h) {
       <p class="coord">${f(lat, 6)}°, ${f(lon, 6)}° · ${f(res.dKm[i], 2)} km de A · rumbo ${f(rumbo(R0.params.a, { lat, lon }), 1)}°</p>
       ${cuerpo}
       <button type="button" class="boton secundario poner-b">Poner B aquí</button>
-      <p class="nota">B se coloca en el centro del píxel${R0.params.rx.h !== h.entradas().hB || R0.params.rx.g !== h.entradas().grx || R0.params.rx.l !== h.entradas().lrx ? ' y toma la antena receptora del mapa' : ''}: el enlace A–B da el mismo resultado.</p>`;
+      <p class="nota">B se coloca en el centro del píxel${R0.params.rx.h !== h.entradas().hB || R0.params.rx.g !== h.entradas().grx || R0.params.rx.l !== h.entradas().lrx ? ' y toma la antena receptora del mapa' : ''}${R0.params.antenas ? ', orientada hacia A, y A se queda apuntada como en el mapa' : ''}: el enlace A–B da el mismo resultado.</p>`;
     ficha.hidden = false;
     ficha.querySelector('.cerrar').addEventListener('click', cerrarFicha);
     ficha.querySelector('.poner-b').addEventListener('click', () => {
-      h.ponerB({ lat, lon }, R0.params.rx);
+      h.ponerB({ lat, lon }, R0.params.rx, R0.params);
       cerrarFicha();
     });
   }

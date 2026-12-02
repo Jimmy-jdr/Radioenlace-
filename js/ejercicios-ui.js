@@ -331,6 +331,8 @@ export function iniciarEjercicios(h) {
     const R0 = h.cob()?.resultado;
     if (!R0?.completo) { h.toast('Calcula antes el mapa de cobertura.'); return; }
     if (R0.desactualizado) { h.toast('Los datos han cambiado: vuelve a calcular el mapa antes de crear el ejercicio.'); return; }
+    // Versión 1.5.5: en modo ejercicio no se usan diagramas, así que el alumno no obtendría el mismo mapa
+    if (R0.params.antenas) { h.toast('Los ejercicios con el mapa de cobertura usan la ganancia máxima de las antenas: quita los diagramas y «B girada 90°» (Datos → Antenas) y vuelve a calcular el mapa.'); return; }
     $('#ejcob-creado').hidden = true;
     abrir('#hoja-ejcob');
   });
