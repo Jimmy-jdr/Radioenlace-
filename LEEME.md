@@ -43,6 +43,9 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/disponibilidad.js`, `js/disponibilidad-ui.js` | Cálculo de la disponibilidad y tarjeta de la pestaña *Cálculos* |
 | `js/etsi.js` | Umbrales de recepción y capacidad mínima de la norma ETSI EN 302 217-2 V3.4.1 |
 | `js/capacidad.js`, `js/capacidad-ui.js` | Capacidad según la modulación y modulación adaptativa (tarjeta de *Cálculos*) |
+| `js/diagramas.js` | Diagramas de radiación de las antenas: lectura de archivos de fabricante (MSI/Planet, .ant, NSMA, CSV) y ganancia en cualquier dirección (desde la 1.5.2) |
+| `js/diagramas-norma.js` | Diagramas genéricos de norma: UIT-R F.1245-3, F.699-9, F.1336-5 y clases de la ETSI EN 302 217-4 |
+| `js/apuntamiento.js` | Geometría de apuntamiento: elevación con la k de *Datos* y dirección del otro extremo vista desde cada antena |
 | `js/mapa.js` | Mapa táctil (capas IGN, ortofoto PNOA, MTN y OpenStreetMap) |
 | `js/perfil.js` | Gráfico del perfil |
 | `js/explicacion.js` | Textos de los cálculos paso a paso |
@@ -424,6 +427,7 @@ node pruebas/prueba-qr.mjs
 node pruebas/prueba-lineas.mjs
 node pruebas/prueba-disponibilidad.mjs
 node pruebas/prueba-capacidad.mjs
+node pruebas/prueba-diagramas.mjs
 ```
 
 Comprueban el ejercicio de 5 GHz, la curvatura, la detección de obstáculos, la lectura
@@ -436,7 +440,68 @@ contrasta la P.838-3 y la P.837 con los ejemplos de validación oficiales de la 
 P.841-7, el multitrayecto, la lluvia, la nieve húmeda y el criterio de despeje de la P.530-19. La de
 capacidad comprueba los valores de la norma ETSI, su coherencia interna y la modulación adaptativa.
 La de ejercicios resuelve también los niveles 5 a 9 a mano, con las fórmulas del enunciado y
-constantes redondeadas, y comprueba que todas esas respuestas se aceptan.
+constantes redondeadas, y comprueba que todas esas respuestas se aceptan. La de diagramas
+comprueba la lectura de los cuatro formatos de archivo (con el ejemplo de la propia norma NSMA),
+los diagramas de norma, las clases ETSI, la geometría de apuntamiento y la suma de ganancias con
+polarización cruzada.
+
+---
+
+## 17. Diagramas de radiación (en preparación: motor desde la 1.5.2)
+
+La versión 1.5.2 incluye el **motor** de los diagramas de radiación, que la interfaz usará a partir
+de la 1.5.3. Mientras no se cargue ningún diagrama, la app calcula exactamente igual que antes: la
+ganancia de cada antena es la de *Datos* en cualquier dirección.
+
+**Archivos que se podrán cargar**
+- **MSI/Planet** (`.msi`, `.pln`): la ganancia (`GAIN`) se toma en dBd si no indica la unidad, como
+  establece el formato (+2,15 dB para pasar a dBi). Los valores son atenuaciones positivas. Plano
+  horizontal: 0° = eje, sentido horario. Plano vertical: 0° = eje hacia el horizonte, 90° = hacia el
+  suelo, 270° = hacia el cielo.
+- **Radio Mobile** (`.ant`): 720 valores relativos; 360 del plano horizontal y 360 del vertical
+  (la línea 361 es el cénit y la 451, el eje). No guarda la ganancia: se usa la de *Datos*.
+- **NSMA WG16.99.050 / TIA-804-B** (`.adf`): los de las antenas de microondas de los fabricantes
+  (cortes H/AZ y V/EL, copolares y contrapolares, una o varias frecuencias). Se usa la frecuencia
+  más próxima a la del enlace y la ganancia de la ficha a esa frecuencia.
+- **CSV o TXT propio**, para escribir un diagrama a mano o desde una hoja de cálculo:
+
+```
+NOMBRE;Parábola 0,6 m
+GANANCIA;30,5
+FRECUENCIA;5800
+CORTE;H
+-180;-40
+0;0
+10;-3,5
+180;-40
+CORTE;V
+0;0
+5;-3
+POLARIZACION;X
+0;-28
+```
+
+  Cada línea de datos es «ángulo;dB» (coma decimal; también vale el tabulador, o «,» con punto
+  decimal). Los dB son relativos al máximo (0 dB en el eje, negativos fuera); con `UNIDADES;dBi`
+  son ganancias absolutas. Corte H: acimut (positivo a la derecha). Corte V: elevación (positiva
+  hacia arriba; ±180° es detrás). `POLARIZACION;X` empieza el corte contrapolar. Si solo hay un
+  corte, se usa también como el otro (antena de simetría circular).
+
+**Diagramas de norma** (sin archivo, con la ganancia y, si se quiere, el ancho de haz de la ficha):
+UIT-R F.1245-3 (diagrama medio, por defecto), F.699-9 (envolvente de referencia), F.1336-5
+(omnidireccional, sectorial y de baja ganancia) y las clases de antena de la ETSI EN 302 217-4
+V2.2.1. La norma ETSI no define la envolvente por debajo de 5°: allí se usa el lóbulo principal y el
+primer lóbulo lateral de la F.699-9.
+
+**Cómo se calcula la ganancia hacia el otro extremo**
+- Elevación con la que se ve el otro extremo, en la Tierra de radio k·R de *Datos* (exacta en la
+  esfera; para ángulos pequeños, θ ≈ Δh/d − d/(2kR)).
+- Antena «apuntada al otro extremo» (por defecto) o con acimut y elevación escritos a mano.
+- Con dos cortes de archivo, la ganancia en una dirección cualquiera se obtiene con la
+  interpolación ponderada de Gil et al. (2001); con los diagramas de norma, con el ángulo real
+  fuera del eje.
+- Antena B girada 90° (polarización cruzada): UIT-R F.699-9, recomienda 7.1, con los cortes
+  contrapolares del archivo o, si no los hay, con una XPD de 27 dB (editable).
 
 ---
 

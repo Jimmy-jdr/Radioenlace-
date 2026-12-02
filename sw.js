@@ -7,7 +7,7 @@
 // actualizar (zonas guardadas para usar sin conexión).
 // Al publicar una versión nueva, cambia el número de VERSION.
 // =====================================================================
-const VERSION = 'radioenlace-v1.5.1';
+const VERSION = 'radioenlace-v1.5.2';
 const NUCLEO = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/radio.js', './js/terreno.js', './js/modelos.js', './js/mapa.js',
@@ -21,6 +21,7 @@ const NUCLEO = [
   './js/p676.js', './js/p838.js', './js/p530.js', './js/datos-uit.js', './js/disponibilidad.js', './js/disponibilidad-ui.js',
   './datos/uit-espana.json',
   './js/etsi.js', './js/capacidad.js', './js/capacidad-ui.js',
+  './js/diagramas.js', './js/diagramas-norma.js', './js/apuntamiento.js',
 ];
 const TESELAS = `${VERSION}-teselas`;
 const RELIEVE_APP = 'radioenlace-relieve';   // la gestiona js/terreno.js: se conserva entre versiones
