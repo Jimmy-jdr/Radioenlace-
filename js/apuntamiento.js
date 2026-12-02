@@ -20,6 +20,7 @@ const recorta = (x) => Math.max(-1, Math.min(1, x));
 export function elevacionAparente(hA, hB, dKm, k) {
   const Re = k * R_TIERRA_KM * 1000;
   if (!(dKm > 0)) return hB === hA ? 0 : (hB > hA ? 90 : -90);
+  if (!Number.isFinite(Re) || Re <= 0) return Math.atan2(hB - hA, dKm * 1000) * DEG;   // k = ∞: Tierra plana
   const rA = Re + hA, rB = Re + hB, g = (dKm * 1000) / Re;
   return Math.atan2(rB * Math.cos(g) - rA, rB * Math.sin(g)) * DEG;
 }
@@ -27,7 +28,7 @@ export function elevacionAparente(hA, hB, dKm, k) {
 // Aproximación de ángulos pequeños (la del plan D2): θ ≈ Δh/d − d/(2kR) (rad → °)
 export function elevacionAproximada(hA, hB, dKm, k) {
   const d = dKm * 1000, Re = k * R_TIERRA_KM * 1000;
-  return ((hB - hA) / d - d / (2 * Re)) * DEG;
+  return ((hB - hA) / d - (Number.isFinite(Re) && Re > 0 ? d / (2 * Re) : 0)) * DEG;
 }
 
 // Vector unitario en coordenadas locales Este-Norte-Arriba

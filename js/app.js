@@ -28,6 +28,10 @@ import { alturasMinimasP530 } from './p530.js';
 import { iniciarCapacidad } from './capacidad-ui.js';
 import { normalizarCapacidad, calcularCapacidad, pasosCapacidad } from './capacidad.js';
 import { atmosferaReferencia } from './p676.js';
+import * as DG from './diagramas.js';
+import { geometriaEnlace, campoLejanoM } from './apuntamiento.js';
+import { iniciarDiagramas } from './diagramas-ui.js';
+import { XPD_DEFECTO, dlDesdeGanancia } from './diagramas-norma.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -56,6 +60,8 @@ let ej = null;              // ejercicios aleatorios, de cobertura y código QR 
 let lin = null;             // pérdidas de línea y accesorios (lineas-ui.js, versión 1.5)
 let disp = null;            // disponibilidad P.530 y gases P.676 (disponibilidad-ui.js, versión 1.5)
 let cap = null;             // capacidad según la modulación, ETSI EN 302 217-2 (capacidad-ui.js, versión 1.5)
+let dia = null;             // diagramas de radiación y apuntamiento (diagramas-ui.js, versión 1.5.3)
+let ultimoAntenas = null;   // ganancias hacia el otro extremo del último recálculo (versión 1.5.3)
 let configPendiente = null; // ?g=…: ejercicio aleatorio que espera el identificador del alumno
 let avisoInicial = '';
 
@@ -67,6 +73,7 @@ function copiaEjemplo(id) {
     plano: { formato: 'A4', exag: 10 }, itm: { ...ITM_DEFECTO }, cobertura: { ...COB_DEFECTO },
     obstaculo: { d: 5, z: 50 }, altmin: 'b',
     disp: normalizarDisponibilidad(), gases: false, altcrit: { ...ALTCRIT_DEFECTO }, cap: normalizarCapacidad(),
+    girada: false, xpd: XPD_DEFECTO,
   }));
 }
 
@@ -79,7 +86,13 @@ async function estadoInicial() {
   }
   try {
     const d = await decodificarDatos(q);
-    if (d) return validar(d);
+    if (d) {
+      const v = validar(d);
+      // Versión 1.5.3 (D16): los diagramas de archivo no viajan; llega la ganancia ya calculada
+      const fijos = ['a', 'b'].filter((x) => v[x].diag?.origen === 'fijo').map((x) => x.toUpperCase());
+      if (fijos.length) avisoInicial = `El diagrama de radiación de ${fijos.length > 1 ? 'las antenas A y B' : `la antena ${fijos[0]}`} no se incluye en el enlace: se usa la ganancia hacia el otro extremo que calculó quien lo compartió (el enlace A–B da el mismo resultado).`;
+      return v;
+    }
   } catch (e) { avisoInicial = e.message?.startsWith('Este navegador') ? e.message : 'El enlace no es válido: se abren los últimos datos guardados.'; }
   try {
     const g = localStorage.getItem(CLAVE);
@@ -97,6 +110,16 @@ function validar(s) {
   // Versión 1.5: línea y accesorios de cada lado (sin ella, las pérdidas guardadas siguen como valor manual)
   r.a.linea = normalizarLinea(s.a?.linea);
   r.b.linea = normalizarLinea(s.b?.linea);
+  // Versión 1.5.3: diagramas de radiación (guardados completos o, en un enlace, en forma compartible) y apuntamiento
+  for (const x of ['a', 'b']) {
+    const dg = s[x]?.diag;
+    r[x].diag = dg && dg.v === 1 ? DG.normalizarDiagrama(dg) : DG.desdeCompartido(dg);
+    const ap = s[x]?.apunt;
+    r[x].apunt = ap?.modo === 'manual' && Number.isFinite(+ap.az) && Number.isFinite(+ap.el) && Math.abs(+ap.el) <= 90
+      ? { modo: 'manual', az: ((+ap.az % 360) + 360) % 360, el: +ap.el } : { modo: 'auto' };
+  }
+  r.girada = s.girada === true;
+  r.xpd = Number.isFinite(+s.xpd) && s.xpd !== null && s.xpd !== '' && +s.xpd >= 0 && +s.xpd <= 60 ? +s.xpd : XPD_DEFECTO;
   r.obstaculo = { ...base.obstaculo, ...s.obstaculo };
   if (!(Number.isFinite(+r.obstaculo.d) && Number.isFinite(+r.obstaculo.z))) r.obstaculo = { ...base.obstaculo };
   r.obstaculo = { d: +r.obstaculo.d, z: +r.obstaculo.z };
@@ -137,6 +160,14 @@ async function enlaceDe(datos) {
 async function enlaceCompartir() {
   if (estado.generado && estado.ejercicio) return ej.urlEjercicio(estado.generado);
   const { colocar, generado, ...datos } = estado;
+  // Versión 1.5.3 (D16): los diagramas de norma viajan con sus parámetros; los de archivo, como la ganancia ya calculada
+  for (const x of ['a', 'b']) {
+    if (!estado[x].diag) continue;
+    datos[x] = { ...datos[x], diag: DG.compartible(estado[x].diag, ultimoAntenas?.[x]?.g || { co: estado[x].g, x: estado[x].g - estado.xpd }) };
+  }
+  if (!estado.girada) delete datos.girada;
+  if (estado.xpd === XPD_DEFECTO) delete datos.xpd;
+  for (const x of ['a', 'b']) if (datos[x].apunt?.modo === 'auto') { const { apunt, ...resto } = datos[x]; datos[x] = resto; }
   if (datos.ejcob) {
     const { id, resp, bOrig, corregido, ...cfg } = datos.ejcob;
     if (bOrig) datos.b = { ...datos.b, ...bOrig };
@@ -454,11 +485,12 @@ function entradaDisponibilidad(ctx, vigente) {
     L = modelo.calcular({ dKm, fMHz: e.fMHz, perfil: perfil.puntos, hA: e.hA, hB: e.hB, itm: { ...estado.itm, tiempo: 50 } }).perdida;
     nota = ' (Longley–Rice recalculado al 50 % del tiempo)';
   }
-  const p50 = R.presupuesto({ ptxDbm: e.ptxDbm, gtx: e.gtx, grx: e.grx, ltx: e.ltx, lrx: e.lrx, perdidaTrayecto: L + Ag, sensibilidad: e.sens });
+  const Lp = e.lpol || 0;
+  const p50 = R.presupuesto({ ptxDbm: e.ptxDbm, gtx: e.gtx, grx: e.grx, ltx: e.ltx, lrx: e.lrx, perdidaTrayecto: L + Ag + Lp, sensibilidad: e.sens });
   const J = !resModelo.incluyeTerreno && dif ? dif.J : 0;
   const F = p50.margen - J;
-  const formulaF = `F = P<sub>tx</sub> + G<sub>A</sub> + G<sub>B</sub> − L<sub>A</sub> − L<sub>B</sub> − ${resModelo.simbolo || 'L<sub>el</sub>'}${Ag ? ' − A<sub>a</sub>' : ''}${J ? ' − J' : ''} − S<sub>rx</sub>`;
-  const sustitucionF = `F = ${f(e.ptxDbm, 2)} + ${f(e.gtx, 2)} + ${f(e.grx, 2)} − ${f(e.ltx, 2)} − ${f(e.lrx, 2)} − ${f(L, 2)}${nota}${Ag ? ` − ${f(Ag, 2)}` : ''}${J ? ` − ${f(J, 2)}` : ''} − (${f(e.sens, 2)})`;
+  const formulaF = `F = P<sub>tx</sub> + G<sub>A</sub> + G<sub>B</sub> − L<sub>A</sub> − L<sub>B</sub> − ${resModelo.simbolo || 'L<sub>el</sub>'}${Ag ? ' − A<sub>a</sub>' : ''}${Lp ? ' − L<sub>pol</sub>' : ''}${J ? ' − J' : ''} − S<sub>rx</sub>`;
+  const sustitucionF = `F = ${f(e.ptxDbm, 2)} + ${f(e.gtx, 2)} + ${f(e.grx, 2)} − ${f(e.ltx, 2)} − ${f(e.lrx, 2)} − ${f(L, 2)}${nota}${Ag ? ` − ${f(Ag, 2)}` : ''}${Lp ? ` − ${f(Lp, 2)}` : ''}${J ? ` − ${f(J, 2)}` : ''} − (${f(e.sens, 2)})`;
   const ptos = perfil.puntos.filter((p) => p.z != null);
   const ht = ptos.reduce((s, p) => s + p.z, 0) / ptos.length;
   const clima = datosClima(datos, puntoMedio(estado.a, estado.b), altitudMediaKm(e, vigente), estado.disp.propios);
@@ -479,8 +511,62 @@ function capacidadActual(ctx, vigente) {
   return calcularCapacidad({ ...base, F: ent.F, dispCon: (F) => calcularDisponibilidad({ ...ent, F }) });
 }
 
+// ---------------------------------------------------------------------
+// Diagramas de radiación y apuntamiento (versión 1.5.3)
+// ---------------------------------------------------------------------
+const polDe = (s) => (s === 'b' && estado.girada ? (estado.itm.pol === 'H' ? 'V' : 'H') : estado.itm.pol);
+// Con un diagrama de archivo que trae su ganancia, la ganancia máxima de la tabla es la del archivo
+// (a la frecuencia actual) y no se puede escribir; con uno «fijo» (llegado en un enlace), la recibida.
+function aplicarDiagramas() {
+  const fMHz = R.aMHz(estado.f.v, estado.f.u);
+  for (const s of ['a', 'b']) {
+    const d = estado[s].diag, campo = document.getElementById(`${s}-g`);
+    let fija = false;
+    if (d && !estado.ejercicio && (d.origen === 'fijo' || (d.origen === 'archivo' && Number.isFinite(d.gmax)))) {
+      try { estado[s].g = Math.round(DG.gananciaMaxima(d, fMHz, estado[s].g, polDe(s)) * 100) / 100; fija = true; } catch { /* cortes no válidos */ }
+    }
+    if (campo) {
+      campo.readOnly = fija;
+      campo.title = fija ? 'Ganancia del diagrama de radiación (tarjeta «Antenas»)' : '';
+      if (fija && document.activeElement !== campo) campo.value = fe(estado[s].g, 2);
+    }
+  }
+}
+// Ganancia de cada antena hacia el otro extremo (null en modo ejercicio: los ejercicios no usan diagramas)
+function antenasActuales(e, dKm, vigente) {
+  if (estado.ejercicio) return null;
+  const pts = vigente ? perfil.puntos : null;
+  const zA = pts ? (pts.find((p) => p.z != null)?.z ?? 0) : 0, zB = pts ? ([...pts].reverse().find((p) => p.z != null)?.z ?? 0) : 0;
+  const geo = geometriaEnlace({ lat: estado.a.lat, lon: estado.a.lon, cota: zA, h: e.hA }, { lat: estado.b.lat, lon: estado.b.lon, cota: zB, h: e.hB },
+    e.k, estado.a.apunt, estado.b.apunt);
+  const avisos = [];
+  if (!vigente) avisos.push('Sin el perfil del terreno, las elevaciones se calculan con las cotas a 0 m (provisional).');
+  const lado = (s) => {
+    const d = estado[s].diag, pol = polDe(s), gmaxDatos = estado[s].g;
+    const dir = s === 'a' ? geo.dirA : geo.dirB;
+    let g;
+    try { g = DG.gananciaHacia(d && d.origen === 'norma' ? { ...d, xpd: estado.xpd } : d, e.fMHz, gmaxDatos, dir, pol, estado.xpd); }
+    catch (err) { avisos.push(`Antena ${s.toUpperCase()}: ${err.message}`); g = DG.gananciaHacia(null, e.fMHz, gmaxDatos, dir, pol, estado.xpd); }
+    if (!Number.isFinite(g.co)) { avisos.push(`Antena ${s.toUpperCase()}: el diagrama no da ganancia a esta frecuencia; se usa la de la tabla.`); g = DG.gananciaHacia(null, e.fMHz, gmaxDatos, dir, pol, estado.xpd); }
+    for (const a of g.avisos || []) avisos.push(`Antena ${s.toUpperCase()}: ${a}`);
+    const gmax = g.gmax ?? gmaxDatos;
+    // Campo cercano: 2D²/λ con el diámetro (dado o equivalente a la ganancia, F.699-9 rec. 3)
+    const lam = R.longitudOnda(e.fMHz);
+    const Dm = d?.origen === 'norma' && d.params.fuenteDl === 'diametro' && d.params.D > 0 ? d.params.D : dlDesdeGanancia(gmax) * lam;
+    if (d && dKm * 1000 < campoLejanoM(Dm, e.fMHz)) avisos.push(`Antena ${s.toUpperCase()}: el otro extremo está en su campo cercano (d < 2D²/λ = ${f(campoLejanoM(Dm, e.fMHz), 0)} m); el diagrama no es aplicable.`);
+    if (!d && estado[s].apunt?.modo === 'manual') avisos.push(`Antena ${s.toUpperCase()}: sin diagrama, el apuntamiento a mano no cambia la ganancia.`);
+    const hacia = s === 'a' ? { az: geo.azAB, el: geo.elAB } : { az: geo.azBA, el: geo.elBA };
+    return { diag: d, pol, dir, g, gmax, Ldes: gmax - g.co, haciaAz: hacia.az, haciaEl: hacia.el, apunt: s === 'a' ? geo.apuntA : geo.apuntB };
+  };
+  const a = lado('a'), b = lado('b');
+  const activo = !!(estado.a.diag || estado.b.diag || estado.girada);
+  const lpol = a.g.co + b.g.co - DG.sumaGanancias(a.g, b.g, estado.girada);
+  return { activo, a, b, lpol, girada: estado.girada, xpd: estado.xpd, geo, avisos: [...new Set(avisos)] };
+}
+
 function recalcular() {
   aplicarLineas();
+  aplicarDiagramas();
   lin?.alRecalcular();
   guardar();
   pintarDistancia();
@@ -496,13 +582,19 @@ function recalcular() {
     Math.abs(perfil.puntos[perfil.puntos.length - 1].lon - estado.b.lon) < 1e-6 &&
     perfil.clave === claveTerreno();
 
+  // Versión 1.5.3: con diagramas (o B girada), las ganancias son las de cada antena hacia el otro extremo
+  // y la polarización suma L_pol al trayecto. Sin ellos, todo sigue exactamente igual.
+  const ant = antenasActuales(e, dKm, vigente);
+  ultimoAntenas = ant;
+  if (ant?.activo) { e.gtxMax = e.gtx; e.grxMax = e.grx; e.gtx = ant.a.g.co; e.grx = ant.b.g.co; e.lpol = ant.lpol; }
+  dia?.alRecalcular();
   const modelo = obtenerModelo(estado.modelo);
   const resModelo = modelo.calcular({ dKm, fMHz: e.fMHz, perfil: vigente ? perfil.puntos : null, hA: e.hA, hB: e.hB, itm: estado.itm });
   // Versión 1.5: atenuación por gases (P.676) sumada al presupuesto si se pide
   const gases = gasesActuales(e, dKm, vigente);
   const Ag = gases?.A || 0;
-  const pres = R.presupuesto({ ptxDbm: e.ptxDbm, gtx: e.gtx, grx: e.grx, ltx: e.ltx, lrx: e.lrx, perdidaTrayecto: resModelo.perdida + Ag, sensibilidad: e.sens });
-  const base = { e, a: { ...estado.a }, b: { ...estado.b }, dKm, modelo, resModelo, pres, gases };
+  const pres = R.presupuesto({ ptxDbm: e.ptxDbm, gtx: e.gtx, grx: e.grx, ltx: e.ltx, lrx: e.lrx, perdidaTrayecto: resModelo.perdida + Ag + (e.lpol || 0), sensibilidad: e.sens });
+  const base = { e, a: { ...estado.a }, b: { ...estado.b }, dKm, modelo, resModelo, pres, gases, ant: ant?.activo ? ant : null };
   pintarITM(modelo, resModelo);
   if (!vigente) {
     pintarPresupuesto(e, resModelo, pres, null);
@@ -1059,6 +1151,7 @@ $('#pie-registro').href = URL_REGISTRO;
 function aplicarEstado() {
   cob?.aplicarEstado();
   lin?.pintar();
+  dia?.pintar();
   aplicarModoEjercicio();
   escribirFormulario();
   ponerColocar(estado.colocar || 'ninguno');
@@ -1092,7 +1185,9 @@ cob = iniciarCobertura({
   ponerB(geo, rx) {
     const b = estado.b;
     const cambiaAntena = b.h !== rx.h || b.g !== rx.g || b.l !== rx.l;
-    if (cambiaAntena) { b.h = rx.h; b.g = rx.g; perdidaManual('b', rx.l); lin?.pintar(); }
+    const conDiag = cambiaAntena && !!b.diag;
+    if (cambiaAntena) { b.diag = null; b.h = rx.h; b.g = rx.g; perdidaManual('b', rx.l); lin?.pintar(); dia?.pintar(); }
+    if (conDiag) toast('La antena receptora del mapa no tiene diagrama: se quita el de B.');
     moverSitio('B', geo, true);
     sincronizarDeslizadores();
     toast(`B colocado en el centro del píxel${cambiaAntena ? ' con la antena receptora del mapa' : ''}: el enlace A–B da el mismo resultado que el mapa.`);
@@ -1118,6 +1213,19 @@ lin = iniciarLineas({
   fMHz: () => R.aMHz(estado.f.v, estado.f.u),
   leerNumero: R.leerNumero,
   recalcular,
+});
+
+// ---------------------------------------------------------------------
+// Diagramas de radiación y apuntamiento de las antenas (versión 1.5.3)
+// ---------------------------------------------------------------------
+dia = iniciarDiagramas({
+  f, fe, esc, contar, toast,
+  estado: () => estado,
+  fMHz: () => R.aMHz(estado.f.v, estado.f.u),
+  pol: () => estado.itm.pol,
+  resultado: () => ultimoAntenas,
+  leerNumero: R.leerNumero,
+  recalcular() { recalcular(); escribirFormulario(document.activeElement); },
 });
 
 // ---------------------------------------------------------------------

@@ -110,8 +110,29 @@ export function filasInforme(ctx) {
   filas.push(fila(D, 'Potencia del transmisor (valor introducido)', '', '', num(e.pValor, 4), e.pUnidad));
   filas.push(fila(D, 'Altura de la antena A sobre el suelo', '', '', num(e.hA, 2), 'm'));
   filas.push(fila(D, 'Altura de la antena B sobre el suelo', '', '', num(e.hB, 2), 'm'));
-  filas.push(fila(D, 'Ganancia de la antena A (G_A)', '', '', num(e.gtx, 2), 'dBi'));
-  filas.push(fila(D, 'Ganancia de la antena B (G_B)', '', '', num(e.grx, 2), 'dBi'));
+  if (ctx.ant) {   // versión 1.5.3: ganancia máxima y ganancia hacia el otro extremo
+    filas.push(fila(D, 'Ganancia máxima de la antena A', '', '', num(ctx.ant.a.gmax, 2), 'dBi'));
+    filas.push(fila(D, 'Ganancia máxima de la antena B', '', '', num(ctx.ant.b.gmax, 2), 'dBi'));
+  }
+  filas.push(fila(D, ctx.ant ? 'Ganancia de la antena A hacia B (G_A)' : 'Ganancia de la antena A (G_A)', '', '', num(e.gtx, 2), 'dBi'));
+  filas.push(fila(D, ctx.ant ? 'Ganancia de la antena B hacia A (G_B)' : 'Ganancia de la antena B (G_B)', '', '', num(e.grx, 2), 'dBi'));
+  if (ctx.ant) {
+    const AN = 'Antenas y apuntamiento';
+    for (const [s, o] of [['a', 'B'], ['b', 'A']]) {
+      const x = ctx.ant[s], d = x.diag, S = s.toUpperCase();
+      filas.push(fila(AN, `Diagrama de la antena ${S}`, '', '', !d ? 'Sin diagrama' : d.origen === 'norma' ? d.nombre : d.origen === 'fijo' ? 'Ganancia recibida en un enlace compartido' : `${d.archivo || d.nombre} (${d.formato})`, '', false));
+      filas.push(fila(AN, `Rumbo de ${S} hacia ${o}`, '', '', num(x.haciaAz, 3), '°'));
+      filas.push(fila(AN, `Elevación de ${S} hacia ${o}`, 'θ = atan2(rB·cos γ − rA, rB·sen γ)', '', num(x.haciaEl, 4), '°'));
+      filas.push(fila(AN, `Apuntamiento de ${S} (acimut)`, '', '', num(x.apunt.az, 3), '°'));
+      filas.push(fila(AN, `Apuntamiento de ${S} (elevación)`, '', '', num(x.apunt.el, 4), '°'));
+      filas.push(fila(AN, `Ángulo fuera del eje de ${S} (ψ)`, 'cos ψ = cos φ′ · cos θ′', '', num(x.dir.psi, 4), '°'));
+      filas.push(fila(AN, `Ganancia contrapolar de ${S} hacia ${o}`, '', '', num(x.g.x, 2), 'dBi'));
+      filas.push(fila(AN, `Pérdida por desapuntamiento de ${S}`, 'L_des = G_máx − G', `L_des = ${numT(x.gmax, 2)} − ${numT(x.g.co, 2)}`, num(x.Ldes, 3), 'dB'));
+    }
+    filas.push(fila(AN, 'Antena B girada 90° (polarización cruzada)', '', '', ctx.ant.girada ? 'Sí' : 'No', '', false));
+    filas.push(fila(AN, 'XPD sin corte contrapolar', '', '', num(ctx.ant.xpd, 1), 'dB'));
+    filas.push(fila(AN, 'Pérdida por polarización (L_pol)', 'UIT-R F.699-9 rec. 7.1', '', num(ctx.ant.lpol, 3), 'dB'));
+  }
   filas.push(fila(D, 'Pérdidas del lado A (L_A)', '', '', num(e.ltx, 2), 'dB'));
   filas.push(fila(D, 'Pérdidas del lado B (L_B)', '', '', num(e.lrx, 2), 'dB'));
   // Versión 1.5: desglose de las pérdidas calculadas (línea y accesorios)

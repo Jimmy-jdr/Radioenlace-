@@ -142,10 +142,10 @@ if (fs.existsSync(ejemplo)) {
     const s = A.elevacionAparente(hA, hB, d, k) + A.elevacionAparente(hB, hA, d, k) + (d / (k * 6371)) * (180 / Math.PI);
     maxS = Math.max(maxS, Math.abs(s));
     const el = A.elevacionAparente(hA, hB, d, k);
-    if (Math.abs(el) < 10) maxAp = Math.max(maxAp, Math.abs(el - A.elevacionAproximada(hA, hB, d, k)));
+    if (Math.abs(el) < 5) maxAp = Math.max(maxAp, Math.abs(el - A.elevacionAproximada(hA, hB, d, k)));
   }
   ok('Elevaciones: θAB + θBA = −d/(kR) (identidad de la esfera), 500 casos', maxS < 1e-9, maxS.toExponential(1));
-  ok('Elevaciones: la aproximación Δh/d − d/(2kR) difiere < 0,1° con elevaciones de menos de 10°', maxAp < 0.1, maxAp.toFixed(4));
+  ok('Elevaciones: la aproximación Δh/d − d/(2kR) difiere < 0,02° con elevaciones de menos de 5°', maxAp < 0.02, maxAp.toFixed(4));
   let maxPsi = 0, maxAuto = 0;
   for (let i = 0; i < 500; i++) {
     const az0 = 360 * Math.random(), el0 = -30 + 60 * Math.random(), azT = 360 * Math.random(), elT = -60 + 120 * Math.random();
@@ -181,6 +181,18 @@ if (fs.existsSync(ejemplo)) {
   ok('Diagrama de norma: en el eje, Gmax; X = Gmax − XPD', gn.co === 38 && gn.x === 11);
   const cd = D.cortesDibujo(D.crearDiagramaNorma({ norma: 'F.1336-sector', phi3: 90 }), 3500, 17, 'V', 5);
   ok('Cortes para dibujar: 72 puntos por corte, máximo en 0°', cd.H.length === 72 && cd.H.find((p) => p[0] === 0)[1] === 17 && cd.V.find((p) => p[0] === 0)[1] === 17);
+}
+
+// ---------- 1.5.3: diagrama «fijo» de los enlaces compartidos y Tierra plana ----------
+{
+  const d = D.leerDiagrama('GANANCIA;30\nCORTE;H\n0;0\n10;-20\n180;-40\n', 'x.csv');
+  const g = D.gananciaHacia(d, 5800, 0, { phi: 3, theta: 1, psi: 3.16 }, 'V', 27);
+  const o = JSON.parse(JSON.stringify(D.compartible(d, g)));
+  const fj = D.desdeCompartido(o);
+  const g2 = D.gananciaHacia(fj, 5800, 99, { phi: 90, theta: -40, psi: 90 }, 'H', 10);
+  ok('Compartir un archivo: viaja la ganancia hacia el otro extremo y da la misma en cualquier dirección', fj.origen === 'fijo' && cerca(g2.co, g.co, 1e-6) && cerca(g2.x, g.x, 1e-6) && g2.gmax === g2.co && D.normalizarDiagrama(JSON.parse(JSON.stringify(fj))).co === fj.co);
+  ok('Compartir una norma: igual que paraEnlace', JSON.stringify(D.compartible(D.crearDiagramaNorma({ norma: 'F.699' }), null)) === '{"n":"F.699"}' && D.desdeCompartido({ n: 'F.699' }).norma === 'F.699');
+  ok('k = ∞ (Tierra plana): elevación = atan(Δh/d)', cerca(A.elevacionAparente(100, 1100, 10, Infinity), Math.atan(0.1) * 180 / Math.PI, 1e-12) && cerca(A.elevacionAproximada(100, 1100, 10, Infinity), 0.1 * 180 / Math.PI, 1e-12));
 }
 
 console.log(`\n${fallos ? `${fallos} FALLOS de ${n}` : `Todas las pruebas de diagramas superadas (${n})`}`);

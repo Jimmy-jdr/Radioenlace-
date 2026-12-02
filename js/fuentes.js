@@ -118,4 +118,22 @@ export const FUENTES_BIBLIO = [
     uso: 'Distancia entre emplazamientos; error frente al elipsoide GRS80 inferior al 0,4 % (< 0,03 dB en las pérdidas).',
     url: '',
   },
+  {
+    ref: 'Recomendaciones UIT-R F.1245-3 (01/2019), F.699-9 (02/2026) y F.1336-5 (01/2019)',
+    titulo: 'Diagramas de radiación de referencia de antenas del servicio fijo',
+    uso: 'Versión 1.5.3: diagramas genéricos (F.1245-3 medio, por defecto; F.699-9 envolvente; F.1336-5 omnidireccional, sectorial y de baja ganancia). D/λ desde la ganancia (F.699-9 rec. 3: 20·log(D/λ) ≈ Gmax − 7,7) o el ancho de haz (rec. 4: D/λ ≈ 70/θ). Polarización cruzada: F.699-9 rec. 7.1.',
+    url: 'https://www.itu.int/rec/R-REC-F.699/es',
+  },
+  {
+    ref: 'ETSI EN 302 217-4 V2.2.1 (2025-07)',
+    titulo: 'Fixed Radio Systems; Part 4: Antennas',
+    uso: 'Clases de antena (envolventes de radiación en dBi, figuras 5–44) y XPD mínima (cuadros 3 a 5; 27 dB de 3 a 57 GHz, categoría 1).',
+    url: 'https://www.etsi.org/deliver/etsi_en/302200_302299/30221704/02.02.01_60/en_30221704v020201p.pdf',
+  },
+  {
+    ref: 'Gil, F.; Claro, A. R.; Ferreira, J. M.; Pardelinha, C.; Correia, L. M. (2001)',
+    titulo: 'A 3D interpolation method for base-station-antenna radiation patterns (IEEE Antennas and Propagation Magazine, 43(2), 132–137)',
+    uso: 'Ganancia en una dirección cualquiera a partir de los cortes horizontal y vertical de un archivo de fabricante (MSI/Planet, .ant de Radio Mobile, NSMA WG16.99.050 o CSV).',
+    url: 'https://doi.org/10.1109/74.924614',
+  },
 ];

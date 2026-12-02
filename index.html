@@ -251,6 +251,25 @@
           </div>
         </details>
 
+        <!-- Versión 1.5.3: diagramas de radiación y apuntamiento de las antenas -->
+        <details id="diagramas" class="lineas diagramas solo-sin-ejercicio">
+          <summary><span class="lin-tit">Antenas: diagramas de radiación y apuntamiento</span><small id="dia-resumen"></small></summary>
+          <div class="lin-cuerpo">
+            <p class="nota">Sin diagrama, la ganancia de cada antena es la de la tabla de arriba en cualquier dirección (como hasta ahora). Con un diagrama <b>de norma</b> (con la ganancia y, si se quiere, el ancho de haz de la ficha) o <b>de archivo</b> del fabricante, la app usa la ganancia de cada antena <b>hacia el otro extremo</b> según hacia dónde apunte, y calcula la pérdida por desapuntamiento.</p>
+            <div class="lin-lados">
+              <section id="dia-a" class="lin-lado dia-lado" data-lado="a"></section>
+              <section id="dia-b" class="lin-lado dia-lado" data-lado="b"></section>
+            </div>
+            <div class="dia-comun">
+              <label class="interruptor"><input type="checkbox" id="dia-girada"> Antena B girada 90° (polarización cruzada)</label>
+              <label class="lin-num" style="--ancho:7em"><span>XPD (dB)</span><input id="dia-xpd" type="text" inputmode="decimal"></label>
+              <p id="dia-pol" class="nota"></p>
+            </div>
+            <p id="dia-avisos" class="nota aviso-texto"></p>
+            <details class="lin-fuentes"><summary>Fuentes y criterios</summary><div id="dia-fuentes"></div></details>
+          </div>
+        </details>
+
         <div class="fila-distancia">
           <div class="campo">
             <label for="distancia">Distancia A–B (km)</label>
@@ -544,7 +563,7 @@
     <article class="tarjeta acerca">
       <div class="acerca-cab">
         <img src="iconos/icono-192.png" alt="" width="64" height="64">
-        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.5.2</span> · planificador didáctico de radioenlaces punto a punto</p></div>
+        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.5.3</span> · planificador didáctico de radioenlaces punto a punto</p></div>
       </div>
       <p>Radioenlace PtP sirve para diseñar y comprobar un radioenlace entre dos puntos: se colocan las antenas en el mapa, la app descarga el relieve real del terreno y calcula si la señal llega, con cuánto margen y durante qué parte del año. Funciona en el móvil y en el ordenador, se puede instalar y trabaja sin conexión.</p>
       <h3>Para quién es</h3>
@@ -578,7 +597,7 @@
   </main>
 
   <footer class="pie">
-    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.5.2</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
+    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.5.3</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
   </footer>
 </div>
 
@@ -659,6 +678,14 @@
       <button type="button" id="qr-png" class="boton secundario">PNG</button>
       <button type="button" id="qr-svg" class="boton secundario">SVG</button>
     </div>
+    <button type="button" class="boton secundario cerrar-hoja">Cerrar</button>
+  </div>
+</div>
+<div id="hoja-dia" class="hoja" hidden>
+  <div role="dialog" aria-modal="true" aria-labelledby="hoja-dia-tit" class="hoja-ancha">
+    <h3 id="hoja-dia-tit">Diagrama de radiación</h3>
+    <div id="dia-grande" class="dia-grande"></div>
+    <p class="nota">Línea continua: copolar; discontinua: contrapolar. El punto marca la dirección del otro extremo. Escala: 0 dB en el máximo, círculos cada 10 dB.</p>
     <button type="button" class="boton secundario cerrar-hoja">Cerrar</button>
   </div>
 </div>

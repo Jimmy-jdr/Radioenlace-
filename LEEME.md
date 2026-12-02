@@ -46,6 +46,7 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/diagramas.js` | Diagramas de radiación de las antenas: lectura de archivos de fabricante (MSI/Planet, .ant, NSMA, CSV) y ganancia en cualquier dirección (desde la 1.5.2) |
 | `js/diagramas-norma.js` | Diagramas genéricos de norma: UIT-R F.1245-3, F.699-9, F.1336-5 y clases de la ETSI EN 302 217-4 |
 | `js/apuntamiento.js` | Geometría de apuntamiento: elevación con la k de *Datos* y dirección del otro extremo vista desde cada antena |
+| `js/diagramas-ui.js` | Tarjeta «Antenas: diagramas de radiación y apuntamiento» de la pestaña *Datos* (desde la 1.5.3) |
 | `js/mapa.js` | Mapa táctil (capas IGN, ortofoto PNOA, MTN y OpenStreetMap) |
 | `js/perfil.js` | Gráfico del perfil |
 | `js/explicacion.js` | Textos de los cálculos paso a paso |
@@ -447,13 +448,30 @@ polarización cruzada.
 
 ---
 
-## 17. Diagramas de radiación (en preparación: motor desde la 1.5.2)
+## 17. Diagramas de radiación y apuntamiento de las antenas (desde la 1.5.3)
 
-La versión 1.5.2 incluye el **motor** de los diagramas de radiación, que la interfaz usará a partir
-de la 1.5.3. Mientras no se cargue ningún diagrama, la app calcula exactamente igual que antes: la
-ganancia de cada antena es la de *Datos* en cualquier dirección.
+En *Datos*, tarjeta **«Antenas: diagramas de radiación y apuntamiento»**. Para cada antena:
 
-**Archivos que se podrán cargar**
+- **Sin diagrama** (por defecto): la ganancia es la de la tabla en cualquier dirección, como hasta ahora.
+- **De norma**: UIT-R F.1245-3 (por defecto), F.699-9, F.1336-5 o una clase de la ETSI EN 302 217-4,
+  con la ganancia de la tabla y, si se quiere, el ancho de haz o el diámetro de la ficha.
+- **De archivo**: el diagrama del fabricante (formatos abajo). Si el archivo trae la ganancia, la casilla
+  de ganancia de la tabla la toma (a la frecuencia del enlace) y no se puede escribir en ella.
+- **Apuntamiento**: «Al otro extremo» (por defecto) o acimut y elevación escritos a mano (inclinación
+  mecánica). La tarjeta muestra el rumbo y la elevación hacia el otro extremo, hacia dónde apunta la
+  antena, el ángulo fuera del eje, la ganancia hacia el otro extremo y la **pérdida por desapuntamiento**
+  (ganancia máxima − ganancia hacia el otro extremo), con los cortes horizontal y vertical dibujados
+  (botón **Ampliar**).
+- **Antena B girada 90°**: polarización cruzada (pérdida de unos 24 dB con XPD de 27 dB en las dos).
+
+El presupuesto usa la ganancia de cada antena hacia el otro extremo (y la pérdida por polarización),
+y *Cálculos* explica el paso. En modo ejercicio la tarjeta se oculta y no se usa. Al **compartir**, un
+diagrama de norma viaja con sus parámetros; uno de archivo no (el código QR sería muy denso): viaja la
+ganancia ya calculada hacia el otro extremo, de modo que el enlace A–B da el mismo resultado, y quien lo
+abre ve un aviso. Los mapas de cobertura todavía usan la ganancia máxima (el diagrama llegará a la
+cobertura en la 1.5.5).
+
+**Archivos que se pueden cargar**
 - **MSI/Planet** (`.msi`, `.pln`): la ganancia (`GAIN`) se toma en dBd si no indica la unidad, como
   establece el formato (+2,15 dB para pasar a dBi). Los valores son atenuaciones positivas. Plano
   horizontal: 0° = eje, sentido horario. Plano vertical: 0° = eje hacia el horizonte, 90° = hacia el

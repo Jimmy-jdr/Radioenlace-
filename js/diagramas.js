@@ -431,6 +431,7 @@ export function gananciaArchivo(d, fMHz, gmaxDatos, dir, pol = 'V', xpd = XPD_DE
 // Ganancia de cualquier diagrama. Sin diagrama: la ganancia de «Datos» en cualquier dirección (como hasta ahora).
 export function gananciaHacia(d, fMHz, gmaxDatos, dir, pol = 'V', xpd) {
   if (!d) return { co: gmaxDatos, x: gmaxDatos - (Number.isFinite(xpd) ? xpd : XPD_DEFECTO), gmax: gmaxDatos, avisos: [] };
+  if (d.origen === 'fijo') return { co: d.co, x: d.x, gmax: d.co, avisos: [] };
   if (d.origen === 'norma') return { ...gananciaNorma(d, fMHz, gmaxDatos, dir, pol), gmax: gmaxDatos };
   return gananciaArchivo(d, fMHz, gmaxDatos, dir, pol, Number.isFinite(xpd) ? xpd : XPD_DEFECTO);
 }
@@ -438,6 +439,7 @@ export function gananciaHacia(d, fMHz, gmaxDatos, dir, pol = 'V', xpd) {
 // Ganancia máxima efectiva de un diagrama (la de la ficha o la de «Datos»)
 export function gananciaMaxima(d, fMHz, gmaxDatos, pol = 'V') {
   if (!d || d.origen === 'norma') return gmaxDatos;
+  if (d.origen === 'fijo') return d.co;
   const c = cortesParaFrecuencia(d, fMHz, pol);
   return Number.isFinite(c.gmax) ? c.gmax : gmaxDatos;
 }
@@ -485,9 +487,27 @@ export function desdeEnlace(o) {
   return crearDiagramaNorma({ norma: o.n, fuenteDl: o.fd, haz: o.h, D: o.D, tipo: o.t, phi3: o.p3, theta3: o.t3, k: o.k, clase: o.c, beta: o.b, mejorada: !!o.m, xpd: o.x });
 }
 
+// Diagrama «fijo» (1.5.3): lo que llega en un enlace compartido en lugar de un diagrama de archivo
+// (D16): la ganancia copolar y contrapolar hacia el otro extremo, iguales en cualquier dirección.
+export function crearDiagramaFijo(co, x, nombre = '') {
+  return { v: 1, origen: 'fijo', nombre: String(nombre).slice(0, 80), co: +co, x: +x };
+}
+// Para el enlace compartido: norma → identificador y parámetros; archivo → ganancias ya calculadas
+export function compartible(d, g) {
+  if (!d) return null;
+  if (d.origen === 'norma') return paraEnlace(d);
+  const r = (v) => Math.round(v * 1e6) / 1e6;
+  return { f: [r(g.co), r(g.x)], nm: String(d.nombre || d.archivo || '').slice(0, 60) };
+}
+export function desdeCompartido(o) {
+  if (o && Array.isArray(o.f) && o.f.length === 2 && o.f.every(Number.isFinite)) return crearDiagramaFijo(o.f[0], o.f[1], o.nm || '');
+  return desdeEnlace(o);
+}
+
 // Valida un diagrama guardado (localStorage) o devuelve null
 export function normalizarDiagrama(d) {
   if (!d || typeof d !== 'object' || d.v !== 1) return null;
+  if (d.origen === 'fijo') return Number.isFinite(d.co) && Number.isFinite(d.x) ? crearDiagramaFijo(d.co, d.x, d.nombre) : null;
   if (d.origen === 'norma') return crearDiagramaNorma({ norma: d.norma, ...d.params, xpd: d.xpd });
   if (d.origen === 'archivo' && Array.isArray(d.frecuencias) && d.frecuencias.length) return d;
   return null;

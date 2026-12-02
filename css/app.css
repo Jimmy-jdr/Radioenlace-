@@ -693,3 +693,37 @@ input.calculado { background: var(--fondo); color: var(--senal); font-weight: 60
 .cap .tabla-desliza { position: relative; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .cap .cifras dd, .disp .cifras dd { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .cap .cifras > div, .disp .cifras > div { min-width: 0; }
+
+/* Versión 1.5.3: diagramas de radiación y apuntamiento */
+.dia-datos { margin-top: 8px; }
+.dia-chk { min-height: 32px; font-size: 13px; }
+.dia-archivo { margin-top: 8px; display: grid; gap: 6px; justify-items: start; }
+.dia-cargar { margin: 0; min-height: 38px; cursor: pointer; display: inline-flex; align-items: center; }
+.dia-info { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 0; font-size: 13px; }
+.dia-info dt, .dia-tabla dt { color: var(--suave); }
+.dia-info dd, .dia-tabla dd { margin: 0; overflow-wrap: anywhere; }
+.dia-apunt { margin-top: 10px; display: grid; gap: 6px; }
+.dia-apunt .lin-modo { justify-self: start; }
+.dia-apunt .boton { margin: 0; min-height: 36px; font-size: 13px; }
+.dia-etq { font-size: 13px; color: var(--suave); }
+.dia-res { margin-top: 10px; border-top: 1px solid var(--linea); padding-top: 8px; }
+.dia-tabla { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.dia-polares { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px; }
+.dia-polares:empty { display: none; }
+.dia-fig { margin: 0; display: grid; justify-items: center; gap: 2px; }
+.dia-fig figcaption { font-size: 12px; color: var(--suave); }
+.dia-svg { width: 150px; height: auto; display: block; }
+.dia-grande { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.dia-grande .dia-svg { width: min(100%, 320px); }
+.dia-anillo { fill: none; stroke: var(--linea); stroke-width: 1; }
+.dia-eje { stroke: var(--linea); stroke-width: 1; }
+.dia-co { fill: color-mix(in srgb, var(--senal) 14%, transparent); stroke: var(--senal); stroke-width: 1.6; stroke-linejoin: round; }
+.dia-x { fill: none; stroke: var(--b); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.dia-marca { fill: var(--mal); stroke: var(--papel); stroke-width: 1.5; }
+.dia-txt { font-size: 9px; fill: var(--suave); }
+.dia-ampliar { margin: 0; min-height: 34px; font-size: 13px; }
+.dia-comun { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 16px; margin-top: 10px; }
+.dia-comun .lin-num { display: grid; gap: 2px; font-size: 12px; color: var(--suave); }
+.dia-comun p { flex: 1 1 100%; margin: 0; }
+.hoja > div.hoja-ancha { width: min(100%, 720px); }
+@media (max-width: 520px) { .dia-polares .dia-svg { width: 130px; } }

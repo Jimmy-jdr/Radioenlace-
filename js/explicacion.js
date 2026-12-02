@@ -89,6 +89,30 @@ export function construirPasos(ctx, f) {
     });
   }
   const sumaGases = g ? ' − A<sub>a</sub>' : '';
+  // Versión 1.5.3: ganancias hacia el otro extremo (diagramas de radiación) y polarización
+  const ant = ctx.ant;
+  if (ant) {
+    const lin = (s, o) => {
+      const x = ant[s], d = x.diag;
+      const nom = !d ? 'sin diagrama' : d.origen === 'norma' ? d.nombre : d.origen === 'fijo' ? 'ganancia recibida en el enlace' : `archivo ${d.archivo || d.nombre}`;
+      return `${s.toUpperCase()} (${nom}): hacia ${o} rumbo ${f(x.haciaAz, 2)}° y elevación ${f(x.haciaEl, 3)}°; apunta a ${f(x.apunt.az, 2)}° / ${f(x.apunt.el, 3)}°; ψ = ${f(x.dir.psi, 3)}°; G = ${f(x.g.co, 2)} dBi de ${f(x.gmax, 2)} dBi (L<sub>des</sub> = ${f(x.Ldes, 2)} dB)`;
+    };
+    pasos.push({
+      grupo: 'Presupuesto del enlace',
+      id: 'antenas',
+      titulo: 'Ganancia de cada antena hacia el otro extremo',
+      corta: 'G = G(φ′, θ′); L<sub>des</sub> = G<sub>máx</sub> − G',
+      datos: `${lin('a', 'B')}. ${lin('b', 'A')}.`,
+      formula: 'θ = atan2(r<sub>B</sub>·cos γ − r<sub>A</sub>, r<sub>B</sub>·sen γ), r = kR + cota + h, γ = d/(kR) ≈ Δh/d − d/(2kR);  cos ψ = cos φ′·cos θ′' +
+        (ant.girada || Math.abs(ant.lpol) >= 0.005 ? ';  G<sub>A</sub> + G<sub>B</sub> con polarización: 10·log(10<sup>(G<sub>A,co</sub>+G<sub>B,x</sub>)/10</sup> + 10<sup>(G<sub>A,x</sub>+G<sub>B,co</sub>)/10</sup>)  (UIT-R F.699-9, rec. 7.1)' : ''),
+      sustitucion: `G<sub>A</sub> = ${f(ant.a.g.co, 2)} dBi; G<sub>B</sub> = ${f(ant.b.g.co, 2)} dBi` + (ant.girada || Math.abs(ant.lpol) >= 0.005 ? `; contrapolares ${f(ant.a.g.x, 2)} y ${f(ant.b.g.x, 2)} dBi (XPD ${f(ant.xpd, 1)} dB si no hay corte contrapolar)` : ''),
+      resultado: `G<sub>A</sub> = ${f(ant.a.g.co, 2)} dBi; G<sub>B</sub> = ${f(ant.b.g.co, 2)} dBi` + (ant.girada || Math.abs(ant.lpol) >= 0.005 ? `; L<sub>pol</sub> = ${f(ant.lpol, 2)} dB` : ''),
+      nota: 'Elevación con la k de «Datos». Con dos cortes de archivo la ganancia en una dirección se obtiene con la interpolación de Gil et al. (2001); con un diagrama de norma, con el ángulo real fuera del eje. ' +
+        (ant.girada ? 'B está girada 90°: cada antena recibe la polarización de la otra por su respuesta contrapolar.' : 'Las dos antenas tienen la misma polarización.'),
+    });
+  }
+  const conPol = ant && (ant.girada || Math.abs(ant.lpol) >= 0.005);
+  const sumaPol = conPol ? ' − L<sub>pol</sub>' : '';
 
   pasos.push({
     grupo: 'Presupuesto del enlace',
@@ -104,9 +128,9 @@ export function construirPasos(ctx, f) {
     grupo: 'Presupuesto del enlace',
     id: 'prx',
     titulo: 'Potencia recibida (P<sub>rx</sub>)',
-    corta: `P<sub>rx</sub> = PIRE − ${Lp}${sumaGases} + G<sub>B</sub> − L<sub>B</sub>`,
-    formula: `P<sub>rx</sub> = PIRE − ${Lp}${sumaGases} + G<sub>B</sub> − L<sub>B</sub>`,
-    sustitucion: `P<sub>rx</sub> = ${f(pres.pire, 2)} dBm − ${f(resModelo.perdida, 2)} dB${g ? ` − ${f(g.A, 3)} dB` : ''} + ${f(e.grx, 2)} dBi − ${f(e.lrx, 2)} dB`,
+    corta: `P<sub>rx</sub> = PIRE − ${Lp}${sumaGases}${sumaPol} + G<sub>B</sub> − L<sub>B</sub>`,
+    formula: `P<sub>rx</sub> = PIRE − ${Lp}${sumaGases}${sumaPol} + G<sub>B</sub> − L<sub>B</sub>`,
+    sustitucion: `P<sub>rx</sub> = ${f(pres.pire, 2)} dBm − ${f(resModelo.perdida, 2)} dB${g ? ` − ${f(g.A, 3)} dB` : ''}${conPol ? ` − ${f(ant.lpol, 2)} dB` : ''} + ${f(e.grx, 2)} dBi − ${f(e.lrx, 2)} dB`,
     resultado: `P<sub>rx</sub> = ${f(pres.prx, 2)} dBm`,
     nota: `Es el balance completo: P<sub>rx</sub> = P<sub>tx</sub> + G<sub>A</sub> + G<sub>B</sub> − L<sub>A</sub> − L<sub>B</sub> − ${Lp}.` +
       (resModelo.incluyeTerreno ? ` Aquí ${Lp} es la pérdida de Longley–Rice, que ya incluye el relieve.` : ''),
