@@ -420,7 +420,7 @@ desde la 1.4, los ejercicios, las alturas aplicadas y los códigos QR (eventos `
 `alturas-aplicadas`, `ejercicio-creado`, `ejercicio-iniciado`, `ejercicio-comprobado`,
 `descarga-solucionario-csv`, `ejercicio-cobertura-creado`, `ejercicio-cobertura-iniciado`,
 `ejercicio-cobertura-comprobado`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
-`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) y desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación)).
+`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación) y desde la 1.5.6 `haz-en-mapa`).
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador
 visible: los datos se consultan en el panel <https://radioenlace.goatcounter.com>.
 Las pruebas en `localhost` no se cuentan.
@@ -473,6 +473,12 @@ En *Datos*, tarjeta **«Antenas: diagramas de radiación y apuntamiento»**. Par
   (ganancia máxima − ganancia hacia el otro extremo), con los cortes horizontal y vertical dibujados
   (botón **Ampliar**).
 - **Antena B girada 90°**: polarización cruzada (pérdida de unos 24 dB con XPD de 27 dB en las dos).
+- **Ver el haz en el mapa** (desde la 1.5.6): dibuja en el mapa de *Enlace* el sector del haz a −3 dB de cada antena
+  con diagrama, con el ancho de su corte horizontal (calculado del diagrama), centrado en su acimut de apuntamiento y
+  de la longitud del enlace. Sin diagrama, o con uno omnidireccional en el plano horizontal, no hay haz.
+- **Planos** (desde la 1.5.6): los resultados del plano PDF y del perfil DXF indican el diagrama y el apuntamiento
+  de cada antena, la ganancia hacia el otro extremo, la pérdida por desapuntamiento y el ancho del haz; el croquis de
+  planta del PDF, la planta DXF (capa **HAZ**) y el KML dibujan el haz.
 
 El presupuesto usa la ganancia de cada antena hacia el otro extremo (y la pérdida por polarización),
 y *Cálculos* explica el paso. En modo ejercicio la tarjeta se oculta y no se usa. Al **compartir**, un
@@ -546,7 +552,7 @@ se activa y desactiva con el botón **«Vista básica 1.º IT»** de la cabecera
 | Presupuesto sencillo: potencia, ganancias, pérdidas de cada lado, nivel recibido y margen | Capacidad según la modulación |
 | Difracción del obstáculo principal (UIT-R P.526) | Detalle de la línea y de cada accesorio (se usa su total) |
 | Altura mínima con el 60 % de r₁ | Criterio de despeje de la P.530 |
-| Antenas: orientación (rumbo y elevación), pérdida por desorientación y «antena B girada 90°» | Diagramas de archivo y de otras normas, XPD |
+| Antenas: orientación (rumbo y elevación), pérdida por desorientación, «antena B girada 90°» y el haz en el mapa | Diagramas de archivo y de otras normas, XPD |
 | Mapa de cobertura (con espacio libre + difracción; con la directiva típica de A, si la tiene) | «Usar Longley–Rice» de la cobertura |
 | Ejercicios de los niveles 1 a 4 y ejercicios con el mapa de cobertura | Niveles 5 a 9 |
 

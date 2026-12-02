@@ -512,3 +512,30 @@ export function normalizarDiagrama(d) {
   if (d.origen === 'archivo' && Array.isArray(d.frecuencias) && d.frecuencias.length) return d;
   return null;
 }
+
+// ---------------------------------------------------------------------
+// Versión 1.5.6: ancho del haz a −3 dB en el corte horizontal (para dibujarlo en el mapa y en los planos)
+// Devuelve { izq, der } en grados desde el eje (der: φ′ > 0, a la derecha, en sentido horario visto desde arriba;
+// izq: φ′ < 0) o null si el diagrama no cae 3 dB en el plano horizontal (omnidireccional) o no hay diagrama.
+// Barrido cada 0,25° desde el eje y bisección (40 pasos) en el tramo donde la ganancia cruza G(0) − 3 dB.
+// ---------------------------------------------------------------------
+export function semihazH(d, fMHz, gmaxDatos, pol = 'V', xpd) {
+  if (!d || d.origen === 'fijo') return null;
+  const g = (a) => gananciaHacia(d, fMHz, gmaxDatos, { phi: a, theta: 0, psi: Math.abs(a) }, pol, xpd).co;
+  const ref = g(0) - 3;
+  if (!Number.isFinite(ref)) return null;
+  const lado = (s) => {
+    let a0 = 0;
+    for (let a = 0.25; a <= 180 + 1e-9; a += 0.25) {
+      if (g(s * a) <= ref) {
+        let lo = a0, hi = a;
+        for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (g(s * mid) <= ref) hi = mid; else lo = mid; }
+        return hi;
+      }
+      a0 = a;
+    }
+    return null;
+  };
+  const der = lado(1), izq = lado(-1);
+  return der == null || izq == null ? null : { izq, der };
+}

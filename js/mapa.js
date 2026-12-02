@@ -56,7 +56,7 @@ export class Mapa {
     el.innerHTML = `
       <div class="mapa-teselas"></div>
       <canvas class="mapa-cobertura" aria-hidden="true"></canvas>
-      <svg class="mapa-capa-svg" aria-hidden="true"><path class="mapa-radio"/><path class="mapa-pixel"/><line class="mapa-linea"/><circle class="mapa-critico" r="7"/></svg>
+      <svg class="mapa-capa-svg" aria-hidden="true"><path class="mapa-haz mapa-haz-a"/><path class="mapa-haz mapa-haz-b"/><path class="mapa-radio"/><path class="mapa-pixel"/><line class="mapa-linea"/><circle class="mapa-critico" r="7"/></svg>
       <div class="mapa-marcadores"></div>
       <div class="mapa-botones">
         <button type="button" class="mapa-btn" data-acc="mas" aria-label="Acercar">+</button>
@@ -71,6 +71,8 @@ export class Mapa {
     this.lienzo = el.querySelector('.mapa-cobertura');
     this.svgRadio = el.querySelector('.mapa-radio');
     this.svgPixel = el.querySelector('.mapa-pixel');
+    this.svgHaz = { A: el.querySelector('.mapa-haz-a'), B: el.querySelector('.mapa-haz-b') };
+    this.haces = null;       // versión 1.5.6: [{ id: 'A' | 'B', puntos: [{ lat, lon }, …] }] (haz a −3 dB)
     this.cobertura = null;   // { imagen, norte, oeste, este, dlat, N, opacidad, visible, circulo }
     this.seleccion = null;   // { norte, sur, oeste, este } del píxel consultado
     this.svg = el.querySelector('svg');
@@ -197,6 +199,7 @@ export class Mapa {
   ponerCobertura(capa) { this.cobertura = capa; this.dibujar(); }
   ponerSeleccion(caja) { this.seleccion = caja; this.dibujar(); }
 
+  ponerHaces(lista) { this.haces = lista && lista.length ? lista : null; this.dibujar(); }
   ponerLinea(a, b) { this.linea = a && b ? [a, b] : null; this.dibujar(); }
   ponerPuntoCritico(p, clase) {
     this.punto = p ? { ...p, clase } : null;
@@ -293,6 +296,11 @@ export class Mapa {
     const camino = (pts) => pts.map((p, i) => { const q = this.aPantalla(p); return `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}`; }).join('') + 'Z';
     if (ver && cap.circulo) { this.svgRadio.setAttribute('d', camino(cap.circulo)); this.svgRadio.style.display = ''; }
     else this.svgRadio.style.display = 'none';
+    for (const id of ['A', 'B']) {
+      const hz = this.haces?.find((x) => x.id === id);
+      if (hz) { this.svgHaz[id].setAttribute('d', camino(hz.puntos)); this.svgHaz[id].style.display = ''; }
+      else this.svgHaz[id].style.display = 'none';
+    }
     const s = this.seleccion;
     if (s) {
       this.svgPixel.setAttribute('d', camino([{ lat: s.norte, lon: s.oeste }, { lat: s.norte, lon: s.este }, { lat: s.sur, lon: s.este }, { lat: s.sur, lon: s.oeste }]));

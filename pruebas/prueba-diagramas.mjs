@@ -195,5 +195,21 @@ if (fs.existsSync(ejemplo)) {
   ok('k = ∞ (Tierra plana): elevación = atan(Δh/d)', cerca(A.elevacionAparente(100, 1100, 10, Infinity), Math.atan(0.1) * 180 / Math.PI, 1e-12) && cerca(A.elevacionAproximada(100, 1100, 10, Infinity), 0.1 * 180 / Math.PI, 1e-12));
 }
 
+// ---------- Versión 1.5.6: ancho del haz a −3 dB en el plano horizontal ----------
+{
+  // F.1245-3, lóbulo principal G = Gmax − 2,5·10⁻³·(D·φ/λ)² → −3 dB en φ = √(3/2,5·10⁻³)/(D/λ) = √1200/(D/λ)
+  const f1 = D.crearDiagramaNorma({ norma: 'F.1245', xpd: 27 });
+  const h1 = D.semihazH(f1, 5800, 30, 'V', 27), e1 = Math.sqrt(1200) / N.dlDesdeGanancia(30);
+  ok('Haz −3 dB, F.1245-3 con 30 dBi (D/λ de la ganancia): √1200/(D/λ) a cada lado', h1 && cerca(h1.der, e1, 1e-9) && cerca(h1.izq, e1, 1e-9), `${h1?.der} / ${e1}`);
+  const f2 = D.crearDiagramaNorma({ norma: 'F.1245', fuenteDl: 'diametro', D: 1.2, xpd: 27 });
+  const dl2 = 1.2 / (299792458 / 18e9), h2 = D.semihazH(f2, 18000, 44, 'V', 27);
+  ok('Haz −3 dB, F.1245-3 con un diámetro de 1,2 m a 18 GHz (D/λ = 72,05)', h2 && cerca(h2.der, Math.sqrt(1200) / dl2, 1e-9), `${h2?.der} / ${Math.sqrt(1200) / dl2}`);
+  const ar = D.leerDiagrama('GANANCIA;20\nCORTE;H\n-180;-40\n-6;-9\n0;0\n4;-6\n180;-40\n', 'h.csv');
+  const h3 = D.semihazH(ar, 5800, 20, 'V', 27);
+  ok('Haz −3 dB de un archivo CSV asimétrico (interpolación lineal en dB): 2° a la derecha y 2° a la izquierda', h3 && cerca(h3.der, 2, 1e-9) && cerca(h3.izq, 2, 1e-9), JSON.stringify(h3));
+  ok('Sin diagrama, con ganancia fija u omnidireccional en el plano horizontal: sin haz', D.semihazH(null, 5800, 30) === null && D.semihazH(D.desdeCompartido({ f: [30, 3] }), 5800, 30) === null
+    && D.semihazH(D.crearDiagramaNorma({ norma: 'F.1336-omni', xpd: 27 }), 2400, 10, 'V', 27) === null);
+}
+
 console.log(`\n${fallos ? `${fallos} FALLOS de ${n}` : `Todas las pruebas de diagramas superadas (${n})`}`);
 process.exit(fallos ? 1 : 0);

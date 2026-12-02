@@ -119,6 +119,7 @@ export function iniciarDiagramas(h) {
     pintarLado('a'); pintarLado('b');
     const e = h.estado();
     $('#dia-girada').checked = !!e.girada;
+    $('#dia-haz').checked = !!e.verHaz;   // versión 1.5.6
     $('#dia-xpd').value = fe(e.xpd ?? N.XPD_DEFECTO, 1);
     pintarFuentes();
     actualizarSalidas();

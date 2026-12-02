@@ -763,3 +763,9 @@ body.basica .solo-completa, body.basica .solo-completa-i { display: none !import
 }
 .etq-campo { font-size: 14px; color: var(--suave); }
 .dia-basica-tipo { margin: 6px 0 2px; }
+
+/* ---------- Versión 1.5.6: haz de las antenas a −3 dB en el mapa ---------- */
+.mapa-haz { stroke-width: 2; stroke-dasharray: 5 4; filter: drop-shadow(0 0 1.5px #fff); }
+.mapa-haz-a { fill: rgba(18, 87, 214, .16); stroke: #1257d6; }
+.mapa-haz-b { fill: rgba(217, 72, 15, .16); stroke: #d9480f; }
+#dia-haz-nota:empty { display: none; }

@@ -55,8 +55,23 @@ export function resumenPlano(c) {
     ...(an ? [['r1 en el punto medio', `${n(an.r1Medio, 2)} m`]] : []),
     ...(p ? [['Punto crítico (desde A)', `${n(p.d / 1000, 3)} km`], ['Despeje c / r1', `${n(p.despeje, 2)} m / ${n(p.relacion * 100, 1)} %`]] : []),
     ...(an ? [['Trayecto', ESTADOS[an.estado]]] : []),
+    ...filasAntenas(c),
     ['Evaluación', evaluarEnlace(c.pres, an, dif, undefined, res).titulo],
   ];
+}
+
+// Versión 1.5.6: antenas con diagrama en los resultados (PDF y DXF del perfil)
+function filasAntenas(c) {
+  const ant = c.ant;
+  if (!ant) return [];
+  const nom = (d) => (!d ? 'sin diagrama' : d.origen === 'fijo' ? 'ganancia recibida' : (d.nombre || d.archivo || 'diagrama').replace(/^UIT-R |^ETSI EN 302 217-4 /, ''));
+  const fila = (s) => [`Antena ${s.toUpperCase()}`, `${nom(ant[s].diag)} · apunta ${n(ant[s].apunt.az, 1)}° / ${n(ant[s].apunt.el, 2)}°`];
+  const hz = (id) => (c.haces || []).find((h) => h.id === id);
+  return [fila('a'), fila('b'),
+    ['G hacia el otro extremo', `A ${n(ant.a.g.co, 2)} · B ${n(ant.b.g.co, 2)} dBi`],
+    ['Pérdida desapuntamiento', `A ${n(ant.a.Ldes, 2)} · B ${n(ant.b.Ldes, 2)} dB`],
+    ...(hz('A') || hz('B') ? [['Haz a −3 dB (horizontal)', ['A', 'B'].map((id) => `${id} ${hz(id) ? `${n(hz(id).ancho, 1)}°` : '—'}`).join(' · ')]] : []),
+    ...(ant.girada || Math.abs(ant.lpol) >= 0.005 ? [['Pérdida por polarización', `${n(ant.lpol, 2)} dB${ant.girada ? ' (B girada 90°)' : ''}`]] : [])];
 }
 
 const limpiarNombre = (t) => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)/g, '')
@@ -89,6 +104,11 @@ export function generarKML(c) {
   <Style id="sitioB"><IconStyle><color>ff0f48d9</color><scale>1.2</scale></IconStyle></Style>
   <Style id="critico"><IconStyle><color>ff3a2ac6</color><scale>1.1</scale></IconStyle></Style>
   <Style id="enlace"><LineStyle><color>ffe6ff80</color><width>4</width></LineStyle></Style>
+  <Style id="hazA"><LineStyle><color>ffd65712</color><width>2</width></LineStyle><PolyStyle><color>40d65712</color></PolyStyle></Style>
+  <Style id="hazB"><LineStyle><color>ff0f48d9</color><width>2</width></LineStyle><PolyStyle><color>400f48d9</color></PolyStyle></Style>
+  ${(c.haces || []).map((h) => `<Placemark><name>${xml(`Haz de la antena ${h.id} a −3 dB (plano horizontal)`)}</name><styleUrl>#haz${h.id}</styleUrl>
+    <description>${xml(`${h.nombre} · apuntada a ${n(h.az, 2)}° de acimut y ${n(h.el, 3)}° de elevación · ancho a −3 dB ${n(h.ancho, 2)}° (${n(h.izq, 2)}° a la izquierda y ${n(h.der, 2)}° a la derecha del eje) · longitud dibujada: la distancia A–B`)}</description>
+    <Polygon><tessellate>1</tessellate><outerBoundaryIs><LinearRing><coordinates>${[...h.puntos, h.puntos[0]].map((q) => `${q.lon.toFixed(7)},${q.lat.toFixed(7)},0`).join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`).join('\n  ')}
   ${marca('A', a, e.hA, an?.zA, 'sitioA')}
   ${marca('B', b, e.hB, an?.zB, 'sitioB')}
   <Placemark><name>Línea de visión A–B</name><styleUrl>#enlace</styleUrl>
@@ -111,6 +131,7 @@ const CAPAS = [
   ['LINEA_VISION', 5, 'CONTINUOUS'], ['FRESNEL', 4, 'CONTINUOUS'], ['LIMITE_60', 4, 'DASHED'],
   ['INVASION_60', 1, 'CONTINUOUS'], ['ANTENAS', 7, 'CONTINUOUS'], ['PUNTO_CRITICO', 1, 'CONTINUOUS'],
   ['TEXTOS', 7, 'CONTINUOUS'], ['ENLACE', 5, 'CONTINUOUS'], ['EMPLAZAMIENTOS', 7, 'CONTINUOUS'], ['CUADRICULA_UTM', 8, 'CONTINUOUS'],
+  ['HAZ', 3, 'DASHED'],   // versión 1.5.6: haz a −3 dB de las antenas con diagrama (planta)
 ];
 // Texto DXF: caracteres no ASCII como \U+XXXX (AutoCAD, LibreCAD, QCAD)
 const dxfTxt = (t) => String(t).replace(/[^\x20-\x7e]/g, (ch) => `\\U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
@@ -219,6 +240,13 @@ export function generarDXFPlanta(c) {
   // Trazado: tramos invadidos resaltados
   const P = an?.puntos || [];
   d.linea('ENLACE', xa, ya, xb, yb);
+  // Versión 1.5.6: haz de cada antena con diagrama (sector a −3 dB del corte horizontal, de longitud A–B)
+  for (const h of c.haces || []) {
+    const pts = h.puntos.map(U);
+    d.polilinea('HAZ', pts, true);
+    const [xm, ym] = pts[Math.floor(pts.length / 2)];
+    d.texto('HAZ', xm + th, ym + th, th, `Haz -3 dB de ${h.id}: ${n(h.ancho, 2)} grados, eje ${n(h.az, 2)} grados`);
+  }
   let inv = [];
   const cerrar = () => { if (inv.length > 1) d.polilinea('INVASION_60', inv.map(U)); inv = []; };
   for (const p of P) { if (p.relacion != null && p.i > 0 && p.i < P.length - 1 && p.relacion < 0.6) inv.push(p); else cerrar(); }
@@ -502,6 +530,12 @@ export function generarPDF(c, { formato = 'A4', exag = 10, fecha = new Date() } 
   const mxp = (ua.x + ub.x) / 2, myp = (ua.y + ub.y) / 2;
   const Xp = (x) => cx0 + cw / 2 + (x - mxp) * esc, Yp = (y) => cy0 + ch / 2 - (y - myp) * esc;
   L.color(214, 220, 218).grosor(0.15).rect(cx0, cy0, cw, ch);
+  // Versión 1.5.6: haz a −3 dB de las antenas con diagrama (recortado al recuadro del croquis)
+  for (const h of c.haces || []) {
+    const col = h.id === 'A' ? [18, 87, 214] : [217, 72, 15];
+    const pts = h.puntos.map((q) => { const u = aUTM(q.lat, q.lon, huso); return [Math.min(cx0 + cw, Math.max(cx0, Xp(u.x))), Math.min(cy0 + ch, Math.max(cy0, Yp(u.y)))]; });
+    L.color(...col).grosor(0.25).discontinua(true).ruta(pts, true).discontinua(false);
+  }
   L.color(18, 87, 214).grosor(0.5).linea(Xp(ua.x), Yp(ua.y), Xp(ub.x), Yp(ub.y));
   L.color(18, 87, 214, true).circulo(Xp(ua.x), Yp(ua.y), 1.2, 'f');
   L.color(217, 72, 15, true).circulo(Xp(ub.x), Yp(ub.y), 1.2, 'f');

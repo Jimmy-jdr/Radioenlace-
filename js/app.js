@@ -141,6 +141,7 @@ function validar(s) {
       ? { modo: 'manual', az: ((+ap.az % 360) + 360) % 360, el: +ap.el } : { modo: 'auto' };
   }
   r.girada = s.girada === true;
+  r.verHaz = s.verHaz === true;   // versión 1.5.6: haz de las antenas en el mapa
   r.xpd = Number.isFinite(+s.xpd) && s.xpd !== null && s.xpd !== '' && +s.xpd >= 0 && +s.xpd <= 60 ? +s.xpd : XPD_DEFECTO;
   r.obstaculo = { ...base.obstaculo, ...s.obstaculo };
   if (!(Number.isFinite(+r.obstaculo.d) && Number.isFinite(+r.obstaculo.z))) r.obstaculo = { ...base.obstaculo };
@@ -188,6 +189,7 @@ async function enlaceCompartir() {
     datos[x] = { ...datos[x], diag: DG.compartible(estado[x].diag, ultimoAntenas?.[x]?.g || { co: estado[x].g, x: estado[x].g - estado.xpd }) };
   }
   if (!estado.girada) delete datos.girada;
+  if (!estado.verHaz) delete datos.verHaz;
   if (estado.xpd === XPD_DEFECTO) delete datos.xpd;
   for (const x of ['a', 'b']) if (datos[x].apunt?.modo === 'auto') { const { apunt, ...resto } = datos[x]; datos[x] = resto; }
   if (datos.ejcob) {
@@ -586,6 +588,33 @@ function antenasActuales(e, dKm, vigente) {
   return { activo, a, b, lpol, girada: estado.girada, xpd: estado.xpd, geo, avisos: [...new Set(avisos)] };
 }
 
+// Versión 1.5.6: haz de cada antena con diagrama a −3 dB en el plano horizontal (para el mapa y los planos):
+// sector desde la antena, centrado en su acimut de apuntamiento, con el ancho del corte H del diagrama y de
+// longitud la distancia A–B. Sin diagrama (o con uno omnidireccional en el plano horizontal) no hay haz.
+function hacesDe(ant, dKm) {
+  if (!ant) return [];
+  const fMHz = R.aMHz(estado.f.v, estado.f.u), out = [];
+  for (const s of ['a', 'b']) {
+    const x = ant[s], d = estado[s].diag;
+    let hz = null;
+    try { hz = DG.semihazH(d && d.origen === 'norma' ? { ...d, xpd: estado.xpd } : d, fMHz, estado[s].g, x.pol, estado.xpd); } catch { hz = null; }
+    if (!hz) continue;
+    const v = { lat: estado[s].lat, lon: estado[s].lon }, az = x.apunt.az;
+    const puntos = [v];
+    const n = Math.max(8, Math.ceil(hz.izq + hz.der));
+    for (let k = 0; k <= n; k++) puntos.push(R.destino(v, az - hz.izq + ((hz.izq + hz.der) * k) / n, dKm));
+    out.push({ id: s.toUpperCase(), az, el: x.apunt.el, izq: hz.izq, der: hz.der, ancho: hz.izq + hz.der, L: dKm, puntos,
+      nombre: !d ? '' : d.origen === 'norma' ? d.nombre : d.nombre || d.archivo || 'diagrama' });
+  }
+  return out;
+}
+function pintarHaces(haces) {
+  mapa.ponerHaces(estado.verHaz ? haces : null);
+  const nota = $('#dia-haz-nota');
+  if (nota) nota.textContent = !estado.verHaz ? '' : haces.length ? haces.map((h) => `Haz de ${h.id}: ${f(h.ancho, 1)}° de ancho a −3 dB, centrado en ${f(h.az, 1)}°.`).join(' ')
+    : 'Ninguna antena tiene un diagrama con haz en el plano horizontal (sin diagrama u omnidireccional): no hay haz que dibujar.';
+}
+
 // Versión 1.5.5: antenas del mapa de cobertura (null si no hay diagramas ni B girada, o en modo ejercicio).
 // A mantiene en todo el mapa el apuntamiento que tiene ahora (hacia B o a mano); el receptor («la de B», con
 // su diagrama, o el propio, sin diagrama y con la polarización de A) se supone orientado hacia A en cada píxel.
@@ -628,6 +657,8 @@ function recalcular() {
   ultimoAntenas = ant;
   if (ant?.activo) { e.gtxMax = e.gtx; e.grxMax = e.grx; e.gtx = ant.a.g.co; e.grx = ant.b.g.co; e.lpol = ant.lpol; }
   dia?.alRecalcular();
+  const haces = hacesDe(ant, dKm);
+  pintarHaces(haces);
   // Versión 1.5.5: después de las antenas (el mapa de cobertura usa su apuntamiento y sus ganancias)
   cob?.alRecalcular();
   pintarNotaBasica();
@@ -637,7 +668,7 @@ function recalcular() {
   const gases = gasesActuales(e, dKm, vigente);
   const Ag = gases?.A || 0;
   const pres = R.presupuesto({ ptxDbm: e.ptxDbm, gtx: e.gtx, grx: e.grx, ltx: e.ltx, lrx: e.lrx, perdidaTrayecto: resModelo.perdida + Ag + (e.lpol || 0), sensibilidad: e.sens });
-  const base = { e, a: { ...estado.a }, b: { ...estado.b }, dKm, modelo, resModelo, pres, gases, ant: ant?.activo ? ant : null };
+  const base = { e, a: { ...estado.a }, b: { ...estado.b }, dKm, modelo, resModelo, pres, gases, ant: ant?.activo ? ant : null, haces };
   pintarITM(modelo, resModelo);
   if (!vigente) {
     pintarPresupuesto(e, resModelo, pres, null);
@@ -1092,6 +1123,12 @@ function ponerVista(v) {
   ej?.alCambiarVista();
   return true;
 }
+// Versión 1.5.6: «Ver el haz en el mapa» (tarjeta Antenas)
+$('#dia-haz').addEventListener('change', (e) => {
+  estado.verHaz = e.target.checked;
+  if (estado.verHaz) contar('haz-en-mapa', 'Haz de las antenas en el mapa');
+  recalcular();
+});
 $('#btn-vista').addEventListener('click', () => {
   const nueva = basica() ? 'completa' : 'basica';
   if (!ponerVista(nueva)) return;
