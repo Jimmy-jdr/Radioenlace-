@@ -103,6 +103,7 @@ export function construirPasos(ctx, f) {
       titulo: 'Ganancia de cada antena hacia el otro extremo',
       corta: 'G = G(φ′, θ′); L<sub>des</sub> = G<sub>máx</sub> − G',
       datos: `${lin('a', 'B')}. ${lin('b', 'A')}.`,
+      datosOcultos: true,   // versión 1.5.7: en los ejercicios de los niveles 10 y 11 son resultados (ψ, G, L_des)
       formula: 'θ = atan2(r<sub>B</sub>·cos γ − r<sub>A</sub>, r<sub>B</sub>·sen γ), r = kR + cota + h, γ = d/(kR) ≈ Δh/d − d/(2kR);  cos ψ = cos φ′·cos θ′' +
         (ant.girada || Math.abs(ant.lpol) >= 0.005 ? ';  G<sub>A</sub> + G<sub>B</sub> con polarización: 10·log(10<sup>(G<sub>A,co</sub>+G<sub>B,x</sub>)/10</sup> + 10<sup>(G<sub>A,x</sub>+G<sub>B,co</sub>)/10</sup>)  (UIT-R F.699-9, rec. 7.1)' : ''),
       sustitucion: `G<sub>A</sub> = ${f(ant.a.g.co, 2)} dBi; G<sub>B</sub> = ${f(ant.b.g.co, 2)} dBi` + (ant.girada || Math.abs(ant.lpol) >= 0.005 ? `; contrapolares ${f(ant.a.g.x, 2)} y ${f(ant.b.g.x, 2)} dBi (XPD ${f(ant.xpd, 1)} dB si no hay corte contrapolar)` : ''),

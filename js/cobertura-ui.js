@@ -180,8 +180,9 @@ export function iniciarCobertura(h) {
   // ---------- Cálculo ----------
   async function calcular() {
     if (trabajo) return;
-    if (h.estado().terreno === 'obstaculo') {
-      h.toast('El mapa de cobertura no está disponible con el relieve «plano con un obstáculo»: elige el relieve real o el plano en «Datos».');
+    const ter = h.estado().terreno;
+    if (ter === 'obstaculo' || ter === 'pendiente') {
+      h.toast(`El mapa de cobertura no está disponible con el relieve «${ter === 'obstaculo' ? 'plano con un obstáculo' : 'pendiente uniforme'}»: elige el relieve real o el plano en «Datos».`);
       return;
     }
     const params = parametros();

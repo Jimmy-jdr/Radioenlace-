@@ -1,4 +1,4 @@
-// Pruebas de las versiones 1.4 y 1.5 (sin red): node pruebas/prueba-ejercicios.mjs
+// Pruebas de las versiones 1.4, 1.5 y 1.5.7 (sin red): node pruebas/prueba-ejercicios.mjs
 //  · generador de ejercicios aleatorios: reproducible, datos distintos por alumno,
 //    soluciones === las que muestra la app por su camino de cálculo (app.js);
 //  · tolerancias: se aceptan c = 3·10⁸ m/s, 32,44 dB, R = 6370 km y redondeos;
@@ -17,6 +17,8 @@ import { alturasMinimasP530, criterioDespejeP530 } from '../js/p530.js';
 import { calcularDisponibilidad, datosClima, puntoMedio, normalizarDisponibilidad } from '../js/disponibilidad.js';
 import { calcularCapacidad, normalizarCapacidad } from '../js/capacidad.js';
 import { coeficientesLluvia } from '../js/p838.js';
+import * as DG from '../js/diagramas.js';
+import { geometriaEnlace } from '../js/apuntamiento.js';
 
 let fallos = 0, total = 0;
 const ok = (n, c, extra = '') => { total++; if (!c) fallos++; console.log(`${c ? 'OK   ' : 'FALLO'} ${n}${extra ? ` (${extra})` : ''}`); };
@@ -339,7 +341,7 @@ function comoAlumno15(datos, sol) {
     9: '{"nivel":9,"f":{"v":23,"u":"GHz"},"p":{"v":23,"u":"dBm"},"d":7.9,"a":{"h":45,"g":40,"l":1.5},"b":{"h":80,"g":35.5,"l":2},"sens":-78,"k":"4/3","obst":null,"pol":"V","logK":-4.05,"clima":{"K":0.00008912509381337459,"dN75":41,"R001":48,"P0":7.18,"h0":3.398},"cap":{"cs":14,"alfa":0.25,"r":0.8,"objetivo":99.995,"mods":["3","4H","5L"],"umbrales":[-78,-73,-70],"tablas":["F.5a","F.5a","F.5a"]}}',
   };
   ok('Instantáneas de los niveles 5 a 9 (K7M2QX, alumna «Ana»)', [5, 6, 7, 8, 9].every((n) => JSON.stringify(E.generarDatos({ c: 'K7M2QX', n, s: 1 }, 'Ana').datos) === inst[n]));
-  ok('Niveles 1–9 en la configuración y en el enlace (?g=)', [5, 9].every((n) => E.paramAConfig(E.configAParam({ c: 'K7M2QX', n, s: 1 }))?.n === n) && E.normalizarConfig({ c: 'K7M2QX', n: 10 }).n === 1);
+  ok('Niveles 1–11 en la configuración y en el enlace (?g=) (1.5.7: también el 10 y el 11)', [5, 9, 10, 11].every((n) => E.paramAConfig(E.configAParam({ c: 'K7M2QX', n, s: 1 }))?.n === n) && E.normalizarConfig({ c: 'K7M2QX', n: 12 }).n === 1);
   ok('Niveles 5–9: solo sus preguntas (no acumulan las de 1–4)', [5, 6, 7, 8, 9].every((n) => E.preguntasDe(n).every((q) => q.nivel === n)) &&
     E.preguntasDe(4).length === E.PREGUNTAS.filter((q) => q.nivel <= 4).length && E.preguntasDe(9).length === 11);
   let iguales = 0, casos = 0, alumno = 0, coincide = 0, distintos = 0, validos = 0;
@@ -408,5 +410,126 @@ function comoAlumno15(datos, sol) {
   }
 }
 
-console.log(`\n${fallos ? `${fallos} FALLOS de ${total}` : `Todas las pruebas de ejercicios (versiones 1.4 y 1.5) superadas (${total})`}`);
+// ---------- 8. Versión 1.5.7: niveles 10 y 11 (orientación de antenas) ----------
+{
+  // Camino de app.js con el estado del ejercicio: obtenerPerfil, modelo de espacio libre, antenasActuales
+  // (cotas de los extremos del perfil, geometriaEnlace, gananciaHacia con la XPD, sumaGanancias) y presupuesto
+  // con L_pol sumada al trayecto. Se escribe aquí de nuevo, sin usar resolverAnt.
+  const caminoApp = async (est) => {
+    const fMHz = R.aMHz(est.f.v, est.f.u), k = R.leerK(est.k), dKm = R.distanciaKm(est.a, est.b);
+    const perfil = await obtenerPerfil(est.a, est.b, { modo: est.terreno, obstaculo: est.obstaculo, cotas: est.pendiente });
+    const res = obtenerModelo('espacio-libre').calcular({ dKm, fMHz });
+    const pts = perfil.puntos, zA = pts.find((p) => p.z != null)?.z ?? 0, zB = [...pts].reverse().find((p) => p.z != null)?.z ?? 0;
+    const geo = geometriaEnlace({ lat: est.a.lat, lon: est.a.lon, cota: zA, h: est.a.h }, { lat: est.b.lat, lon: est.b.lon, cota: zB, h: est.b.h }, k, est.a.apunt, est.b.apunt);
+    const pol = 'V', polB = est.girada ? 'H' : 'V';
+    const gA = DG.gananciaHacia({ ...est.a.diag, xpd: est.xpd }, fMHz, est.a.g, geo.dirA, pol, est.xpd);
+    const gB = DG.gananciaHacia({ ...est.b.diag, xpd: est.xpd }, fMHz, est.b.g, geo.dirB, polB, est.xpd);
+    const lpol = gA.co + gB.co - DG.sumaGanancias(gA, gB, est.girada);
+    const pres = R.presupuesto({ ptxDbm: R.potenciaDbm(est.p.v, est.p.u), gtx: gA.co, grx: gB.co, ltx: est.a.l, lrx: est.b.l, perdidaTrayecto: res.perdida + 0 + lpol, sensibilidad: est.sens });
+    const an = R.analizarPerfil({ perfil: pts, hA: est.a.h, hB: est.b.h, fMHz, k });
+    return { perdida: res.perdida, prx: pres.prx, margen: pres.margen, elevA: geo.elAB, rumboBA: geo.azBA, psi: geo.dirB.psi, gB: gB.co, ldes: est.b.g - gB.co, estado: an.estado, zA, zB };
+  };
+  // F.1245-3 (lóbulo principal y lóbulos laterales, D/λ ≤ 100) escrita aquí para la tabla del nivel 11
+  const f1245 = (phi, g) => { const dl = 10 ** ((g - 7.7) / 20), g1 = 2 + 15 * Math.log10(dl), pm = (20 / dl) * Math.sqrt(g - g1);
+    return phi < pm ? g - 2.5e-3 * (dl * phi) ** 2 : 39 - 5 * Math.log10(dl) - 25 * Math.log10(phi); };
+  const RAD = Math.PI / 180;
+  // Resolución «de alumno» con las fórmulas del enunciado y otras constantes (32,44 dB; R = 6370 km)
+  const deAlumno = (d, cte = 32.45, Rkm = 6371) => {
+    const P = d.p.u === 'W' ? 10 * Math.log10(d.p.v * 1000) : d.p.v;
+    const L = cte + 20 * Math.log10(d.f.v * 1000) + 20 * Math.log10(d.d);
+    if (d.nivel === 11) {
+      const rBA = (d.rumbo + 180) % 360;
+      const dev = Math.abs(d.apB.az - rBA) > 180 ? 360 - Math.abs(d.apB.az - rBA) : Math.abs(d.apB.az - rBA);
+      const ld = d.tabla[Math.round(dev)].L, gB = d.b.g - ld;
+      const prx = P - d.a.l + d.a.g - L + gB - d.b.l - (d.girada ? 24 : 0);
+      return { perdida: +L.toFixed(2), rumboBA: rBA, psi: dev, ldes: ld, gB, prx: +prx.toFixed(2), margen: +(prx - d.sens).toFixed(2), funciona: prx - d.sens >= 0 ? '1' : '0' };
+    }
+    const HA = d.z.a + d.a.h, HB = d.z.b + d.b.h, dm = d.d * 1000, Re = (4 / 3) * Rkm * 1000;
+    const thA = ((HB - HA) / dm - dm / (2 * Re)) / RAD, thB = ((HA - HB) / dm - dm / (2 * Re)) / RAD;
+    const psi = Math.acos(Math.sin(d.apB.el * RAD) * Math.sin(thB * RAD) + Math.cos(d.apB.el * RAD) * Math.cos(thB * RAD) * Math.cos((d.apB.az - d.rumboBA) * RAD)) / RAD;
+    const dl = 10 ** ((d.b.g - 7.7) / 20), G = d.b.g - 2.5e-3 * (+dl.toFixed(2) * +psi.toFixed(3)) ** 2;
+    const prx = P - d.a.l + d.a.g - L + G - d.b.l - (d.girada ? 27 - 10 * Math.log10(2) : 0);
+    return { elevA: +thA.toFixed(3), psi: +psi.toFixed(3), dl: +dl.toFixed(2), gB: +G.toFixed(2), ldes: +(d.b.g - G).toFixed(2), prx: +prx.toFixed(2), margen: +(prx - d.sens).toFixed(2) };
+  };
+  // Instantáneas: si cambian, los enlaces ya repartidos darían otros datos
+  const inst = {
+    10: "{\"nivel\":10,\"f\":{\"v\":13,\"u\":\"GHz\"},\"p\":{\"v\":26,\"u\":\"dBm\"},\"d\":12,\"rumbo\":296,\"a\":{\"h\":50,\"g\":34,\"l\":2},\"b\":{\"h\":55,\"g\":36.5,\"l\":3},\"sens\":-76,\"apB\":{\"az\":117.82,\"el\":-2.32},\"z\":{\"a\":365,\"b\":837},\"girada\":false,\"rumboBA\":115.92}",
+    11: "{\"nivel\":11,\"f\":{\"v\":5.8,\"u\":\"GHz\"},\"p\":{\"v\":24,\"u\":\"dBm\"},\"d\":4.4,\"rumbo\":251,\"a\":{\"h\":35,\"g\":30,\"l\":1.5},\"b\":{\"h\":35,\"g\":27,\"l\":3},\"sens\":-69,\"dev\":-3,\"apB\":{\"az\":68,\"el\":0},\"girada\":false,\"tabla\":[{\"psi\":0,\"L\":0},{\"psi\":1,\"L\":0.2},{\"psi\":2,\"L\":0.9},{\"psi\":3,\"L\":1.9},{\"psi\":4,\"L\":3.4},{\"psi\":5,\"L\":5.3},{\"psi\":6,\"L\":7.7}]}",
+  };
+  ok('Instantáneas de los niveles 10 y 11 (K7M2QX, alumna «Ana»)', [10, 11].every((n) => JSON.stringify(E.generarDatos({ c: 'K7M2QX', n, s: 1 }, 'Ana').datos) === inst[n]));
+  ok('Vista básica: niveles 1 a 4 y 11', JSON.stringify(E.NIVELES_BASICA) === '[1,2,3,4,11]');
+  ok('Niveles 10 y 11: solo sus preguntas (7 y 8)', [10, 11].every((n) => E.preguntasDe(n).every((q) => q.nivel === n)) && E.preguntasDe(10).length === 7 && E.preguntasDe(11).length === 8);
+  const cl = ['K7M2QX', 'TQLRZ8', 'PRVEBA'];
+  for (const n of [10, 11]) {
+    let casos = 0, iguales = 0, coincide = 0, aceptadas = 0, aceptadasOtras = 0, zona = 0, gir = 0, funciona = 0, tabla = 0;
+    const vistos = new Set();
+    for (let i = 1; i <= 100; i++) for (const c of cl) {
+      const { datos: d, sol } = E.generarDatos({ c, n, s: 1 }, String(i));
+      const est = E.datosAEstado(d);
+      const app = await caminoApp(est);
+      casos++; vistos.add(JSON.stringify(d));
+      if (['perdida', 'prx', 'margen', 'psi', 'gB', 'ldes', ...(n === 10 ? ['elevA'] : ['rumboBA'])].every((k) => app[k] === sol[k])) iguales++;
+      if (E.estadoCoincide(est, d)) coincide++;
+      const a1 = deAlumno(d), a2 = deAlumno(d, 32.44, 6370);
+      if (E.corregir(a1, sol, n).every((x) => x.ok)) aceptadas++;
+      if (E.corregir(a2, sol, n).every((x) => x.ok)) aceptadasOtras++;
+      const z = n === 10 ? app.estado === 'despejado' && sol.J === 0 && sol.psi >= 0.15 && sol.psi < 0.85 * sol.phiM && app.zA === d.z.a && app.zB === d.z.b
+        : app.estado === 'despejado' && sol.J === 0 && Math.abs(sol.margen) >= 1 && Math.abs(sol.psi - Math.abs(d.dev)) <= 0.15 && app.zA === 0 && app.zB === 0 && d.a.h === d.b.h;
+      if (z) zona++;
+      if (d.girada) gir++;
+      if (sol.funciona) funciona++;
+      if (n === 11 && d.tabla.every((t) => Math.abs(t.L - Math.round((d.b.g - f1245(t.psi, d.b.g)) * 10) / 10) < 1e-12)) tabla++;
+    }
+    ok(`Nivel ${n}: soluciones del generador === camino de app.js (${casos} alumnos)`, iguales === casos, `${iguales}/${casos}`);
+    ok(`Nivel ${n}: enunciados distintos para cada alumno`, vistos.size === casos, `${vistos.size}/${casos}`);
+    ok(`Nivel ${n}: el estado cargado coincide con el enunciado (estadoCoincide)`, coincide === casos);
+    ok(`Nivel ${n}: respuestas «de alumno» con las fórmulas del enunciado (${n === 10 ? 'aproximación de θ, arccos, D/λ y ψ redondeados' : 'rumbo inverso ± 180° y la tabla'}) aceptadas`, aceptadas === casos, `${aceptadas}/${casos}`);
+    ok(`Nivel ${n}: también con 32,44 dB y R = 6370 km`, aceptadasOtras === casos, `${aceptadasOtras}/${casos}`);
+    ok(`Nivel ${n}: todos en su zona de validez (${n === 10 ? 'despejado, cotas del perfil, ψ entre 0,15° y el 85 % del lóbulo principal' : 'despejado, misma altura, |M| ≥ 1 dB, ψ a menos de 0,15° de los grados enteros'})`, zona === casos, `${zona}/${casos}`);
+    ok(`Nivel ${n}: hay alumnos con la antena B girada 90° (${gir}) y sin girar`, gir > 20 && gir < casos / 2);
+    if (n === 11) {
+      ok('Nivel 11: enlaces que funcionan y que no', funciona > 0.5 * casos && funciona < 0.95 * casos, `${funciona}/${casos}`);
+      ok('Nivel 11: tabla = F.1245-3 escrita aquí, redondeada a 0,1 dB', tabla === casos, `${tabla}/${casos}`);
+    }
+  }
+  // Corrección: rumbos módulo 360°, ψ con signo, sí/no
+  const r11 = E.generarDatos({ c: 'TQLRZ8', n: 11, s: 1 }, '3'), s11 = r11.sol;
+  const c11 = (resp) => Object.fromEntries(E.corregir({ ...deAlumno(r11.datos), ...resp }, s11, 11).map((x) => [x.clave, x.ok]));
+  ok('Rumbo de B hacia A: se acepta más o menos 360°', c11({ rumboBA: String(s11.rumboBA + 360) }).rumboBA && c11({ rumboBA: String(s11.rumboBA - 360) }).rumboBA && !c11({ rumboBA: String(s11.rumboBA + 180) }).rumboBA);
+  ok('Grados de desorientación: se acepta con signo', c11({ psi: String(-s11.psi) }).psi && !c11({ psi: String(s11.psi + 1) }).psi);
+  const si = s11.funciona ? ['sí', 'Si', '1', 'S'] : ['no', 'NO', '0', 'n'], noo = s11.funciona ? ['no', '0'] : ['sí', '1'];
+  ok('¿Funciona?: sí/no (también 1/0) y vacío = sin contestar', si.every((v) => c11({ funciona: v }).funciona) && noo.every((v) => !c11({ funciona: v }).funciona) &&
+    E.corregir({}, s11, 11).find((x) => x.clave === 'funciona').vacia);
+  // Enunciados
+  const t10 = E.enunciado(E.generarDatos({ c: 'TQLRZ8', n: 10, s: 1 }, '1').datos, 10), p11 = E.partesEnunciado(r11.datos, 11), t11 = E.enunciado(r11.datos, 11);
+  ok('Enunciado del nivel 10: cotas, rumbos, elevación con k = 4/3, arccos, F.1245-3 y 20·log(D/λ) ≈ Gmáx − 7,7', /cota de A/.test(t10) && /de B hacia A, \d/.test(t10) && /k = 4\/3/.test(t10) && /arccos/.test(t10) && /F\.1245-3/.test(t10) && /Gmáx − 7,7/.test(t10));
+  const tab = p11.find((x) => typeof x !== 'string');
+  ok('Enunciado del nivel 11: fórmula de L, rumbo inverso, tabla de 0° a 6° y sin trigonometría', /32,45 \+ 20·log f\(MHz\)/.test(t11) && /rumbo inverso/.test(t11) && tab && tab.tabla.filas.length === 7 && tab.tabla.filas[0][1] === '0,0' && !/arccos|sen |cos /.test(t11));
+  const lista11 = [...Array(60).keys()].map((i) => E.generarDatos({ c: 'K7M2QX', n: 11, s: 1 }, String(i + 1)).datos);
+  ok('Nivel 11: el enunciado da «unos 24 dB» solo si B está girada 90°', lista11.some((d) => d.girada) && lista11.every((d) => /unos 24 dB/.test(E.enunciado(d, 11)) === !!d.girada));
+  // Solucionario
+  for (const n of [10, 11]) {
+    const csv = aCSV(E.filasSolucionario({ c: 'PRVEBA', n, s: 1 }, ['1', 'Ana', '7']));
+    const l = csv.trim().split('\r\n'), cols = l.map((x) => x.split(';').length);
+    ok(`Solucionario CSV del nivel ${n}: cabecera + 3 alumnos con las mismas columnas${n === 11 ? ' y «sí»/«no»' : ''}`, l.length === 4 && cols.every((x) => x === cols[0]) && l[0].includes(E.preguntasDe(n).at(-1).texto) &&
+      (n === 10 || l.slice(1).every((x) => /;(sí|no)$/.test(x))));
+  }
+  // Cambios del alumno detectados
+  const r10 = E.generarDatos({ c: 'TQLRZ8', n: 10, s: 1 }, '5');
+  const e10 = E.datosAEstado(r10.datos);
+  const cambia = (f) => { const e = JSON.parse(JSON.stringify(e10)); f(e); return !E.estadoCoincide(e, r10.datos); };
+  ok('Cambios detectados: acimut o elevación de B, B apuntada al otro extremo, B girada, cota de A, diagrama de otra norma, XPD',
+    cambia((e) => { e.b.apunt.az += 0.5; }) && cambia((e) => { e.b.apunt.el -= 0.1; }) && cambia((e) => { e.b.apunt = { modo: 'auto' }; }) && cambia((e) => { e.girada = !e.girada; }) &&
+    cambia((e) => { e.pendiente.a += 1; }) && cambia((e) => { e.b.diag = DG.crearDiagramaNorma({ norma: 'F.699' }); }) && cambia((e) => { e.xpd = 30; }) && !cambia(() => {}));
+  // Relieve «pendiente uniforme»
+  const a = { lat: 40, lon: -4 }, b = R.destino(a, 37, 12.3);
+  const pe = puntosPerfil(a, b, 'pendiente', null, { a: 412, b: 905 });
+  const lineal = pe.puntos.every((p, i) => Math.abs(p.z - (412 + (905 - 412) * i / 240)) < 1e-9 && p.origen === 'pendiente');
+  ok('Relieve «pendiente uniforme»: 241 cotas en línea recta, extremos exactos, sobre el círculo máximo', pe.puntos.length === 241 && pe.fuente.id === 'pendiente' && lineal &&
+    pe.puntos[0].z === 412 && pe.puntos[240].z === 905 && Math.abs(pe.puntos[240].lat - b.lat) < 1e-9);
+  const op = await obtenerPerfil(a, b, { modo: 'pendiente', cotas: { a: 412, b: 905 } });
+  ok('obtenerPerfil con la pendiente: sin red ni avisos', op.puntos.length === 241 && !op.avisos.length && op.porFuente.pendiente === 241);
+}
+
+console.log(`\n${fallos ? `${fallos} FALLOS de ${total}` : `Todas las pruebas de ejercicios (versiones 1.4, 1.5 y 1.5.7) superadas (${total})`}`);
 process.exit(fallos ? 1 : 0);

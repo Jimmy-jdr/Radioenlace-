@@ -26,7 +26,8 @@ export function iniciarEjercicios(h) {
   const conVista = (url, b) => (h.conVista ? h.conVista(url, b) : url);
   // Versión 1.5.4: un ejercicio creado en la vista básica abre la app en la vista básica (&vista=basica)
   const urlEjercicio = (cfg, b = basica()) => conVista(`${h.urlApp()}?g=${E.configAParam(cfg)}`, b);
-  const NIVEL_MAX_BASICA = 4;
+  // Versión 1.5.7: la vista básica tiene los niveles 1 a 4 y el 11
+  const enBasica = (n) => E.NIVELES_BASICA.includes(+n);
   const marca = (c) => (!c ? '' : c.vacia ? '<span class="aviso-texto">sin contestar</span>'
     : c.ok ? '<span class="ok-texto">✓ correcto</span>' : '<span class="mal-texto">✗ revisa</span>');
 
@@ -58,11 +59,12 @@ export function iniciarEjercicios(h) {
   }
 
   // ---------- Creación (profesor) ----------
-  // Versión 1.5.4: en la vista básica solo los niveles 1 a 4
+  // Versión 1.5.4: en la vista básica solo los niveles sencillos (1.5.7: del 1 al 4 y el 11)
   function opcionesNivel() {
-    const sel = $('#ej-nivel'), antes = +sel.value || 1, max = basica() ? NIVEL_MAX_BASICA : 9;
-    sel.innerHTML = Object.entries(E.NIVELES).filter(([n]) => +n <= max).map(([n, x]) => `<option value="${n}">${esc(x.titulo)}</option>`).join('');
-    sel.value = String(Math.min(antes, max));
+    const sel = $('#ej-nivel'), antes = +sel.value || 1;
+    const niveles = Object.keys(E.NIVELES).map(Number).filter((n) => !basica() || enBasica(n));
+    sel.innerHTML = niveles.map((n) => `<option value="${n}">${esc(E.NIVELES[n].titulo)}</option>`).join('');
+    sel.value = String(niveles.includes(antes) ? antes : niveles.filter((n) => n <= antes).pop() ?? niveles[0]);
     textoNivel();
   }
   const textoNivel = () => { $('#ej-nivel-texto').textContent = E.NIVELES[$('#ej-nivel').value].texto; };
@@ -77,7 +79,7 @@ export function iniciarEjercicios(h) {
   }
   $('#ej-crear').addEventListener('click', () => {
     creado = { v: 1, c: E.nuevoCodigo(), n: +$('#ej-nivel').value, s: $('#ej-sol').checked ? 1 : 0 };
-    vistaCreado = basica() && creado.n <= NIVEL_MAX_BASICA;
+    vistaCreado = basica() && enBasica(creado.n);
     const url = urlEjercicio(creado, vistaCreado);
     const caja = $('#ej-creado');
     caja.innerHTML = `<p class="codigo-ej">Código <b>${creado.c}</b> · ${esc(E.NIVELES[creado.n].titulo)}${creado.s ? '' : ' · sin ver la solución'}${vistaCreado ? ' · vista básica 1.º IT' : ''}</p>
@@ -142,9 +144,9 @@ export function iniciarEjercicios(h) {
       h.toast(`Identificador: ${id}. Calcula el mapa de cobertura para ver tus puntos.`);
       return;
     }
-    // Versión 1.5.4: los niveles 5 a 9 necesitan tarjetas de la vista completa
+    // Versión 1.5.4: los niveles 5 a 10 necesitan tarjetas de la vista completa
     let avisoVista = '';
-    if (p.cfg.n > NIVEL_MAX_BASICA && basica()) {
+    if (!enBasica(p.cfg.n) && basica()) {
       h.ponerVista?.('completa');
       avisoVista = `El nivel ${p.cfg.n} necesita la vista completa: se ha desactivado la vista básica. `;
     }
@@ -161,6 +163,13 @@ export function iniciarEjercicios(h) {
   $('#id-cancelar').addEventListener('click', () => { cerrar('#hoja-id'); pendiente = null; });
 
   // ---------- Enunciado y respuestas (pestaña Cálculos) ----------
+  // Versión 1.5.7: un párrafo del enunciado puede ser una tabla (nivel 11: pérdida según los grados fuera del eje)
+  function parteHTML(t) {
+    if (typeof t === 'string') return `<span class="parrafo">${esc(t)}</span>`;
+    const { titulo, cab, filas } = t.tabla;
+    return `<span class="parrafo">${esc(titulo)}</span><span class="tabla-desliza tabla-enunciado"><table>
+      ${cab.map((c, j) => `<tr><th scope="row">${esc(c)}</th>${filas.map((fl) => `<td>${esc(fl[j])}</td>`).join('')}</tr>`).join('')}</table></span>`;
+  }
   function pintar() {
     const g = gen(), caja = $('#ej-respuestas');
     if (!g) { if (caja.dataset.clave) { caja.hidden = true; caja.innerHTML = ''; delete caja.dataset.clave; } return; }
@@ -169,9 +178,15 @@ export function iniciarEjercicios(h) {
     const { datos, sol } = d;
     $('#enunciado').hidden = false;
     $('#enunciado-titulo').textContent = `Ejercicio aleatorio · ${E.NIVELES[g.n].titulo} · código ${g.c}`;
-    $('#enunciado-texto').innerHTML = E.partesEnunciado(datos, g.n).map((t) => `<span class="parrafo">${esc(t)}</span>`).join('');
+    $('#enunciado-texto').innerHTML = E.partesEnunciado(datos, g.n).map(parteHTML).join('');
     const ver = h.revelado();
     const coincide = E.estadoCoincide(h.estado(), datos);
+    // Versión 1.5.7: respuestas de sí/no (desplegable) y su solución
+    const campo = (p) => (p.sino
+      ? `<select id="resp-${p.clave}" data-clave="${p.clave}"><option value="">— Elige —</option>${[['1', 'Sí'], ['0', 'No']].map(([v, t]) => `<option value="${v}" ${String(g.resp?.[p.clave] ?? '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`
+      : `<div class="con-ud"><input id="resp-${p.clave}" data-clave="${p.clave}" type="text" inputmode="decimal" autocomplete="off" value="${esc(g.resp?.[p.clave] ?? '')}">${p.unidad ? `<span>${p.unidad}</span>` : ''}</div>`);
+    const solTexto = (p) => (p.sino ? E.textoSiNo(sol[p.clave])
+      : `${f(sol[p.clave], E.decimales(p, sol[p.clave]))} ${p.unidad}<small> ± ${f(E.tolerancia(p, sol[p.clave]), E.decimales(p, E.tolerancia(p, sol[p.clave])))}</small>`);
     const clave = `${d.clave}|${ver}|${g.corregido ? 1 : 0}|${g.s}`;
     if (caja.dataset.clave === clave) { $('#resp-aviso').hidden = coincide; return; }   // no se repinta mientras se escribe
     caja.dataset.clave = clave;
@@ -186,9 +201,9 @@ export function iniciarEjercicios(h) {
         <thead><tr><th>Magnitud</th><th>Tu resultado</th><th>Comprobación</th>${ver ? '<th>Solución</th>' : ''}</tr></thead>
         <tbody>${preg.map((p, i) => `<tr>
           <td><label for="resp-${p.clave}">${esc(p.texto)}</label></td>
-          <td><div class="con-ud"><input id="resp-${p.clave}" data-clave="${p.clave}" type="text" inputmode="decimal" autocomplete="off" value="${esc(g.resp?.[p.clave] ?? '')}">${p.unidad ? `<span>${p.unidad}</span>` : ''}</div></td>
+          <td>${campo(p)}</td>
           <td class="marca" data-marca="${p.clave}">${marca(corr?.[i])}</td>
-          ${ver ? `<td class="num">${f(sol[p.clave], E.decimales(p, sol[p.clave]))} ${p.unidad}<small> ± ${f(E.tolerancia(p, sol[p.clave]), E.decimales(p, E.tolerancia(p, sol[p.clave])))}</small></td>` : ''}
+          ${ver ? `<td class="num">${solTexto(p)}</td>` : ''}
         </tr>`).join('')}</tbody></table></div>
       ${corr ? `<p class="resumen-resp ${bien === preg.length ? 'ok-texto' : ''}"><b>${bien} de ${preg.length}</b> correctas${bien === preg.length ? '. ¡Muy bien!' : '.'}</p>` : ''}
       <div class="botones-exportar">

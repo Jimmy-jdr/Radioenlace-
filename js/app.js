@@ -18,7 +18,7 @@ import { FUENTES_BIBLIO } from './fuentes.js';
 import { iniciarCobertura } from './cobertura-ui.js';
 import { normalizarCobertura, COB_DEFECTO } from './cobertura.js';
 import { iniciarEjercicios } from './ejercicios-ui.js';
-import { paramAConfig, normalizarGenerado, normalizarEjCob } from './ejercicios.js';
+import { paramAConfig, normalizarGenerado, normalizarEjCob, NIVELES_BASICA } from './ejercicios.js';
 import { codificarDatos, decodificarDatos } from './enlace.js';
 import { iniciarLineas } from './lineas-ui.js';
 import { normalizarLinea, perdidasLinea } from './lineas.js';
@@ -87,7 +87,7 @@ function copiaEjemplo(id) {
   return JSON.parse(JSON.stringify({
     ejemplo: id, terreno: e.terreno, a: e.a, b: e.b, f: e.f, p: e.p, sens: e.sens, k: e.k, modelo: 'espacio-libre', colocar: 'ninguno',
     plano: { formato: 'A4', exag: 10 }, itm: { ...ITM_DEFECTO }, cobertura: { ...COB_DEFECTO },
-    obstaculo: { d: 5, z: 50 }, altmin: 'b',
+    obstaculo: { d: 5, z: 50 }, pendiente: { a: 100, b: 300 }, altmin: 'b',
     disp: normalizarDisponibilidad(), gases: false, altcrit: { ...ALTCRIT_DEFECTO }, cap: normalizarCapacidad(),
     girada: false, xpd: XPD_DEFECTO,
   }));
@@ -128,7 +128,7 @@ function validar(s) {
   if (!s || !s.a || !s.b || !isFinite(s.a.lat) || !isFinite(s.b.lat)) return base;
   const r = { ...base, ...s, a: { ...base.a, ...s.a }, b: { ...base.b, ...s.b }, f: { ...base.f, ...s.f }, p: { ...base.p, ...s.p }, plano: { ...base.plano, ...s.plano } };
   if (!['A', 'B', 'ninguno'].includes(r.colocar)) r.colocar = 'ninguno';
-  if (!['ign', 'plano', 'obstaculo'].includes(r.terreno)) r.terreno = 'ign';
+  if (!['ign', 'plano', 'obstaculo', 'pendiente'].includes(r.terreno)) r.terreno = 'ign';
   // Versión 1.5: línea y accesorios de cada lado (sin ella, las pérdidas guardadas siguen como valor manual)
   r.a.linea = normalizarLinea(s.a?.linea);
   r.b.linea = normalizarLinea(s.b?.linea);
@@ -146,6 +146,9 @@ function validar(s) {
   r.obstaculo = { ...base.obstaculo, ...s.obstaculo };
   if (!(Number.isFinite(+r.obstaculo.d) && Number.isFinite(+r.obstaculo.z))) r.obstaculo = { ...base.obstaculo };
   r.obstaculo = { d: +r.obstaculo.d, z: +r.obstaculo.z };
+  // Versión 1.5.7: cotas de A y B del relieve teórico «pendiente uniforme» (nivel 10 de ejercicios)
+  const pd = { ...base.pendiente, ...s.pendiente };
+  r.pendiente = Number.isFinite(+pd.a) && Number.isFinite(+pd.b) && pd.a !== null && pd.b !== null && pd.a !== '' && pd.b !== '' ? { a: +pd.a, b: +pd.b } : { ...base.pendiente };
   if (!['a', 'b', 'igual'].includes(r.altmin)) r.altmin = 'b';
   // Versión 1.5: disponibilidad (P.530), gases (P.676) y criterio de despeje de la altura mínima
   r.disp = normalizarDisponibilidad(s.disp);
@@ -250,7 +253,8 @@ const CAMPOS = [
   ['a-lat', 'a.lat', 6], ['a-lon', 'a.lon', 6], ['b-lat', 'b.lat', 6], ['b-lon', 'b.lon', 6],
   ['a-h', 'a.h', 1], ['b-h', 'b.h', 1], ['a-g', 'a.g', 2], ['b-g', 'b.g', 2], ['a-l', 'a.l', 2], ['b-l', 'b.l', 2],
   ['f-valor', 'f.v', 4], ['f-unidad', 'f.u'], ['p-valor', 'p.v', 4], ['p-unidad', 'p.u'],
-  ['sens', 'sens', 2], ['k', 'k'], ['terreno', 'terreno'], ['obs-d', 'obstaculo.d', 3], ['obs-z', 'obstaculo.z', 1], ['modelo', 'modelo'],
+  ['sens', 'sens', 2], ['k', 'k'], ['terreno', 'terreno'], ['obs-d', 'obstaculo.d', 3], ['obs-z', 'obstaculo.z', 1],
+  ['pend-a', 'pendiente.a', 1], ['pend-b', 'pendiente.b', 1], ['modelo', 'modelo'],
   ['itm-clima', 'itm.clima'], ['itm-n0', 'itm.n0', 0], ['itm-suelo', 'itm.suelo'], ['itm-pol', 'itm.pol'], ['itm-tiempo', 'itm.tiempo'],
 ];
 const leerRuta = (ruta) => ruta.split('.').reduce((o, k) => o[k], estado);
@@ -274,11 +278,13 @@ function escribirFormulario(excepto) {
   mostrarOpcionesModelo();
   mostrarObstaculo();
 }
-// Distancia y cota del obstáculo: solo con el relieve «plano con un obstáculo»
+// Distancia y cota del obstáculo: solo con el relieve «plano con un obstáculo»; cotas de A y B: solo con la «pendiente»
 function mostrarObstaculo() {
   $$('.obst-campo').forEach((el) => { el.hidden = estado.terreno !== 'obstaculo'; });
+  $$('.pend-campo').forEach((el) => { el.hidden = estado.terreno !== 'pendiente'; });
 }
-const claveTerreno = () => (estado.terreno === 'obstaculo' ? `obstaculo:${estado.obstaculo.d}:${estado.obstaculo.z}` : estado.terreno === 'plano' ? 'plano' : 'ign');
+const claveTerreno = () => (estado.terreno === 'obstaculo' ? `obstaculo:${estado.obstaculo.d}:${estado.obstaculo.z}`
+  : estado.terreno === 'pendiente' ? `pendiente:${estado.pendiente.a}:${estado.pendiente.b}` : estado.terreno === 'plano' ? 'plano' : 'ign');
 
 // Las opciones de Longley–Rice solo se ven con ese modelo elegido
 function mostrarOpcionesModelo() {
@@ -296,6 +302,7 @@ const LIMITES = {
   'a.lat': [-85, 85], 'b.lat': [-85, 85], 'a.lon': [-180, 180], 'b.lon': [-180, 180],
   'a.h': [0, 500], 'b.h': [0, 500], 'a.g': [-10, 70], 'b.g': [-10, 70], 'a.l': [0, 100], 'b.l': [0, 100],
   'p.v': [-100, 100000], sens: [-160, 0], 'itm.n0': [250, 400], 'obstaculo.d': [0.001, 2000], 'obstaculo.z': [0, 9000],
+  'pendiente.a': [-500, 9000], 'pendiente.b': [-500, 9000],
 };
 
 function alCambiarCampo(ev) {
@@ -332,7 +339,7 @@ function alCambiarCampo(ev) {
   errorCampo(el, msg);
   if (msg) return;
   ponerRuta(ruta, v);
-  if (ruta.startsWith('obstaculo.')) { pedirPerfil(300); return; }
+  if (ruta.startsWith('obstaculo.') || ruta.startsWith('pendiente.')) { pedirPerfil(300); return; }
   if (/^[ab]\.(lat|lon)$/.test(ruta)) {
     const id = ruta[0].toUpperCase();
     moverSitio(id, { lat: estado[ruta[0]].lat, lon: estado[ruta[0]].lon }, true, el);
@@ -431,6 +438,7 @@ async function descargarPerfil() {
     const p = await obtenerPerfil(a, b, {
       modo: estado.terreno,
       obstaculo: { ...estado.obstaculo },
+      cotas: { ...estado.pendiente },
       señal: ctl.signal,
       alProgreso: (x) => grafico.mensaje(`Descargando el relieve del IGN… ${Math.round(x * 100)} %`),
     });
@@ -556,9 +564,12 @@ function aplicarDiagramas() {
     }
   }
 }
-// Ganancia de cada antena hacia el otro extremo (null en modo ejercicio: los ejercicios no usan diagramas)
+// Versión 1.5.7: los ejercicios de los niveles 10 y 11 (orientación de antenas) sí usan los diagramas
+const antenasEnEjercicio = () => !!estado.ejercicio && estado.generado?.n >= 10;
+// Ganancia de cada antena hacia el otro extremo (null en modo ejercicio: los ejercicios no usan diagramas,
+// salvo los de los niveles 10 y 11)
 function antenasActuales(e, dKm, vigente) {
-  if (estado.ejercicio) return null;
+  if (estado.ejercicio && !antenasEnEjercicio()) return null;
   const pts = vigente ? perfil.puntos : null;
   const zA = pts ? (pts.find((p) => p.z != null)?.z ?? 0) : 0, zB = pts ? ([...pts].reverse().find((p) => p.z != null)?.z ?? 0) : 0;
   const geo = geometriaEnlace({ lat: estado.a.lat, lon: estado.a.lon, cota: zA, h: e.hA }, { lat: estado.b.lat, lon: estado.b.lon, cota: zB, h: e.hB },
@@ -945,7 +956,7 @@ function pintarFuente(p, avisos) {
       <div><dt>Origen de las cotas</dt><dd>${esc(porFuente)}</dd></div>
     </dl>
     ${avisos.length ? `<p class="aviso-texto">⚠ ${avisos.map(esc).join('<br>⚠ ')}</p>` : '<p class="ok-texto">✓ No falta ninguna cota.</p>'}
-    ${fu.id !== 'plano' ? '<p class="nota">El MDT representa el suelo desnudo: no incluye edificios ni árboles. Tenlo en cuenta en zonas urbanas o con arbolado.</p>' : ''}`;
+    ${!['plano', 'pendiente'].includes(fu.id) ? '<p class="nota">El MDT representa el suelo desnudo: no incluye edificios ni árboles. Tenlo en cuenta en zonas urbanas o con arbolado.</p>' : ''}`;
 }
 
 function pintarPasos(pasos) {
@@ -963,7 +974,7 @@ function pintarPasos(pasos) {
         <span class="ver" aria-hidden="true"></span>
       </summary>
       <div class="paso-detalle">
-        ${p.datos ? `<div class="fila-det"><span class="etq">Datos</span><div>${p.datos}</div></div>` : ''}
+        ${p.datos ? `<div class="fila-det"><span class="etq">Datos</span><div${p.datosOcultos ? ' class="oculta izq"' : ''}>${p.datos}</div></div>` : ''}
         <div class="fila-det formula"><span class="etq">Fórmula</span><div>${p.formula}</div></div>
         <div class="fila-det"><span class="etq">Sustitución</span><div class="oculta izq">${p.sustitucion}</div></div>
         <div class="fila-det resultado"><span class="etq">Resultado</span><div class="oculta izq">${p.resultado}</div></div>
@@ -1063,6 +1074,9 @@ function aplicarModoEjercicio() {
   $('#btn-comprobar').hidden = sinSolucion;
   $('#barra-ejercicio').hidden = !estado.ejercicio;
   $('#btn-comprobar').textContent = revelado ? 'Ocultar resultados' : 'Comprobar resultados';
+  // Versión 1.5.7: en los niveles 10 y 11 la tarjeta de antenas se ve al revelar (en los demás ejercicios, nunca)
+  $('#diagramas').classList.toggle('solo-sin-ejercicio', !antenasEnEjercicio());
+  $('#diagramas').classList.toggle('solo-revelado', antenasEnEjercicio());
   $('#texto-ejercicio').textContent = revelado
     ? 'Resultados visibles: compara con tus cálculos y despliega «Ver cálculo» para ver la sustitución.'
     : 'Modo ejercicio: calcula a mano con los datos y las fórmulas, y después comprueba.';
@@ -1084,15 +1098,17 @@ $('#btn-ejercicio').addEventListener('click', () => {
   toast(estado.ejercicio ? 'Modo ejercicio activado: los resultados están ocultos.' : 'Modo ejercicio desactivado.');
 });
 $('#btn-salir-ejercicio').addEventListener('click', () => ponerModoEjercicio(false));
-// Versión 1.5: al revelar un ejercicio de los niveles 5 a 9 se despliega la tarjeta que lo resuelve
+// Versión 1.5: al revelar un ejercicio de los niveles 5 a 11 se despliega la tarjeta que lo resuelve
+// (1.5.7: en los niveles 10 y 11, la de antenas, con la orientación de B)
 function abrirTarjetasNivel() {
   const n = estado.generado?.n;
   if (!revelado || !(n >= 5)) return;
   const abrir = (sel) => { const d = $(sel); if (d && !d.open) d.open = true; };
   if (n <= 6) abrir('#lineas');
   if (n === 7) abrir('#altmin');
-  if (n >= 8) abrir('#disp');
+  if (n === 8 || n === 9) abrir('#disp');
   if (n === 9) abrir('#cap');
+  if (n >= 10) abrir('#diagramas');
 }
 $('#btn-comprobar').addEventListener('click', () => {
   revelado = !revelado;
@@ -1110,8 +1126,8 @@ function aplicarVista() {
   $('#btn-vista').setAttribute('aria-pressed', String(basica()));
   $('#qr-que-app').textContent = basica() ? 'La app en la vista básica (sin datos)' : 'La app (sin datos)';
 }
-// Los ejercicios de los niveles 5 a 9 usan tarjetas de la vista completa
-const nivelAvanzado = () => !!estado.ejercicio && estado.generado?.n >= 5;
+// Los ejercicios de los niveles 5 a 10 usan tarjetas de la vista completa (la básica tiene del 1 al 4 y el 11)
+const nivelAvanzado = () => !!estado.ejercicio && !!estado.generado && !NIVELES_BASICA.includes(estado.generado.n);
 function ponerVista(v) {
   if (v === 'basica' && nivelAvanzado()) { toast(`Este ejercicio (nivel ${estado.generado.n}) necesita la vista completa.`); return false; }
   vista = v === 'basica' ? 'basica' : 'completa';
@@ -1134,7 +1150,7 @@ $('#btn-vista').addEventListener('click', () => {
   if (!ponerVista(nueva)) return;
   if (nueva === 'basica') {
     contar('vista-basica', 'Vista básica 1.º IT activada');
-    toast('Vista básica 1.º IT: espacio libre y difracción, niveles 1 a 4. Lo avanzado queda oculto, no se borra.');
+    toast('Vista básica 1.º IT: espacio libre y difracción, niveles 1 a 4 y 11. Lo avanzado queda oculto, no se borra.');
   } else toast('Vista completa: vuelve todo lo que estaba elegido.');
 });
 
@@ -1297,7 +1313,7 @@ function aplicarEstado() {
 }
 
 estado = await estadoInicial();
-// Un ejercicio de los niveles 5 a 9 en curso no se puede hacer en la vista básica
+// Un ejercicio de los niveles 5 a 10 en curso no se puede hacer en la vista básica
 if (basica() && nivelAvanzado()) { vista = 'completa'; try { localStorage.setItem(CLAVE_VISTA, vista); } catch { /* sin almacenamiento */ } }
 aplicarVista();
 if (vistaDesdeEnlace) contar('vista-basica-enlace', 'App abierta en la vista básica 1.º IT desde un enlace o QR');

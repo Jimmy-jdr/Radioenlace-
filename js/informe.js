@@ -305,7 +305,7 @@ export function filasInforme(ctx) {
 // ---------------------------------------------------------------------
 // Perfil completo: una fila por punto
 // ---------------------------------------------------------------------
-const ORIGEN = { mdt25: 'IGN MDT25', mdt200: 'IGN MDT200', copernicus: 'Copernicus GLO-90', plano: 'plano teórico', obstaculo: 'obstáculo teórico' };
+const ORIGEN = { mdt25: 'IGN MDT25', mdt200: 'IGN MDT200', copernicus: 'Copernicus GLO-90', plano: 'plano teórico', obstaculo: 'obstáculo teórico', pendiente: 'pendiente teórica' };
 
 export function filasPerfil(an, perfil) {
   const cab = ['punto', 'distancia desde A (km)', 'latitud (°)', 'longitud (°)', 'cota del terreno (m)', 'origen de la cota',

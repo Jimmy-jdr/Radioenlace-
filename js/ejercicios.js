@@ -1,6 +1,6 @@
 /* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es */
 // =====================================================================
-// ejercicios.js — Ejercicios aleatorios con comprobación (versiones 1.4 y 1.5)
+// ejercicios.js — Ejercicios aleatorios con comprobación (versiones 1.4, 1.5 y 1.5.7)
 // Sin DOM: se usa en la página y en las pruebas de Node.
 //
 // · El enlace de un ejercicio solo lleva su configuración (código, nivel y
@@ -24,6 +24,9 @@ import { calcularDisponibilidad, datosClima } from './disponibilidad.js';
 import { coeficientesLluvia } from './p838.js';
 import { CLASES, valoresETSI } from './etsi.js';
 import { calcularCapacidad, normalizarCapacidad, velocidadBinaria } from './capacidad.js';
+import { crearDiagramaNorma, gananciaHacia, sumaGanancias } from './diagramas.js';
+import { dlDesdeGanancia, XPD_DEFECTO } from './diagramas-norma.js';
+import { geometriaEnlace } from './apuntamiento.js';
 
 // Emplazamiento de referencia de los ejercicios teóricos (como el ejemplo teórico)
 export const A_EJ = { lat: 39.96, lon: -4.832 };
@@ -39,7 +42,12 @@ export const NIVELES = {
   7: { titulo: 'Nivel 7 · Despeje según la UIT-R P.530', corto: 'despeje P.530', texto: 'kₑ del 99,9 %, flechas con k = 4/3 y con kₑ, y altura mínima de B con el criterio completo de la P.530-19 (§ 2.2.2.1).' },
   8: { titulo: 'Nivel 8 · Disponibilidad (UIT-R P.530)', corto: 'disponibilidad', texto: 'Desvanecimiento por multitrayecto (peor mes y año, P.841) y por lluvia (P.838 y P.530), indisponibilidad y tiempo fuera de servicio.' },
   9: { titulo: 'Nivel 9 · Capacidad y modulación adaptativa', corto: 'capacidad', texto: 'Velocidad binaria de tres modulaciones, su margen y su indisponibilidad (P.530), capacidad garantizada y capacidad media.' },
+  // Versión 1.5.7: orientación de las antenas (diagrama UIT-R F.1245-3)
+  10: { titulo: 'Nivel 10 · Orientación de antenas', corto: 'orientación de antenas', texto: 'Elevación de A hacia B con k = 4/3, ángulo fuera del eje de la antena B mal orientada, su ganancia hacia A con el diagrama de la UIT-R F.1245-3, pérdida por desorientación, potencia recibida y margen.' },
+  11: { titulo: 'Nivel 11 · Orientar una antena', corto: 'orientar una antena', texto: 'Enlace de 5,8 GHz: pérdidas en espacio libre, rumbo de B hacia A, grados de desorientación de B, pérdida por desorientación leída en una tabla, potencia recibida y margen.' },
 };
+// Niveles de la vista básica 1.º IT (versión 1.5.7: también el 11)
+export const NIVELES_BASICA = [1, 2, 3, 4, 11];
 
 // Preguntas: tolerancia absoluta (abs) o relativa (rel, con mínimo abs)
 // Se aceptan c = 3·10⁸ m/s, la constante 32,44 dB, R = 6370 km y redondeos intermedios.
@@ -95,12 +103,37 @@ export const PREGUNTAS = [
   { clave: 'u3', nivel: 9, texto: 'Indisponibilidad anual con la modulación 3', unidad: '%', dec: 4, sig: 4, rel: 0.05 },
   { clave: 'garantizada', nivel: 9, texto: 'Capacidad garantizada para el objetivo de disponibilidad', unidad: 'Mbit/s', dec: 2, rel: 0.005, abs: 0.1 },
   { clave: 'media', nivel: 9, texto: 'Capacidad media del año', unidad: 'Mbit/s', dec: 2, rel: 0.005, abs: 0.1 },
+  // ---- Versión 1.5.7 ----
+  { clave: 'elevA', nivel: 10, texto: 'Elevación de A hacia B (k = 4/3)', unidad: '°', dec: 3, abs: 0.01 },
+  { clave: 'psi', nivel: 10, texto: 'Ángulo fuera del eje de la antena B (ψ)', unidad: '°', dec: 3, abs: 0.02, modulo: true },
+  { clave: 'dl', nivel: 10, texto: 'Relación D/λ de la antena B (desde su ganancia)', unidad: '', dec: 2, rel: 0.01, abs: 0.05 },
+  { clave: 'gB', nivel: 10, texto: 'Ganancia de B hacia A', unidad: 'dBi', dec: 2, abs: 0.2 },
+  { clave: 'ldes', nivel: 10, texto: 'Pérdida por desorientación de B', unidad: 'dB', dec: 2, abs: 0.2 },
+  { clave: 'prx', nivel: 10, texto: 'Potencia recibida (Prx)', unidad: 'dBm', dec: 2, abs: 0.3 },
+  { clave: 'margen', nivel: 10, texto: 'Margen sobre la sensibilidad (M)', unidad: 'dB', dec: 2, abs: 0.3 },
+  { clave: 'perdida', nivel: 11, texto: 'Pérdidas en espacio libre (L)', unidad: 'dB', dec: 2, abs: 0.2 },
+  { clave: 'rumboBA', nivel: 11, texto: 'Rumbo de B hacia A', unidad: '°', dec: 2, abs: 0.5, ang: true },
+  { clave: 'psi', nivel: 11, texto: 'Grados de desorientación de la antena B', unidad: '°', dec: 2, abs: 0.3, modulo: true },
+  { clave: 'ldes', nivel: 11, texto: 'Pérdida por desorientación (tabla)', unidad: 'dB', dec: 2, abs: 0.25 },
+  { clave: 'gB', nivel: 11, texto: 'Ganancia de B hacia A', unidad: 'dBi', dec: 2, abs: 0.25 },
+  { clave: 'prx', nivel: 11, texto: 'Potencia recibida (Prx)', unidad: 'dBm', dec: 2, abs: 0.3 },
+  { clave: 'margen', nivel: 11, texto: 'Margen sobre la sensibilidad (M)', unidad: 'dB', dec: 2, abs: 0.3 },
+  { clave: 'funciona', nivel: 11, texto: '¿Funciona el enlace?', unidad: '', dec: 0, sino: true },
 ];
-// Niveles 1–4: acumulativos (como en la 1.4). Niveles 5–9: solo sus preguntas.
+// Niveles 1–4: acumulativos (como en la 1.4). Niveles 5–11: solo sus preguntas.
 export const preguntasDe = (nivel) => (nivel <= 4 ? PREGUNTAS.filter((p) => p.nivel <= nivel) : PREGUNTAS.filter((p) => p.nivel === nivel));
 // Decimales con que se muestra un valor: los porcentajes pequeños, con 4 cifras significativas
 export const decimales = (p, v) => (p.sig && Number.isFinite(v) && v !== 0 ? Math.max(p.dec ?? 0, p.sig - 1 - Math.floor(Math.log10(Math.abs(v)))) : p.dec);
-export const tolerancia = (p, sol) => Math.max(p.abs ?? 0, (p.rel ?? 0) * Math.abs(sol));
+export const tolerancia = (p, sol) => (p.sino ? 0 : Math.max(p.abs ?? 0, (p.rel ?? 0) * Math.abs(sol)));
+// Versión 1.5.7: respuestas de sí/no (1 = sí, 0 = no) y diferencia de ángulos de rumbo (módulo 360°)
+export function leerSiNo(t) {
+  const s = String(t ?? '').trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (/^(1|s|si)$/.test(s)) return 1;
+  if (/^(0|n|no)$/.test(s)) return 0;
+  return NaN;
+}
+export const difAngulo = (a, b) => { const x = (((a - b) % 360) + 540) % 360 - 180; return Math.abs(x); };
+export const textoSiNo = (v) => (v === 1 ? 'sí' : v === 0 ? 'no' : '—');
 
 // ---------------------------------------------------------------------
 // Semillas y números aleatorios reproducibles
@@ -161,7 +194,7 @@ export const codigoValido = (c) => typeof c === 'string' && /^[A-HJ-NP-Z2-9]{6}$
 // Configuración que viaja en el enlace (?g=…)
 export function normalizarConfig(x) {
   if (!x || !codigoValido(x.c)) return null;
-  const n = [1, 2, 3, 4, 5, 6, 7, 8, 9].includes(+x.n) ? +x.n : 1;
+  const n = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(+x.n) ? +x.n : 1;
   return { v: 1, c: x.c, n, s: x.s === 0 || x.s === false ? 0 : 1 };
 }
 export const configAParam = (cfg) => btoa(JSON.stringify({ v: 1, c: cfg.c, n: cfg.n, s: cfg.s ? 1 : 0 })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -185,7 +218,8 @@ export const BANDAS_EJ = [
 const POTENCIAS_W = [0.1, 0.2, 0.25, 0.5, 1, 2];
 
 export function montarEnlace(datos) {
-  return { a: { ...A_EJ }, b: R.destino(A_EJ, 90, datos.d) };
+  // B al este de A; en los niveles 10 y 11 (versión 1.5.7), en el rumbo del enunciado
+  return { a: { ...A_EJ }, b: R.destino(A_EJ, datos.rumbo ?? 90, datos.d) };
 }
 
 // Soluciones, con el mismo camino de cálculo que app.js (espacio libre + P.526)
@@ -216,6 +250,7 @@ export function resolver(datos) {
 export function generarDatos(cfg, id) {
   const nivel = cfg.n;
   const rand = aleatorio(`${cfg.c}|${nivel}|${normalizarId(id)}`);
+  if (nivel >= 10) return generarDatosAnt(nivel, rand);  // versión 1.5.7 (los niveles 1–9 no cambian)
   if (nivel >= 5) return generarDatos15(nivel, rand);   // versión 1.5 (los niveles 1–4 no cambian)
   const ent = (a, b) => a + Math.floor(rand() * (b - a + 1));
   const elegir = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -274,6 +309,7 @@ export function generarDatos(cfg, id) {
 
 // Pasa los datos del enunciado al estado de la app
 export function datosAEstado(datos) {
+  if (datos.nivel >= 10) return datosAEstadoAnt(datos);
   if (datos.nivel >= 5) return datosAEstado15(datos);
   const { a, b } = montarEnlace(datos);
   return {
@@ -287,6 +323,7 @@ export function datosAEstado(datos) {
 
 // ¿El estado sigue teniendo los datos del enunciado? (si el alumno los cambia)
 export function estadoCoincide(estado, datos) {
+  if (datos.nivel >= 10) return estadoCoincideAnt(estado, datos);
   if (datos.nivel >= 5) return estadoCoincide15(estado, datos);
   const e = datosAEstado(datos);
   const igual = (x, y) => Math.abs(Number(x) - Number(y)) < 1e-9;
@@ -300,10 +337,14 @@ export function estadoCoincide(estado, datos) {
 // Números del enunciado: coma decimal y signo menos tipográfico
 export const n = (x, dec = 2) => String(+Number(x).toFixed(dec)).replace('.', ',').replace('-', '−');
 
-export function enunciado(datos, nivel) { return partesEnunciado(datos, nivel).join(' '); }
+// Versión 1.5.7: un párrafo puede ser una tabla { tabla: { titulo, cab: [...], filas: [[...]] } }
+export const textoParte = (t) => (typeof t === 'string' ? t
+  : `${t.tabla.titulo} ${t.tabla.filas.map((f) => f.join(': ')).join('; ')}.`);
+export function enunciado(datos, nivel) { return partesEnunciado(datos, nivel).map(textoParte).join(' '); }
 
 // Párrafos del enunciado (la interfaz los muestra por separado)
 export function partesEnunciado(datos, nivel) {
+  if (nivel >= 10) return partesEnunciadoAnt(datos, nivel);
   if (nivel >= 5) return partesEnunciado15(datos, nivel);
   const p = datos.p.u === 'W' ? `${n(datos.p.v)} W` : `${n(datos.p.v)} dBm`;
   const partes = [
@@ -322,16 +363,19 @@ export function partesEnunciado(datos, nivel) {
 // Corrección de las respuestas: [{ clave, texto, unidad, dec, sol, tol, valor, vacia, ok }]
 export function corregir(respuestas, sol, nivel) {
   return preguntasDe(nivel).map((p) => {
-    const v = R.leerNumero(respuestas?.[p.clave]);
+    const v = p.sino ? leerSiNo(respuestas?.[p.clave]) : R.leerNumero(respuestas?.[p.clave]);
     const s = sol[p.clave];
     const tol = tolerancia(p, s);
     const vacia = !Number.isFinite(v);
-    return { ...p, sol: s, tol, valor: vacia ? null : v, vacia, ok: !vacia && Math.abs(v - s) <= tol + 1e-9 };
+    // ang: rumbos (módulo 360°); modulo: ángulos fuera del eje, que se aceptan también con signo
+    const dif = vacia ? Infinity : p.ang ? difAngulo(v, s) : p.modulo ? Math.abs(Math.abs(v) - s) : Math.abs(v - s);
+    return { ...p, sol: s, tol, valor: vacia ? null : v, vacia, ok: !vacia && dif <= tol + 1e-9 };
   });
 }
 
 // Solucionario para el profesor: una fila por alumno (CSV del formato de la app)
 export function filasSolucionario(cfg, ids) {
+  if (cfg.n >= 10) return filasSolucionarioAnt(cfg, ids);
   if (cfg.n >= 5) return filasSolucionario15(cfg, ids);
   const preg = preguntasDe(cfg.n);
   const cab = ['identificador', 'identificador normalizado', 'frecuencia (GHz)', 'potencia', 'unidad de potencia', 'distancia (km)',
@@ -825,6 +869,267 @@ function filasSolucionario15(cfg, ids) {
   for (const id of ids) {
     const { datos, sol } = generarDatos(cfg, id);
     const r = [id, normalizarId(id), ...cols.map((c) => c[1](datos, sol)), ...preg.map((p) => num(sol[p.clave], decimales(p, sol[p.clave])))];
+    r.numericas = numericas;
+    filas.push(r);
+  }
+  return filas;
+}
+
+// =====================================================================
+// Versión 1.5.7: niveles 10 y 11 — orientación de las antenas
+// Las dos antenas son parábolas con el diagrama medio de la UIT-R F.1245-3 (D/λ desde la
+// ganancia, nota 2: 20·log(D/λ) ≈ Gmáx − 7,7); A apunta al otro extremo y B está mal
+// orientada (acimut y elevación mecánicos escritos a mano). Las soluciones salen del estado
+// que se carga en la app y de las MISMAS funciones que usa antenasActuales() de app.js:
+// geometriaEnlace (apuntamiento.js), gananciaHacia y sumaGanancias (diagramas.js).
+// Cada enunciado se resuelve además «a mano» (fórmulas del enunciado y datos tal como se
+// escriben) y solo se acepta si esa resolución cae dentro de la mitad de cada tolerancia.
+//  · Nivel 10 (vista completa): relieve «pendiente uniforme» entre las cotas de A y B.
+//  · Nivel 11 (vista básica 1.º IT): 5,8 GHz, terreno plano, antenas a la misma altura y una
+//    tabla de pérdida según los grados fuera del eje, redondeada a 0,1 dB.
+// =====================================================================
+const BANDAS_10 = [5.8, 7, 11, 13, 18, 23];
+const RAD_EJ = Math.PI / 180, DEG_EJ = 180 / Math.PI;
+const mod360 = (x) => ((x % 360) + 360) % 360;
+const red = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
+export const L_POL_11 = 24;                                  // dato redondeado del nivel 11 (la app: 27 − 10·log 2)
+const diagramaEj = () => crearDiagramaNorma({ norma: 'F.1245', fuenteDl: 'ganancia' });
+// Límite del lóbulo principal de la F.1245-3 (D/λ ≤ 100): φm = (20/(D/λ))·√(Gmáx − G1), G1 = 2 + 15·log(D/λ)
+export const phiMEj = (g) => { const dl = dlDesdeGanancia(g); return (20 / dl) * Math.sqrt(Math.max(0, g - (2 + 15 * Math.log10(dl)))); };
+
+// Tabla del nivel 11: pérdida de la antena B según los grados fuera del eje (0° a 6°), del diagrama de la app
+export function tablaDesorientacion(g, fMHz = 5800) {
+  const d = { ...diagramaEj(), xpd: XPD_DEFECTO };
+  return [0, 1, 2, 3, 4, 5, 6].map((psi) => ({ psi, L: red(g - gananciaHacia(d, fMHz, g, { phi: psi, theta: 0, psi }, 'V', XPD_DEFECTO).co, 1) + 0 }));
+}
+
+function datosAEstadoAnt(datos) {
+  const { a, b } = montarEnlace(datos);
+  const e = {
+    terreno: datos.nivel === 10 ? 'pendiente' : 'plano',
+    a: { nombre: 'Extremo A', lat: a.lat, lon: a.lon, h: datos.a.h, g: datos.a.g, l: datos.a.l, diag: diagramaEj(), apunt: { modo: 'auto' } },
+    // Acimut normalizado como en validar() de app.js (((az % 360) + 360) % 360, idempotente): así el estado
+    // cargado en la app es bit a bit el que se resuelve aquí
+    b: { nombre: 'Extremo B', lat: b.lat, lon: b.lon, h: datos.b.h, g: datos.b.g, l: datos.b.l, diag: diagramaEj(), apunt: { modo: 'manual', az: ((datos.apB.az % 360) + 360) % 360, el: datos.apB.el } },
+    f: { ...datos.f }, p: { ...datos.p }, sens: datos.sens, k: '4/3', modelo: 'espacio-libre', gases: false,
+    girada: !!datos.girada, xpd: XPD_DEFECTO, verHaz: false,
+  };
+  if (datos.nivel === 10) e.pendiente = { a: datos.z.a, b: datos.z.b };
+  return e;
+}
+
+function estadoCoincideAnt(estado, datos) {
+  const e = datosAEstadoAnt(datos);
+  const igual = (x, y) => Math.abs(Number(x) - Number(y)) < 1e-9;
+  const diagOk = (d) => d?.origen === 'norma' && d.norma === 'F.1245' && (d.params?.fuenteDl || 'ganancia') === 'ganancia' && igual(d.xpd ?? XPD_DEFECTO, XPD_DEFECTO);
+  let ok = estado.terreno === e.terreno && estado.modelo === 'espacio-libre' && String(estado.k) === '4/3' && !estado.gases &&
+    igual(estado.a.lat, e.a.lat) && igual(estado.a.lon, e.a.lon) && igual(estado.b.lat, e.b.lat) && igual(estado.b.lon, e.b.lon) &&
+    ['h', 'g', 'l'].every((c) => igual(estado.a[c], e.a[c]) && igual(estado.b[c], e.b[c])) &&
+    igual(estado.f.v, e.f.v) && estado.f.u === e.f.u && igual(estado.p.v, e.p.v) && estado.p.u === e.p.u && igual(estado.sens, e.sens) &&
+    diagOk(estado.a.diag) && diagOk(estado.b.diag) && estado.a.apunt?.modo !== 'manual' &&
+    estado.b.apunt?.modo === 'manual' && igual(estado.b.apunt.az, e.b.apunt.az) && igual(estado.b.apunt.el, e.b.apunt.el) &&
+    !!estado.girada === e.girada && igual(estado.xpd, XPD_DEFECTO);
+  if (ok && e.pendiente) ok = estado.pendiente && igual(estado.pendiente.a, e.pendiente.a) && igual(estado.pendiente.b, e.pendiente.b);
+  return !!ok;
+}
+
+// Soluciones de los niveles 10 y 11: mismo camino que app.js (aplicarDiagramas no cambia nada con diagramas de
+// norma; antenasActuales con las cotas de los extremos del perfil; presupuesto con L_pol sumada al trayecto)
+export function resolverAnt(datos) {
+  const est = datosAEstadoAnt(datos);
+  const fMHz = R.aMHz(est.f.v, est.f.u), ptxDbm = R.potenciaDbm(est.p.v, est.p.u), k = R.leerK(est.k);
+  const dKm = R.distanciaKm(est.a, est.b);
+  const perdida = R.perdidasEspacioLibre(dKm, fMHz);
+  const pts = puntosPerfil(est.a, est.b, est.terreno, null, est.pendiente).puntos;
+  const an = R.analizarPerfil({ perfil: pts, hA: est.a.h, hB: est.b.h, fMHz, k });
+  const dif = R.difraccionObstaculoPrincipal(an, fMHz);
+  const zA = pts.find((p) => p.z != null)?.z ?? 0, zB = [...pts].reverse().find((p) => p.z != null)?.z ?? 0;
+  const geo = geometriaEnlace({ lat: est.a.lat, lon: est.a.lon, cota: zA, h: est.a.h }, { lat: est.b.lat, lon: est.b.lon, cota: zB, h: est.b.h },
+    k, est.a.apunt, est.b.apunt);
+  const xpd = est.xpd;
+  const ga = gananciaHacia({ ...est.a.diag, xpd }, fMHz, est.a.g, geo.dirA, 'V', xpd);
+  const gb = gananciaHacia({ ...est.b.diag, xpd }, fMHz, est.b.g, geo.dirB, est.girada ? 'H' : 'V', xpd);
+  const lpol = ga.co + gb.co - sumaGanancias(ga, gb, est.girada);
+  const pres = R.presupuesto({ ptxDbm, gtx: ga.co, grx: gb.co, ltx: est.a.l, lrx: est.b.l, perdidaTrayecto: perdida + 0 + lpol, sensibilidad: est.sens });
+  return {
+    perdida, prx: pres.prx, margen: pres.margen, ptxDbm, dKm, estado: an.estado, an, dif, J: dif?.J ?? 0, geo, lpol, gA: ga.co,
+    elevA: geo.elAB, elevB: geo.elBA, rumboAB: geo.azAB, rumboBA: geo.azBA,
+    psi: geo.dirB.psi, dl: dlDesdeGanancia(est.b.g), gB: gb.co, ldes: est.b.g - gb.co, phiM: phiMEj(est.b.g),
+    funciona: pres.margen >= 0 ? 1 : 0,
+  };
+}
+
+// Resolución «a mano» con las fórmulas del enunciado y los datos tal como se escriben en él
+export function resolverAntAMano(datos) {
+  const fMHz = R.aMHz(datos.f.v, datos.f.u), P = R.potenciaDbm(datos.p.v, datos.p.u);
+  const L = 32.45 + 20 * Math.log10(fMHz) + 20 * Math.log10(datos.d);
+  if (datos.nivel === 11) {
+    const rumboBA = mod360(datos.rumbo + 180);
+    const psi = difAngulo(datos.apB.az, rumboBA);
+    const ldes = datos.tabla.find((t) => t.psi === Math.round(psi)).L;
+    const gB = datos.b.g - ldes;
+    const prx = P - datos.a.l + datos.a.g - L + gB - datos.b.l - (datos.girada ? L_POL_11 : 0);
+    const margen = prx - datos.sens;
+    return { perdida: L, rumboBA, psi, ldes, gB, prx, margen, funciona: margen >= 0 ? 1 : 0 };
+  }
+  const HA = datos.z.a + datos.a.h, HB = datos.z.b + datos.b.h, dm = datos.d * 1000, Re = (4 / 3) * R.R_TIERRA_KM * 1000;
+  const elevA = ((HB - HA) / dm - dm / (2 * Re)) * DEG_EJ;
+  const elevB = ((HA - HB) / dm - dm / (2 * Re)) * DEG_EJ;
+  const t1 = datos.apB.el * RAD_EJ, t2 = elevB * RAD_EJ, dphi = (datos.apB.az - datos.rumboBA) * RAD_EJ;
+  const psi = Math.acos(Math.min(1, Math.sin(t1) * Math.sin(t2) + Math.cos(t1) * Math.cos(t2) * Math.cos(dphi))) * DEG_EJ;
+  const dl = 10 ** ((datos.b.g - 7.7) / 20);
+  const gB = datos.b.g - 2.5e-3 * (dl * psi) ** 2;
+  const ldes = datos.b.g - gB;
+  const lpol = datos.girada ? 27 - 10 * Math.log10(2) : 0;
+  const prx = P - datos.a.l + datos.a.g - L + gB - datos.b.l - lpol;
+  return { elevA, elevB, psi, dl, gB, ldes, prx, margen: prx - datos.sens, perdida: L };
+}
+
+// ¿Se aceptan las respuestas «a mano» con holgura (dentro de la mitad de cada tolerancia)?
+function aManoAceptada(datos, sol) {
+  const m = resolverAntAMano(datos);
+  return preguntasDe(datos.nivel).every((p) => {
+    if (p.sino) return m[p.clave] === sol[p.clave];
+    const dif = p.ang ? difAngulo(m[p.clave], sol[p.clave]) : Math.abs(m[p.clave] - sol[p.clave]);
+    return Number.isFinite(dif) && dif <= 0.5 * tolerancia(p, sol[p.clave]);
+  });
+}
+
+function generarDatosAnt(nivel, rand) {
+  const ent = (a, b) => a + Math.floor(rand() * (b - a + 1));
+  const elegir = (arr) => arr[Math.floor(rand() * arr.length)];
+  const paso = (a, b, s) => +(a + s * ent(0, Math.round((b - a) / s))).toFixed(6);
+  const unif = (a, b) => a + (b - a) * rand();
+  for (let intento = 0; intento < 5000; intento++) {
+    let datos, margenObj;
+    if (nivel === 10) {
+      const fb = elegir(BANDAS_10), banda = BANDAS_EJ.find((b) => b.f === fb);
+      const d = paso(banda.d[0], banda.d[1], 0.1);
+      const g0 = Math.max(25, banda.g[0]), g1 = Math.min(38, banda.g[1]);
+      datos = {
+        nivel, f: { v: fb, u: 'GHz' },
+        p: rand() < 0.5 ? { v: elegir(POTENCIAS_W), u: 'W' } : { v: ent(10, 30), u: 'dBm' },
+        d, rumbo: ent(0, 359),
+        a: { h: paso(10, 60, 5), g: paso(g0, g1, 0.5), l: paso(0.5, 3, 0.5) },
+        b: { h: paso(10, 60, 5), g: paso(g0, g1, 0.5), l: paso(0.5, 3, 0.5) },
+        sens: 0, apB: { az: 0, el: 0 },
+      };
+      // Cotas: pendiente media de hasta el 4 % (elevaciones de unos pocos grados)
+      const dz = Math.floor(0.04 * d * 1000);
+      const za = ent(50, 900), zb = za + ent(-dz, dz);
+      datos.z = { a: za, b: zb };
+      datos.modo = elegir(['az', 'el', 'ambos']);
+      datos.sg = [rand() < 0.5 ? -1 : 1, rand() < 0.5 ? -1 : 1];
+      datos.u = unif(0.3, 0.8); datos.t = unif(0.25, 0.75);
+      datos.girada = rand() < 0.25;
+      margenObj = unif(-5, 40);
+      if (zb < 0) continue;
+    } else {
+      const banda = BANDAS_EJ.find((b) => b.f === 5.8);
+      const h = paso(10, 40, 5);
+      datos = {
+        nivel, f: { v: 5.8, u: 'GHz' }, p: { v: ent(10, 25), u: 'dBm' },
+        d: paso(banda.d[0], banda.d[1], 0.1), rumbo: ent(0, 359),
+        a: { h, g: ent(24, 30), l: paso(0.5, 3, 0.5) },
+        b: { h, g: ent(24, 30), l: paso(0.5, 3, 0.5) },
+        sens: 0,
+      };
+      datos.dev = ent(1, 5) * (rand() < 0.5 ? -1 : 1);
+      datos.apB = { az: mod360(datos.rumbo + 180 + datos.dev), el: 0 };
+      datos.girada = rand() < 0.25;
+      datos.tabla = tablaDesorientacion(datos.b.g);
+      margenObj = unif(-10, 25);
+    }
+    // Trayecto despejado (60 % de r₁ con k = 4/3): si no, se suben los dos mástiles a la vez
+    let s = resolverAnt(datos);
+    if (s.estado !== 'despejado') {
+      const h = Math.ceil((R.alturasMinimas(s.an).igual.h + 1) / 5) * 5;
+      if (!(h <= 100)) continue;
+      datos.a.h = datos.b.h = h;
+      s = resolverAnt(datos);
+      if (s.estado !== 'despejado') continue;
+    }
+    if (s.J !== 0) continue;
+    if (nivel === 10) {
+      // Rumbo de B hacia A (2 decimales) y orientación de B: dentro del lóbulo principal (30–80 % de φm)
+      datos.rumboBA = red(s.rumboBA, 2);
+      const psiT = datos.u * s.phiM, c = Math.cos((datos.t * Math.PI) / 2), sn = Math.sin((datos.t * Math.PI) / 2);
+      const daz = datos.modo === 'el' ? 0 : datos.sg[0] * Math.max(0.2, red(datos.modo === 'az' ? psiT : psiT * c, 1));
+      const del = datos.modo === 'az' ? 0 : datos.sg[1] * Math.max(0.2, red(datos.modo === 'el' ? psiT : psiT * sn, 1));
+      datos.apB = { az: red(mod360(datos.rumboBA + daz), 2), el: red(s.elevB + del, 2) };
+      delete datos.u; delete datos.t; delete datos.sg; delete datos.modo;
+      s = resolverAnt(datos);
+    }
+    datos.sens = Math.round(s.prx - margenObj);
+    if (datos.sens < -95 || datos.sens > -50) continue;
+    s = resolverAnt(datos);
+    if (nivel === 10 && !(s.psi >= 0.15 && s.psi < 0.85 * s.phiM)) continue;
+    if (nivel === 11 && (Math.abs(s.margen) < 1 || difAngulo(s.rumboBA, mod360(datos.rumbo + 180)) > 0.25)) continue;
+    if (!aManoAceptada(datos, s)) continue;
+    return { datos, sol: s };
+  }
+  throw new Error('No se pudo generar el ejercicio');
+}
+
+// ---------- Enunciados de los niveles 10 y 11 ----------
+const gr = (x, dec = 2) => `${n(x, dec)}°`;
+function partesEnunciadoAnt(datos, nivel) {
+  const p = datos.p.u === 'W' ? `${n(datos.p.v)} W` : `${n(datos.p.v)} dBm`;
+  const fspl = 'Pérdidas en espacio libre: L = 32,45 + 20·log f(MHz) + 20·log d(km).';
+  if (nivel === 11) {
+    const t = datos.tabla;
+    return [
+      `Radioenlace de ${n(datos.f.v)} GHz entre A y B, separados ${n(datos.d, 1)} km, sobre terreno plano. Las dos antenas están a ${n(datos.a.h, 0)} m de altura y el trayecto está despejado: solo hay pérdidas en espacio libre.`,
+      `Lado A (transmisor): potencia de ${p}, ${n(datos.a.l)} dB de pérdidas en el cable y antena parabólica de ${n(datos.a.g, 0)} dBi, bien orientada hacia B.`,
+      `Lado B (receptor): antena parabólica de ${n(datos.b.g, 0)} dBi, ${n(datos.b.l)} dB de pérdidas en el cable y sensibilidad de ${n(datos.sens, 0)} dBm.`,
+      `El rumbo de A hacia B es ${gr(datos.rumbo, 0)}. La antena B no está bien orientada: apunta al acimut ${gr(datos.apB.az, 0)} (en horizontal).` +
+        (datos.girada ? ' Además, la antena B está girada 90° respecto a la de A (polarización cruzada): eso añade unos 24 dB de pérdida.' : ''),
+      fspl,
+      'El rumbo de B hacia A es el rumbo inverso: el de A hacia B más o menos 180°. Los grados de desorientación son la diferencia entre el acimut al que apunta B y el rumbo de B hacia A.',
+      { tabla: { titulo: `Pérdida de la antena B (${n(datos.b.g, 0)} dBi) según los grados que se aparta de la dirección buena (diagrama de la UIT-R F.1245-3):`,
+        cab: ['Grados', 'Pérdida (dB)'], filas: t.map((x) => [`${x.psi}°`, x.L.toFixed(1).replace('.', ',')]) } },
+      'Ganancia de B hacia A = ganancia de B − pérdida por desorientación. Potencia recibida = potencia − pérdidas de A + ganancia de A − pérdidas en espacio libre + ganancia de B hacia A − pérdidas de B' +
+        (datos.girada ? ' − pérdida por polarización cruzada' : '') + '. Margen = potencia recibida − sensibilidad: el enlace funciona si el margen es positivo.',
+    ];
+  }
+  const ant = (x) => `antena parabólica de ${n(x.g, 1)} dBi en un mástil de ${n(x.h, 0)} m`;
+  const partes = [
+    `Radioenlace de ${n(datos.f.v)} GHz entre A y B, separados ${n(datos.d, 1)} km. El terreno sube o baja con pendiente uniforme desde la cota de A, ${n(datos.z.a, 0)} m, hasta la de B, ${n(datos.z.b, 0)} m (relieve «Pendiente uniforme» de la app).`,
+    `Lado A (transmisor): potencia de ${p}, ${n(datos.a.l)} dB de pérdidas en cables y conectores y ${ant(datos.a)}. La antena A está bien orientada: apunta exactamente a B.`,
+    `Lado B (receptor): ${ant(datos.b)}, ${n(datos.b.l)} dB de pérdidas y sensibilidad de ${n(datos.sens, 0)} dBm.`,
+    `Rumbos: de A hacia B, ${gr(datos.rumbo, 0)}; de B hacia A, ${gr(datos.rumboBA)} (no son exactamente opuestos por la convergencia de los meridianos). ` +
+      `La antena B está mal orientada: su eje apunta al acimut ${gr(datos.apB.az)} y a la elevación ${gr(datos.apB.el)} (positiva hacia arriba).` +
+      (datos.girada ? ' Además, la antena B está girada 90° respecto a la de A (polarización cruzada).' : ''),
+    'Elevación con que se ve el otro extremo (Tierra de radio efectivo k·R con k = 4/3 y R = 6371 km): θ ≈ Δh/d − d/(2·k·R) en radianes, donde Δh es la altitud de la antena del otro extremo (cota + mástil) menos la de la propia.',
+    'Ángulo fuera del eje entre el eje de B (acimut φ₁, elevación θ₁) y la dirección de A (φ₂, θ₂): ψ = arccos(sen θ₁·sen θ₂ + cos θ₁·cos θ₂·cos(φ₁ − φ₂)).',
+    'Diagrama de las dos parábolas (UIT-R F.1245-3, lóbulo principal): G(ψ) = Gmáx − 2,5·10⁻³·(D·ψ/λ)², con ψ en grados y D/λ deducido de la ganancia: 20·log(D/λ) ≈ Gmáx − 7,7. La pérdida por desorientación es Gmáx − G(ψ).',
+    `${fspl} El trayecto está despejado (k = 4/3; la línea de visión libra el 60 % de r₁): no hay pérdida por difracción.`,
+  ];
+  if (datos.girada) partes.push('Polarización cruzada (UIT-R F.699-9, rec. 7.1) con una discriminación XPD = 27 dB en las dos antenas: L_pol = −10·log(10^(−XPD/10) + 10^(−XPD/10)) = XPD − 10·log 2.');
+  return partes;
+}
+
+// ---------- Solucionario de los niveles 10 y 11 ----------
+function filasSolucionarioAnt(cfg, ids) {
+  const preg = preguntasDe(cfg.n);
+  const cols = cfg.n === 10
+    ? [['frecuencia (GHz)', (d) => num(d.f.v, 1)], ['potencia', (d) => num(d.p.v, 2)], ['unidad de potencia', (d) => d.p.u, false], ['distancia (km)', (d) => num(d.d, 1)],
+      ['cota A (m)', (d) => num(d.z.a, 0)], ['mástil A (m)', (d) => num(d.a.h, 0)], ['ganancia A (dBi)', (d) => num(d.a.g, 1)], ['pérdidas A (dB)', (d) => num(d.a.l, 1)],
+      ['cota B (m)', (d) => num(d.z.b, 0)], ['mástil B (m)', (d) => num(d.b.h, 0)], ['ganancia B (dBi)', (d) => num(d.b.g, 1)], ['pérdidas B (dB)', (d) => num(d.b.l, 1)],
+      ['sensibilidad (dBm)', (d) => num(d.sens, 0)], ['rumbo A→B (°)', (d) => num(d.rumbo, 0)], ['rumbo B→A (°)', (d) => num(d.rumboBA, 2)],
+      ['acimut de B (°)', (d) => num(d.apB.az, 2)], ['elevación de B (°)', (d) => num(d.apB.el, 2)], ['B girada 90°', (d) => (d.girada ? 'sí' : 'no'), false]]
+    : [['frecuencia (GHz)', (d) => num(d.f.v, 1)], ['potencia (dBm)', (d) => num(d.p.v, 0)], ['distancia (km)', (d) => num(d.d, 1)], ['altura de las antenas (m)', (d) => num(d.a.h, 0)],
+      ['ganancia A (dBi)', (d) => num(d.a.g, 0)], ['pérdidas A (dB)', (d) => num(d.a.l, 1)], ['ganancia B (dBi)', (d) => num(d.b.g, 0)], ['pérdidas B (dB)', (d) => num(d.b.l, 1)],
+      ['sensibilidad (dBm)', (d) => num(d.sens, 0)], ['rumbo A→B (°)', (d) => num(d.rumbo, 0)], ['acimut de B (°)', (d) => num(d.apB.az, 0)],
+      ['B girada 90°', (d) => (d.girada ? 'sí' : 'no'), false]];
+  const cab = ['identificador', 'identificador normalizado', ...cols.map((c) => c[0]), ...preg.map((p) => `${p.texto}${p.unidad ? ` (${p.unidad})` : ''}`)];
+  cab.numericas = [];
+  const numericas = [...cols.map((c, i) => (c[2] === false ? -1 : 2 + i)).filter((i) => i >= 0),
+    ...preg.map((p, i) => (p.sino ? -1 : 2 + cols.length + i)).filter((i) => i >= 0)];
+  const filas = [cab];
+  for (const id of ids) {
+    const { datos, sol } = generarDatos(cfg, id);
+    const r = [id, normalizarId(id), ...cols.map((c) => c[1](datos, sol)), ...preg.map((p) => (p.sino ? textoSiNo(sol[p.clave]) : num(sol[p.clave], decimales(p, sol[p.clave]))))];
     r.numericas = numericas;
     filas.push(r);
   }

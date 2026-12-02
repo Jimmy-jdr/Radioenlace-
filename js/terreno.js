@@ -66,6 +66,13 @@ export const FUENTES = {
     resolucion: 'sin relieve salvo el obstáculo (filo de cuchillo); curvatura terrestre',
     enlace: null,
   },
+  // Versión 1.5.7 (nivel 10 de ejercicios): A y B a distinta cota
+  pendiente: {
+    id: 'pendiente', celdaM: null,
+    nombre: 'Terreno teórico de pendiente uniforme entre las cotas de A y B',
+    resolucion: 'sin relieve salvo la pendiente; curvatura terrestre',
+    enlace: null,
+  },
 };
 
 const MAX_PUNTOS = 1500;       // muestras máximas del perfil
@@ -382,8 +389,16 @@ export function bloquesDudosos(alm, caja, clavesTeselas) {
 // modo: 'ign' (relieve real) o 'plano' (ejercicio teórico)
 // modo 'obstaculo' (versión 1.4): plano con un obstáculo agudo de cota obst.z (m)
 // a obst.d (km) de A, añadido como un punto más del perfil en su distancia exacta.
-export function puntosPerfil(a, b, modo = 'ign', obst = null) {
+// modo 'pendiente' (versión 1.5.7): 241 cotas en línea recta desde cotas.a (en A) hasta cotas.b (en B), en m;
+// la cota de cada extremo es exactamente la dada.
+export function puntosPerfil(a, b, modo = 'ign', obst = null, cotas = null) {
   const dKm = distanciaKm(a, b);
+  if (modo === 'pendiente' && dKm > 0) {
+    const za = Number.isFinite(+cotas?.a) ? +cotas.a : 0, zb = Number.isFinite(+cotas?.b) ? +cotas.b : 0;
+    const n = 241;
+    const puntos = puntosTrayecto(a, b, n).map((p, i) => ({ ...p, z: (za * (n - 1 - i) + zb * i) / (n - 1), origen: 'pendiente' }));
+    return { dKm, n, fuente: FUENTES.pendiente, paso: (dKm * 1000) / (n - 1), puntos };
+  }
   if (modo === 'obstaculo' && dKm > 0) {
     const base = puntosPerfil(a, b, 'plano');
     const D = dKm * 1000, dO = obstaculoValido(obst, dKm) ? obst.d * 1000 : null;
@@ -398,7 +413,7 @@ export function puntosPerfil(a, b, modo = 'ign', obst = null) {
     }
     return { dKm, n: puntos.length, fuente: FUENTES.obstaculo, paso: base.paso, puntos };
   }
-  if (modo === 'plano' || modo === 'obstaculo' || dKm === 0) {
+  if (modo === 'plano' || modo === 'obstaculo' || modo === 'pendiente' || dKm === 0) {
     const n = 241;
     return { dKm, n, fuente: FUENTES.plano, paso: (dKm * 1000) / (n - 1), puntos: puntosTrayecto(a, b, n).map((p) => ({ ...p, z: 0, origen: 'plano' })) };
   }
@@ -418,11 +433,12 @@ export function obstaculoValido(o, dKm) {
   return !!o && Number.isFinite(o.d) && Number.isFinite(o.z) && o.d > 0 && o.d < dKm && o.z >= 0 && o.z <= 9000;
 }
 
-export async function obtenerPerfil(a, b, { modo = 'ign', obstaculo = null, señal, alProgreso } = {}) {
-  const base = puntosPerfil(a, b, modo, obstaculo);
+export async function obtenerPerfil(a, b, { modo = 'ign', obstaculo = null, cotas = null, señal, alProgreso } = {}) {
+  const base = puntosPerfil(a, b, modo, obstaculo, cotas);
   const { puntos, fuente, n, paso } = base;
   const avisos = [];
   if (fuente.id === 'plano') return { puntos, fuente, paso, avisos, faltan: 0, porFuente: { plano: n } };
+  if (fuente.id === 'pendiente') return { puntos, fuente, paso, avisos, faltan: 0, porFuente: { pendiente: n } };
   if (fuente.id === 'obstaculo') {
     const conObst = puntos.some((p) => p.origen === 'obstaculo');
     if (!conObst) avisos.push('El obstáculo no está dentro del trayecto A–B: el perfil es plano.');

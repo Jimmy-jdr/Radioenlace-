@@ -585,6 +585,16 @@ svg .altmin-punto { fill: #8a3ffc; stroke: #fff; stroke-width: 1.5; }
 .fila-botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .fila-botones .boton { margin-top: 0; flex: 1 1 14em; }
 .enunciado .parrafo { display: block; margin-top: 4px; }
+/* Versión 1.5.7: tabla del enunciado (nivel 11: pérdida según los grados fuera del eje) */
+.enunciado .tabla-enunciado { display: block; margin-top: 6px; }
+.tabla-enunciado table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tabla-enunciado th, .tabla-enunciado td { border: 1px solid var(--linea); padding: 3px 8px; text-align: center; }
+.tabla-enunciado th { text-align: left; font-weight: 600; white-space: nowrap; }
+.tabla-resp select { font: inherit; padding: 4px 6px; max-width: 9em; }
+@media (max-width: 480px) {
+  .tabla-enunciado table { font-size: 13px; }
+  .tabla-enunciado th, .tabla-enunciado td { padding: 3px 4px; }
+}
 @media (max-width: 560px) {
   .tabla-resp thead { display: none; }
   .tabla-resp tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--linea); }

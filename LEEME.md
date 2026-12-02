@@ -9,7 +9,8 @@ terrestre con factor k, presupuesto de enlace en espacio libre o con el modelo
 **ejercicios aleatorios con comprobación automática** para clase (con su código QR) y
 **pérdidas de línea y accesorios** calculadas con los datos de las fichas de los fabricantes.
 Desde la 1.5.1 incluye un **manual de uso en PDF** (pestaña *Descargas*, tarjeta «Manual de uso») y, desde
-la 1.5.4, una **vista básica 1.º IT** para 1.º del CFGM Instalaciones de Telecomunicaciones (apartado 18).
+la 1.5.4, una **vista básica 1.º IT** para 1.º del CFGM Instalaciones de Telecomunicaciones (apartado 18). La 1.5.7 añade
+los **niveles 10 y 11 de ejercicios**: orientación de las antenas (apartado 11).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -26,12 +27,12 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/radio.js` | **Todos los cálculos** (dBm, pérdidas, Fresnel, curvatura, análisis del perfil) |
 | `js/itm.js` | Modelo **Longley–Rice (ITM)**, traducido de la implementación de referencia del NTIA |
 | `js/modelos.js` | Modelos de propagación: espacio libre y Longley–Rice, con sus explicaciones |
-| `js/terreno.js` | Cotas del MDT del IGN por zonas fijas, respaldo Copernicus y relieve guardado sin conexión |
+| `js/terreno.js` | Cotas del MDT del IGN por zonas fijas, respaldo Copernicus, relieve guardado sin conexión y relieves teóricos (plano, obstáculo y pendiente) |
 | `js/cobertura.js` | Cálculo de los mapas de cobertura (el mismo que el del enlace A–B, píxel a píxel) |
 | `js/cobertura-worker.js` | Cálculo de la cobertura en segundo plano (Web Worker) |
 | `js/cobertura-ui.js` | Panel, capa del mapa, leyenda, ficha del píxel y descargas de la cobertura |
 | `js/cobertura-exportar.js` | Exportación de la cobertura a KMZ (Google Earth) y CSV |
-| `js/ejercicios.js` | Ejercicios aleatorios: datos por alumno, soluciones, tolerancias y puntos de los ejercicios de cobertura |
+| `js/ejercicios.js` | Ejercicios aleatorios (niveles 1 a 11): datos por alumno, soluciones, tolerancias y puntos de los ejercicios de cobertura |
 | `js/ejercicios-ui.js` | Ejercicios en la interfaz (profesor y alumno) y diálogo del código QR |
 | `js/qr.js` | Generador de códigos QR (norma ISO/IEC 18004), sin conexión |
 | `js/enlace.js` | Enlaces para compartir: normales (`?e=`), comprimidos (`?z=`) y de ejercicio (`?g=`) |
@@ -150,7 +151,8 @@ Si no quieres instalar nada, publícala directamente (apartado 2) y pruébala al
 2. **Datos:** frecuencia (MHz o GHz), potencia (W o dBm), alturas de antena, ganancias
    (dBi), pérdidas de cada lado (dB, escritas a mano o **calculadas** con la línea y los
    accesorios), sensibilidad (dBm), factor k, tipo de relieve y **modelo de propagación**
-   (espacio libre o Longley–Rice, con sus parámetros).
+   (espacio libre o Longley–Rice, con sus parámetros). Relieves teóricos para ejercicios: plano,
+   plano con un obstáculo agudo y, desde la 1.5.7, **pendiente uniforme** entre las cotas de A y B.
 3. **Perfil:** relieve con curvatura, línea de visión, 1.ª zona de Fresnel, límite del
    60 % y punto más comprometido. Toca el gráfico para leer los valores en cada punto.
    Los deslizadores cambian las alturas y la frecuencia al momento.
@@ -296,13 +298,36 @@ de *Datos*:
 | 7 · Despeje P.530 | kₑ del 99,9 %, r₁ y flechas con k = 4/3 y con kₑ en el obstáculo, y altura mínima de B con el criterio completo de la UIT-R P.530-19 |
 | 8 · Disponibilidad | Margen F, despeje medio hc, multitrayecto del peor mes y del año (P.841-7), γR, A₀,₀₁, porcentaje de lluvia, indisponibilidad y minutos al año |
 | 9 · Capacidad | Rb, margen e indisponibilidad de tres modulaciones (umbrales de la ETSI EN 302 217-2), capacidad garantizada y media con modulación adaptativa |
+| 10 · Orientación de antenas | Elevación de A hacia B con k = 4/3, ángulo fuera del eje ψ de la antena B mal orientada, D/λ, ganancia de B hacia A con la UIT-R F.1245-3, pérdida por desorientación, Prx y margen (solo en la vista completa) |
+| 11 · Orientar una antena | Enlace de 5,8 GHz: pérdidas en espacio libre, rumbo de B hacia A, grados de desorientación de B, pérdida leída en una tabla, ganancia de B hacia A, Prx, margen y si el enlace funciona (también en la vista básica 1.º IT) |
 
-Los niveles 1 a 4 son acumulativos; del 5 al 9 cada nivel pregunta solo lo suyo. El enunciado
+Los niveles 1 a 4 son acumulativos; del 5 al 11 cada nivel pregunta solo lo suyo. El enunciado
 de los niveles 5 a 9 incluye las fórmulas y los datos de las fuentes (fichas del fabricante,
 Recomendaciones UIT-R y norma ETSI), y los datos se eligen para que el ejercicio quede dentro
 de la zona de validez de esas fórmulas (por ejemplo, en el nivel 8 el margen supera At y la
 lluvia cae entre el 0,001 y el 1 % del año). Al pulsar **Comprobar resultados** se despliega la
-tarjeta de la app que lo resuelve (líneas, altura mínima, disponibilidad o capacidad).
+tarjeta de la app que lo resuelve (líneas, altura mínima, disponibilidad, capacidad o antenas).
+
+**Niveles 10 y 11 (desde la 1.5.7): orientación de las antenas.** Las dos antenas son parábolas con el
+diagrama medio de la UIT-R F.1245-3 (D/λ deducido de la ganancia: 20·log(D/λ) ≈ Gmáx − 7,7); A apunta a B
+y B está mal orientada (acimut y elevación escritos a mano en la tarjeta *Antenas*). En estos dos niveles la
+tarjeta se usa también en modo ejercicio, pero no se ve hasta pulsar **Comprobar resultados**, que la abre con
+la orientación de B. En algunos alumnos la antena B está además **girada 90°** (polarización cruzada).
+- **Nivel 10** (vista completa): relieve «pendiente uniforme» entre las cotas de A y B; el enunciado da los
+  rumbos de A hacia B y de B hacia A (no son exactamente opuestos por la convergencia de los meridianos), el
+  acimut y la elevación del eje de B, y las fórmulas: θ ≈ Δh/d − d/(2kR), ψ = arccos(sen θ₁·sen θ₂ +
+  cos θ₁·cos θ₂·cos(φ₁ − φ₂)), G(ψ) = Gmáx − 2,5·10⁻³·(D·ψ/λ)² y, con B girada, L_pol = XPD − 10·log 2 = 23,99 dB.
+  B queda siempre dentro del lóbulo principal (ψ entre el 30 % y el 80 % de su límite).
+- **Nivel 11** (vista básica 1.º IT, UT5; sin trigonometría): 5,8 GHz, terreno plano y antenas a la misma
+  altura; el alumno calcula L = 32,45 + 20·log f(MHz) + 20·log d(km), el rumbo inverso (± 180°), los grados de
+  desorientación de B (de 1° a 5°, enteros) y lee la pérdida en una **tabla de la antena B de 0° a 6°**, sacada
+  del diagrama F.1245-3 de la app y redondeada a 0,1 dB; con B girada, el enunciado da «unos 24 dB». La última
+  pregunta, «¿Funciona el enlace?», se contesta con un desplegable Sí/No.
+- La app calcula con el ángulo exacto (rotación 3D en la Tierra de radio k·R) y el alumno con las fórmulas o
+  la tabla: cada enunciado se resuelve también «a mano» y solo se acepta si esa resolución cae dentro de la
+  mitad de cada tolerancia (nivel 10: 0,01° en θ, 0,02° en ψ, 1 % en D/λ, 0,2 dB en G y L_des, 0,3 dB en Prx y
+  M; nivel 11: 0,2 dB en L, 0,5° en el rumbo, 0,3° en los grados, 0,25 dB en la pérdida y la ganancia y 0,3 dB
+  en Prx y M). Los rumbos se aceptan con ± 360° y los grados de desorientación, también con signo.
 
 1. Elige el nivel y si se permite ver la solución, y pulsa **Crear ejercicio**: se obtiene un
    código de 6 letras y un enlace corto (`?g=…`) con su **código QR**.
@@ -311,7 +336,8 @@ tarjeta de la app que lo resuelve (líneas, altura mínima, disponibilidad o cap
    **Comprobar mis resultados** marca cada uno como correcto o no, sin decir la solución.
    Se aceptan pequeñas diferencias (0,2 dB en el presupuesto, 1 % en r₁ y flecha, 0,1 m en h,
    0,02 en ν, 0,3 dB en J; en los niveles 8 y 9, el 2 % en γR y A₀,₀₁ y el 5 % en los
-   porcentajes de tiempo), así que vale usar c = 3·10⁸ m/s, 32,44 dB o R = 6370 km.
+   porcentajes de tiempo; en los niveles 10 y 11, las de arriba), así que vale usar c = 3·10⁸ m/s,
+   32,44 dB o R = 6370 km.
 3. **Solucionario CSV**: datos y soluciones de cada alumno (del 1 al N o con tu lista).
 
 Los datos y soluciones no viajan en el enlace: se generan en el dispositivo. Es una
@@ -324,8 +350,10 @@ aleatorios por alumno (mitad con señal y mitad sin señal, lejos de los límite
 o marcados por ti en el mapa. Para cada punto P1…Pn el alumno elige si la señal llega y con
 qué margen. El alumno calcula el mismo mapa en su dispositivo con los mismos datos.
 
-Para crear ejercicios a mano está también el relieve **Plano con un obstáculo agudo** en *Datos*,
-con la distancia y la cota del obstáculo.
+Para crear ejercicios a mano están también los relieves **Plano con un obstáculo agudo** (distancia y cota
+del obstáculo) y, desde la 1.5.7, **Pendiente uniforme entre las cotas de A y B** (cota del terreno en cada
+extremo; el perfil son 241 cotas en línea recta, más la curvatura). Con estos dos relieves no se calcula el mapa
+de cobertura.
 
 ---
 
@@ -421,6 +449,7 @@ desde la 1.4, los ejercicios, las alturas aplicadas y los códigos QR (eventos `
 `descarga-solucionario-csv`, `ejercicio-cobertura-creado`, `ejercicio-cobertura-iniciado`,
 `ejercicio-cobertura-comprobado`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
 `perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación) y desde la 1.5.6 `haz-en-mapa`).
+Los niveles 10 y 11 de ejercicios (1.5.7) usan los eventos de siempre: `ejercicio-creado`, `-iniciado` y `-comprobado`.
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador
 visible: los datos se consultan en el panel <https://radioenlace.goatcounter.com>.
 Las pruebas en `localhost` no se cuentan.
@@ -450,8 +479,10 @@ de línea reproducen cada valor publicado en las fichas de los fabricantes. La d
 contrasta la P.838-3 y la P.837 con los ejemplos de validación oficiales de la UIT y comprueba la
 P.841-7, el multitrayecto, la lluvia, la nieve húmeda y el criterio de despeje de la P.530-19. La de
 capacidad comprueba los valores de la norma ETSI, su coherencia interna y la modulación adaptativa.
-La de ejercicios resuelve también los niveles 5 a 9 a mano, con las fórmulas del enunciado y
-constantes redondeadas, y comprueba que todas esas respuestas se aceptan. La de diagramas
+La de ejercicios resuelve también los niveles 5 a 11 a mano, con las fórmulas del enunciado y
+constantes redondeadas, y comprueba que todas esas respuestas se aceptan (en los niveles 10 y 11,
+también la tabla de pérdida, el relieve «pendiente uniforme» y que las soluciones son las que da
+la app por su camino de cálculo). La de diagramas
 comprueba la lectura de los cuatro formatos de archivo (con el ejemplo de la propia norma NSMA),
 los diagramas de norma, las clases ETSI, la geometría de apuntamiento y la suma de ganancias con
 polarización cruzada.
@@ -481,7 +512,8 @@ En *Datos*, tarjeta **«Antenas: diagramas de radiación y apuntamiento»**. Par
   planta del PDF, la planta DXF (capa **HAZ**) y el KML dibujan el haz.
 
 El presupuesto usa la ganancia de cada antena hacia el otro extremo (y la pérdida por polarización),
-y *Cálculos* explica el paso. En modo ejercicio la tarjeta se oculta y no se usa. Al **compartir**, un
+y *Cálculos* explica el paso. En modo ejercicio la tarjeta se oculta y no se usa, salvo en los niveles 10 y 11
+(apartado 11), en los que se usa y se ve al pulsar *Comprobar resultados*. Al **compartir**, un
 diagrama de norma viaja con sus parámetros; uno de archivo no (el código QR sería muy denso): viaja la
 ganancia ya calculada hacia el otro extremo, de modo que el enlace A–B da el mismo resultado, y quien lo
 abre ve un aviso. Desde la 1.5.5 los mapas de cobertura usan el diagrama de A (apartado 9).
@@ -554,7 +586,7 @@ se activa y desactiva con el botón **«Vista básica 1.º IT»** de la cabecera
 | Altura mínima con el 60 % de r₁ | Criterio de despeje de la P.530 |
 | Antenas: orientación (rumbo y elevación), pérdida por desorientación, «antena B girada 90°» y el haz en el mapa | Diagramas de archivo y de otras normas, XPD |
 | Mapa de cobertura (con espacio libre + difracción; con la directiva típica de A, si la tiene) | «Usar Longley–Rice» de la cobertura |
-| Ejercicios de los niveles 1 a 4 y ejercicios con el mapa de cobertura | Niveles 5 a 9 |
+| Ejercicios de los niveles 1 a 4 y 11 (orientar una antena) y ejercicios con el mapa de cobertura | Niveles 5 a 10 |
 
 - **Cálculo:** en la vista básica se calcula siempre en **espacio libre con la difracción** del obstáculo principal,
   sin gases y con el criterio del 60 %. Lo que esté elegido en la vista completa (Longley–Rice, gases, criterio de la
@@ -568,7 +600,9 @@ se activa y desactiva con el botón **«Vista básica 1.º IT»** de la cabecera
 - **Enlaces y QR:** lo que se cree en la vista básica (*Compartir*, *Código QR*, ejercicios aleatorios y de cobertura,
   y el QR de «La app») lleva `vista=basica` y abre la app directamente en la vista básica, también en un móvil que no
   la haya usado nunca. Los enlaces creados en la vista completa no cambian la vista del que los abre.
-- Si un alumno abre en la vista básica un ejercicio de los niveles 5 a 9, la app pasa a la vista completa y lo avisa.
+- Si un alumno abre en la vista básica un ejercicio de los niveles 5 a 10, la app pasa a la vista completa y lo avisa.
+- El nivel 11 (desde la 1.5.7) está pensado para la UT5: al comprobar se abre la tarjeta «Antenas: orientación y
+  polarización» con la antena B orientada a mano, y se sigue en la vista básica.
 
 ---
 

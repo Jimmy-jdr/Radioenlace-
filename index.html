@@ -321,6 +321,7 @@
               <option value="ign">Real · MDT del IGN/CNIG</option>
               <option value="plano">Plano teórico (ejercicios)</option>
               <option value="obstaculo">Plano con un obstáculo agudo (ejercicios)</option>
+              <option value="pendiente">Pendiente uniforme entre las cotas de A y B (ejercicios)</option>
             </select>
           </div>
           <div class="campo obst-campo" hidden>
@@ -330,6 +331,14 @@
           <div class="campo obst-campo" hidden>
             <label for="obs-z">Obstáculo: cota de la cima (m)</label>
             <input id="obs-z" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small>
+          </div>
+          <div class="campo pend-campo" hidden>
+            <label for="pend-a">Cota del terreno en A (m)</label>
+            <input id="pend-a" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small>
+          </div>
+          <div class="campo pend-campo" hidden>
+            <label for="pend-b">Cota del terreno en B (m)</label>
+            <input id="pend-b" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small>
           </div>
           <div class="campo solo-completa">
             <label for="modelo">Modelo de propagación</label>
@@ -505,7 +514,7 @@
     <article class="tarjeta">
       <div class="tarjeta-cab"><h2>Ejercicios para clase</h2></div>
       <p class="nota">Crea un ejercicio aleatorio con comprobación automática: cada alumno escribe su número de lista y recibe datos distintos. Para un ejercicio con el mapa de cobertura, calcula antes el mapa (pestaña <a href="#enlace" class="enlace-vista">Enlace</a>) y pulsa «Crear ejercicio con este mapa».</p>
-      <p class="nota solo-basica">En la vista básica 1.º IT se ofrecen los niveles 1 a 4, y los enlaces y códigos QR que se creen abren la app en la vista básica.</p>
+      <p class="nota solo-basica">En la vista básica 1.º IT se ofrecen los niveles 1 a 4 y el 11 (orientar una antena), y los enlaces y códigos QR que se creen abren la app en la vista básica.</p>
       <div class="fila-botones">
         <button type="button" id="btn-ej-aleatorio" class="boton">Ejercicio aleatorio…</button>
       </div>
@@ -575,7 +584,7 @@
     <article class="tarjeta acerca">
       <div class="acerca-cab">
         <img src="iconos/icono-192.png" alt="" width="64" height="64">
-        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.5.6</span> · planificador didáctico de radioenlaces punto a punto</p></div>
+        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.5.7</span> · planificador didáctico de radioenlaces punto a punto</p></div>
       </div>
       <p>Radioenlace PtP sirve para diseñar y comprobar un radioenlace entre dos puntos: se colocan las antenas en el mapa, la app descarga el relieve real del terreno y calcula si la señal llega, con cuánto margen y durante qué parte del año. Funciona en el móvil y en el ordenador, se puede instalar y trabaja sin conexión.</p>
       <h3>Para quién es</h3>
@@ -584,7 +593,7 @@
         <li><b>Estudiantes universitarios</b> de ingeniería que quieren contrastar sus cálculos con las Recomendaciones de la UIT.</li>
         <li><b>Docentes</b>, que pueden crear ejercicios con datos distintos para cada alumno y corregirlos con la propia app.</li>
       </ul>
-      <p>La <b>vista básica 1.º IT</b> (botón de la cabecera, junto a «Modo ejercicio») está pensada para 1.º del CFGM Instalaciones de Telecomunicaciones, módulo 0365 Instalaciones de radiocomunicaciones: deja el mapa, el perfil con la línea de visión y la zona de Fresnel, el presupuesto sencillo, la altura mínima, la orientación de las antenas, el mapa de cobertura y los ejercicios de los niveles 1 a 4, y oculta sin borrarlo lo avanzado. Un enlace o un código QR creado en esa vista la abre directamente.</p>
+      <p>La <b>vista básica 1.º IT</b> (botón de la cabecera, junto a «Modo ejercicio») está pensada para 1.º del CFGM Instalaciones de Telecomunicaciones, módulo 0365 Instalaciones de radiocomunicaciones: deja el mapa, el perfil con la línea de visión y la zona de Fresnel, el presupuesto sencillo, la altura mínima, la orientación de las antenas, el mapa de cobertura y los ejercicios de los niveles 1 a 4 y 11, y oculta sin borrarlo lo avanzado. Un enlace o un código QR creado en esa vista la abre directamente.</p>
       <h3>Qué calcula</h3>
       <ul>
         <li><b>Perfil del terreno</b> con el relieve del IGN, curvatura de la Tierra (factor k) y zona de Fresnel.</li>
@@ -594,7 +603,7 @@
         <li><b>Disponibilidad</b>: cortes por multitrayecto, lluvia y nieve húmeda según la UIT-R P.530, con los mapas climáticos de la UIT.</li>
         <li><b>Capacidad</b> según la modulación (de QPSK a 4096QAM), con los umbrales de la norma ETSI EN 302 217-2 y modulación adaptativa.</li>
         <li><b>Mapas de cobertura</b> alrededor de una antena.</li>
-        <li><b>Ejercicios aleatorios</b> en nueve niveles (del presupuesto a la disponibilidad y la capacidad), código QR para repartirlos e informes y planos para descargar (CSV, PDF, DXF y KML).</li>
+        <li><b>Ejercicios aleatorios</b> en once niveles (del presupuesto a la disponibilidad, la capacidad y la orientación de las antenas), código QR para repartirlos e informes y planos para descargar (CSV, PDF, DXF y KML).</li>
       </ul>
       <p class="nota">Cada resultado se explica en <a href="#calculos" class="enlace-vista">Cálculos</a> con su fórmula, la sustitución numérica y la fuente. Es una herramienta didáctica: para un proyecto real hay que contrastar los resultados con los datos de los equipos y con las herramientas profesionales de planificación.</p>
       <h3>Datos y fuentes</h3>
@@ -610,7 +619,7 @@
   </main>
 
   <footer class="pie">
-    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.5.6</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
+    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.5.7</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
   </footer>
 </div>
 
@@ -640,7 +649,7 @@
   <div role="dialog" aria-modal="true" aria-labelledby="hoja-ej-tit">
     <h3 id="hoja-ej-tit">Ejercicio aleatorio</h3>
     <p class="nota">Cada alumno abre el enlace, escribe su número de lista y recibe sus propios datos (los mismos en cualquier dispositivo). Escribe sus resultados y la app le dice cuáles son correctos.</p>
-    <p class="nota solo-basica"><b>Vista básica 1.º IT:</b> niveles 1 a 4. El enlace y el código QR del ejercicio abren la app en la vista básica.</p>
+    <p class="nota solo-basica"><b>Vista básica 1.º IT:</b> niveles 1 a 4 y 11. El enlace y el código QR del ejercicio abren la app en la vista básica.</p>
     <div class="campo"><label for="ej-nivel">Nivel</label><select id="ej-nivel"></select></div>
     <p id="ej-nivel-texto" class="nota"></p>
     <label class="interruptor"><input type="checkbox" id="ej-sol" checked> Permitir ver la solución</label>
