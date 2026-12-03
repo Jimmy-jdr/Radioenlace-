@@ -10,7 +10,9 @@ terrestre con factor k, presupuesto de enlace en espacio libre o con el modelo
 **pérdidas de línea y accesorios** calculadas con los datos de las fichas de los fabricantes.
 Desde la 1.5.1 incluye un **manual de uso en PDF** (pestaña *Descargas*, tarjeta «Manual de uso») y, desde
 la 1.5.4, una **vista básica 1.º IT** para 1.º del CFGM Instalaciones de Telecomunicaciones (apartado 18). La 1.5.7 añade
-los **niveles 10 y 11 de ejercicios**: orientación de las antenas (apartado 11).
+los **niveles 10 y 11 de ejercicios**: orientación de las antenas (apartado 11). La **1.6.0** cierra la serie de los
+diagramas de radiación con la **2.ª edición del manual** (diagramas y orientación de las antenas, haz en el mapa,
+cobertura con el diagrama de A, vista básica, relieve de pendiente, niveles 10 y 11 y anexo D de formatos de archivo).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -55,7 +57,7 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/ejemplos.js` | Los dos ejemplos (aquí puedes añadir más) |
 | `js/app.js` | Une todas las piezas |
 | `manifest.webmanifest`, `sw.js`, `iconos/` | Lo que la hace instalable y usable sin conexión |
-| `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4, unas 50 páginas), que se descarga desde la pestaña *Descargas* |
+| `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4, 2.ª edición desde la 1.6.0, 65 páginas), que se descarga desde la pestaña *Descargas* |
 | `pruebas/` | Pruebas automáticas de los cálculos y de los planos (opcional) |
 
 ---
