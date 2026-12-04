@@ -58,6 +58,8 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/app.js` | Une todas las piezas |
 | `manifest.webmanifest`, `sw.js`, `iconos/` | Lo que la hace instalable y usable sin conexión |
 | `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4, 2.ª edición desde la 1.6.0, 65 páginas), que se descarga desde la pestaña *Descargas* |
+| `js/radiolin.js`, `js/asistente/motor.js`, `js/asistente/interfaz.js`, `js/asistente/contexto.js`, `css/asistente.css`, `js/radiolin.config.js`, `datos/radiolin.json`, `iconos/radiolin*.svg` | Radiolín, el asistente sin conexión (motor desde la 1.6.2; botón y panel desde la 1.6.3; contexto, último aviso y bloqueo del modo ejercicio desde la 1.6.4; arranque y eventos desde la 1.7.0). Textos, sugerencias y sinónimos, en `radiolin.config.js`. La base `radiolin.json` la genera `herramientas/asistente/generar_kb.py` del kit: no se edita a mano |
+| `js/novedades.js` | Aviso de novedades al abrir la app actualizada (desde la 1.7.0): se ve una sola vez y no en una instalación nueva |
 | `pruebas/` | Pruebas automáticas de los cálculos y de los planos (opcional) |
 
 ---
@@ -450,7 +452,7 @@ desde la 1.4, los ejercicios, las alturas aplicadas y los códigos QR (eventos `
 `alturas-aplicadas`, `ejercicio-creado`, `ejercicio-iniciado`, `ejercicio-comprobado`,
 `descarga-solucionario-csv`, `ejercicio-cobertura-creado`, `ejercicio-cobertura-iniciado`,
 `ejercicio-cobertura-comprobado`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
-`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación) y desde la 1.5.6 `haz-en-mapa`).
+`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación), desde la 1.5.6 `haz-en-mapa` y desde la 1.7.0 `radiolin-abierto` (una vez por sesión), `radiolin-sin-respuesta` y `radiolin-llevame`, **sin el texto de la pregunta**).
 Los niveles 10 y 11 de ejercicios (1.5.7) usan los eventos de siempre: `ejercicio-creado`, `-iniciado` y `-comprobado`.
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador
 visible: los datos se consultan en el panel <https://radioenlace.goatcounter.com>.
@@ -470,6 +472,7 @@ node pruebas/prueba-lineas.mjs
 node pruebas/prueba-disponibilidad.mjs
 node pruebas/prueba-capacidad.mjs
 node pruebas/prueba-diagramas.mjs
+node pruebas/prueba-radiolin.mjs
 ```
 
 Comprueban el ejercicio de 5 GHz, la curvatura, la detección de obstáculos, la lectura
@@ -605,6 +608,24 @@ se activa y desactiva con el botón **«Vista básica 1.º IT»** de la cabecera
 - Si un alumno abre en la vista básica un ejercicio de los niveles 5 a 10, la app pasa a la vista completa y lo avisa.
 - El nivel 11 (desde la 1.5.7) está pensado para la UT5: al comprobar se abre la tarjeta «Antenas: orientación y
   polarización» con la antena B orientada a mano, y se sigue en la vista básica.
+
+
+---
+
+## 19. Radiolín, el asistente (desde la 1.7.0)
+
+El botón de la torreta, al final de la barra de pestañas, abre **Radiolín**: responde preguntas sobre el uso de la app
+y sobre radioenlaces con la base de conocimiento revisada por el autor y con los apartados del manual (anexo E).
+
+- **Sin conexión y sin IA externa**: busca en `datos/radiolin.json`, que el service worker guarda al instalar.
+- **Privacidad**: la pregunta no sale del dispositivo ni se guarda. GoatCounter solo cuenta, sin texto, que se abre,
+  que una pregunta no encuentra respuesta y que se usa «Llévame ahí».
+- **Nunca inventa**: si no está seguro pregunta «¿Te refieres a…?»; si no sabe, lo dice y propone apartados del manual.
+- **Vista básica y modo ejercicio**: respeta la vista (también desde un enlace o un QR) y en modo ejercicio no da los
+  resultados del enlace.
+- **Para cambiar lo que sabe**: se edita la hoja «Radiolín · Base de conocimiento», se descarga en .xlsx o .csv y se
+  ejecuta en el kit `python3 herramientas/asistente/generar_kb.py app hoja.xlsx` (valida todo antes de escribir).
+  `generar_manual.py` la regenera también al reimprimir el manual. Textos, sugerencias y sinónimos: `js/radiolin.config.js`.
 
 ---
 

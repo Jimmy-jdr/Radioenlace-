@@ -1,0 +1,454 @@
+[
+ {
+  "n": 9,
+  "mensaje": "No se pudo obtener el relieve: 12"
+ },
+ {
+  "n": 9,
+  "mensaje": "No se pudo obtener el relieve: A"
+ },
+ {
+  "n": 9,
+  "mensaje": "No se pudo obtener el relieve: B"
+ },
+ {
+  "n": 229,
+  "mensaje": "Escribe un número"
+ },
+ {
+  "n": 230,
+  "mensaje": "Valor fuera de rango (12 a 12)"
+ },
+ {
+  "n": 230,
+  "mensaje": "Valor fuera de rango (A a A)"
+ },
+ {
+  "n": 230,
+  "mensaje": "Valor fuera de rango (B a B)"
+ },
+ {
+  "n": 231,
+  "mensaje": "Frecuencia entre 1 MHz y 300 GHz"
+ },
+ {
+  "n": 232,
+  "mensaje": "La potencia en W debe ser mayor que 0"
+ },
+ {
+  "n": 233,
+  "mensaje": "Distancia entre 0,01 y 2000 km"
+ },
+ {
+  "n": 234,
+  "mensaje": "Los emplazamientos A y B están demasiado cerca. Separa los puntos en el mapa."
+ },
+ {
+  "n": 235,
+  "mensaje": "Faltan 12 de 12 cotas: esos tramos aparecen marcados en rojo bajo el perfil y no se tienen en cuenta en el despeje. Comprueba la conexión o el emplazamiento."
+ },
+ {
+  "n": 235,
+  "mensaje": "Faltan 5 de 5 cotas: esos tramos aparecen marcados en rojo bajo el perfil y no se tienen en cuenta en el despeje. Comprueba la conexión o el emplazamiento."
+ },
+ {
+  "n": 236,
+  "mensaje": "12 de 12 cotas no estaban en el MDT del IGN (fuera de cobertura o sin dato) y se han completado con 12, de menor resolución (≈ 90 m)."
+ },
+ {
+  "n": 236,
+  "mensaje": "5 de 5 cotas no estaban en el MDT del IGN (fuera de cobertura o sin dato) y se han completado con 5, de menor resolución (≈ 90 m)."
+ },
+ {
+  "n": 237,
+  "mensaje": "No se pudo descargar parte del relieve del IGN (12)."
+ },
+ {
+  "n": 237,
+  "mensaje": "No se pudo descargar parte del relieve del IGN (A)."
+ },
+ {
+  "n": 237,
+  "mensaje": "No se pudo descargar parte del relieve del IGN (B)."
+ },
+ {
+  "n": 238,
+  "mensaje": "El obstáculo no está dentro del trayecto A–B: el perfil es plano."
+ },
+ {
+  "n": 239,
+  "mensaje": "Sin el perfil del terreno, las elevaciones se calculan con las cotas a 0 m (provisional)."
+ },
+ {
+  "n": 240,
+  "mensaje": "Espera a que termine de descargarse el relieve del terreno."
+ },
+ {
+  "n": 241,
+  "mensaje": "Todavía no hay resultados que exportar."
+ },
+ {
+  "n": 241,
+  "mensaje": "No hay perfil del terreno disponible para exportar."
+ },
+ {
+  "n": 242,
+  "mensaje": "En modo ejercicio, pulsa antes «Comprobar resultados»."
+ },
+ {
+  "n": 243,
+  "mensaje": "No se pudo generar el archivo: 12"
+ },
+ {
+  "n": 243,
+  "mensaje": "No se pudo generar el archivo: A"
+ },
+ {
+  "n": 243,
+  "mensaje": "No se pudo generar el archivo: B"
+ },
+ {
+  "n": 244,
+  "mensaje": "Para mover un punto, elige A o B en «Mover» y toca el mapa."
+ },
+ {
+  "n": 245,
+  "mensaje": "Este ejercicio (nivel 12) necesita la vista completa."
+ },
+ {
+  "n": 245,
+  "mensaje": "Este ejercicio (nivel 5) necesita la vista completa."
+ },
+ {
+  "n": 246,
+  "mensaje": "Tus resultados12\n      Calcula a mano con los datos del enunciado y escribe tus resultados (con coma o punto decimal). Se aceptan las pequeñas diferencias de redondeo y de constantes (c = 3·10⁸ m/s, 32,44 dB, R = 6370 km).\n      ⚠ Has cambiado algún dato del enunciado: la comprobación usa siempre los datos originales.\n      \n        MagnitudTu resultadoComprobación12\n        12\n      12\n      \n        Comprobar mis resultados\n        12"
+ },
+ {
+  "n": 246,
+  "mensaje": "Tus resultadosA\n      Calcula a mano con los datos del enunciado y escribe tus resultados (con coma o punto decimal). Se aceptan las pequeñas diferencias de redondeo y de constantes (c = 3·10⁸ m/s, 32,44 dB, R = 6370 km).\n      ⚠ Has cambiado algún dato del enunciado: la comprobación usa siempre los datos originales.\n      \n        MagnitudTu resultadoComprobaciónA\n        A\n      A\n      \n        Comprobar mis resultados\n        A"
+ },
+ {
+  "n": 246,
+  "mensaje": "Tus resultadosB\n      Calcula a mano con los datos del enunciado y escribe tus resultados (con coma o punto decimal). Se aceptan las pequeñas diferencias de redondeo y de constantes (c = 3·10⁸ m/s, 32,44 dB, R = 6370 km).\n      ⚠ Has cambiado algún dato del enunciado: la comprobación usa siempre los datos originales.\n      \n        MagnitudTu resultadoComprobaciónB\n        B\n      B\n      \n        Comprobar mis resultados\n        B"
+ },
+ {
+  "n": 247,
+  "mensaje": "No se pudo crear el ejercicio: 12"
+ },
+ {
+  "n": 247,
+  "mensaje": "No se pudo crear el ejercicio: A"
+ },
+ {
+  "n": 247,
+  "mensaje": "No se pudo crear el ejercicio: B"
+ },
+ {
+  "n": 248,
+  "mensaje": "El enlace del ejercicio no es válido."
+ },
+ {
+  "n": 248,
+  "mensaje": "El enlace no es válido: se abren los últimos datos guardados."
+ },
+ {
+  "n": 249,
+  "mensaje": "Este navegador no puede abrir enlaces comprimidos: actualízalo."
+ },
+ {
+  "n": 250,
+  "mensaje": "El diagrama de radiación de 12 no se incluye en el enlace: se usa la ganancia hacia el otro extremo que calculó quien lo compartió (el enlace A–B da el mismo resultado)."
+ },
+ {
+  "n": 250,
+  "mensaje": "El diagrama de radiación de A no se incluye en el enlace: se usa la ganancia hacia el otro extremo que calculó quien lo compartió (el enlace A–B da el mismo resultado)."
+ },
+ {
+  "n": 250,
+  "mensaje": "El diagrama de radiación de B no se incluye en el enlace: se usa la ganancia hacia el otro extremo que calculó quien lo compartió (el enlace A–B da el mismo resultado)."
+ },
+ {
+  "n": 251,
+  "mensaje": "El texto es demasiado largo para un código QR (12 bytes)."
+ },
+ {
+  "n": 251,
+  "mensaje": "El texto es demasiado largo para un código QR (A bytes)."
+ },
+ {
+  "n": 251,
+  "mensaje": "El texto es demasiado largo para un código QR (B bytes)."
+ },
+ {
+  "n": 252,
+  "mensaje": "Longley–Rice necesita el perfil del terreno. Mientras se descarga se muestran las pérdidas en espacio libre."
+ },
+ {
+  "n": 253,
+  "mensaje": "Longley–Rice no se puede aplicar: 12 Se usan las pérdidas en espacio libre con la difracción en filo de cuchillo."
+ },
+ {
+  "n": 253,
+  "mensaje": "Longley–Rice no se puede aplicar: A Se usan las pérdidas en espacio libre con la difracción en filo de cuchillo."
+ },
+ {
+  "n": 253,
+  "mensaje": "Longley–Rice no se puede aplicar: B Se usan las pérdidas en espacio libre con la difracción en filo de cuchillo."
+ },
+ {
+  "n": 254,
+  "mensaje": "La altura de la antena A está cerca de los límites del modelo (1–1000 m)."
+ },
+ {
+  "n": 254,
+  "mensaje": "La altura de la antena B está cerca de los límites del modelo (1–1000 m)."
+ },
+ {
+  "n": 254,
+  "mensaje": "La frecuencia está cerca de los límites del modelo (40 MHz – 10 GHz)."
+ },
+ {
+  "n": 255,
+  "mensaje": "La distancia es pequeña frente a la diferencia de alturas efectivas."
+ },
+ {
+  "n": 255,
+  "mensaje": "El ángulo de horizonte en A es grande: la aproximación de ángulos pequeños puede fallar."
+ },
+ {
+  "n": 255,
+  "mensaje": "El ángulo de horizonte en B es grande: la aproximación de ángulos pequeños puede fallar."
+ },
+ {
+  "n": 256,
+  "mensaje": "El mapa de cobertura no está disponible con el relieve «12»: elige el relieve real o el plano en «Datos»."
+ },
+ {
+  "n": 256,
+  "mensaje": "El mapa de cobertura no está disponible con el relieve «A»: elige el relieve real o el plano en «Datos»."
+ },
+ {
+  "n": 256,
+  "mensaje": "El mapa de cobertura no está disponible con el relieve «B»: elige el relieve real o el plano en «Datos»."
+ },
+ {
+  "n": 257,
+  "mensaje": "Hay que descargar 12 de 12 zonas de relieve (≈ 12, estimación)."
+ },
+ {
+  "n": 257,
+  "mensaje": "Hay que descargar 5 de 5 zonas de relieve (≈ 5, estimación)."
+ },
+ {
+  "n": 257,
+  "mensaje": "El relieve de las 12 zonas ya está guardado."
+ },
+ {
+  "n": 258,
+  "mensaje": "Escribe un número mayor que 0 (p. ej. 1,33)"
+ },
+ {
+  "n": 259,
+  "mensaje": "No se pudieron descargar 12 de 12 zonas del relieve del IGN (12); se completan con Copernicus."
+ },
+ {
+  "n": 259,
+  "mensaje": "No se pudieron descargar 5 de 5 zonas del relieve del IGN (5); se completan con Copernicus."
+ },
+ {
+  "n": 259,
+  "mensaje": "Hay mucho terreno fuera del MDT del IGN (mar u otro país): se han completado con Copernicus solo las 12 zonas más cercanas a A; el resto queda sin cálculo."
+ },
+ {
+  "n": 260,
+  "mensaje": "No se pudo calcular la cobertura: 12"
+ },
+ {
+  "n": 260,
+  "mensaje": "No se pudo calcular la cobertura: A"
+ },
+ {
+  "n": 260,
+  "mensaje": "No se pudo calcular la cobertura: B"
+ },
+ {
+  "n": 261,
+  "mensaje": "Calcula antes un mapa de cobertura (pestaña Enlace, debajo del mapa)."
+ },
+ {
+  "n": 261,
+  "mensaje": "Calcula antes el mapa de cobertura."
+ },
+ {
+  "n": 262,
+  "mensaje": "Los ejercicios con el mapa de cobertura usan la ganancia máxima de las antenas: quita los diagramas y «B girada 90°» (Datos → Antenas) y vuelve a calcular el mapa."
+ },
+ {
+  "n": 263,
+  "mensaje": "Los datos han cambiado: vuelve a calcular el mapa antes de crear el ejercicio."
+ },
+ {
+  "n": 263,
+  "mensaje": "El mapa ya no está calculado con estos datos."
+ },
+ {
+  "n": 264,
+  "mensaje": "Ese punto no tiene cálculo de cobertura: elige otro."
+ },
+ {
+  "n": 265,
+  "mensaje": "El archivo es demasiado grande (máximo 2 MB)."
+ },
+ {
+  "n": 266,
+  "mensaje": "No se ha podido leer el archivo: 12"
+ },
+ {
+  "n": 266,
+  "mensaje": "No se ha podido leer el archivo: A"
+ },
+ {
+  "n": 266,
+  "mensaje": "No se ha podido leer el archivo: B"
+ },
+ {
+  "n": 267,
+  "mensaje": "La ganancia del archivo no indica la unidad: se toma en dBd, como establece el formato MSI (+2,15 dB para pasar a dBi)."
+ },
+ {
+  "n": 268,
+  "mensaje": "La frecuencia (12 MHz) está fuera de la banda del archivo (12–12 MHz)."
+ },
+ {
+  "n": 268,
+  "mensaje": "La frecuencia (A MHz) está fuera de la banda del archivo (A–A MHz)."
+ },
+ {
+  "n": 268,
+  "mensaje": "La frecuencia (B MHz) está fuera de la banda del archivo (B–B MHz)."
+ },
+ {
+  "n": 269,
+  "mensaje": "Hay atenuaciones negativas en el archivo (el formato MSI las da positivas): se usan tal cual."
+ },
+ {
+  "n": 269,
+  "mensaje": "Sin corte horizontal: se usa el vertical."
+ },
+ {
+  "n": 269,
+  "mensaje": "Sin corte vertical: se usa el horizontal (antena de simetría circular)."
+ },
+ {
+  "n": 270,
+  "mensaje": "Antena A: el otro extremo está en su campo cercano (d < 2D²/λ = A m); el diagrama no es aplicable."
+ },
+ {
+  "n": 270,
+  "mensaje": "Antena B: el otro extremo está en su campo cercano (d < 2D²/λ = B m); el diagrama no es aplicable."
+ },
+ {
+  "n": 271,
+  "mensaje": "Antena A: sin diagrama, el apuntamiento a mano no cambia la ganancia."
+ },
+ {
+  "n": 271,
+  "mensaje": "Antena B: sin diagrama, el apuntamiento a mano no cambia la ganancia."
+ },
+ {
+  "n": 272,
+  "mensaje": "Antena A: directiva típica (UIT-R F.1245-3), para que se vea la pérdida por desorientación."
+ },
+ {
+  "n": 272,
+  "mensaje": "Antena B: directiva típica (UIT-R F.1245-3), para que se vea la pérdida por desorientación."
+ },
+ {
+  "n": 273,
+  "mensaje": "La UIT-R F.1245-3 es para 1–86 GHz: fuera de ese margen el diagrama es orientativo."
+ },
+ {
+  "n": 273,
+  "mensaje": "La UIT-R F.699-9 es para 100 MHz – 174,8 GHz."
+ },
+ {
+  "n": 273,
+  "mensaje": "Por debajo de 1 GHz la F.699-9 pide D/λ > 0,63 (Gmax > 3,7 dBi)."
+ },
+ {
+  "n": 274,
+  "mensaje": "12: por encima de su frecuencia máxima de uso (12); no es adecuado a 12"
+ },
+ {
+  "n": 274,
+  "mensaje": "A: por encima de su frecuencia máxima de uso (A); no es adecuado a A"
+ },
+ {
+  "n": 274,
+  "mensaje": "B: por encima de su frecuencia máxima de uso (B); no es adecuado a B"
+ },
+ {
+  "n": 275,
+  "mensaje": "12: la tabla llega a 12; se prolonga en escala log–log hasta el límite de la banda (12)"
+ },
+ {
+  "n": 275,
+  "mensaje": "A: la tabla llega a A; se prolonga en escala log–log hasta el límite de la banda (A)"
+ },
+ {
+  "n": 275,
+  "mensaje": "B: la tabla llega a B; se prolonga en escala log–log hasta el límite de la banda (B)"
+ },
+ {
+  "n": 276,
+  "mensaje": "Faltan datos climáticos (12): el punto medio del enlace está fuera de la zona de los mapas incluidos (26–45° N, 19° O–5° E). Escríbelos a mano."
+ },
+ {
+  "n": 276,
+  "mensaje": "Faltan datos climáticos (A): el punto medio del enlace está fuera de la zona de los mapas incluidos (26–45° N, 19° O–5° E). Escríbelos a mano."
+ },
+ {
+  "n": 276,
+  "mensaje": "Faltan datos climáticos (B): el punto medio del enlace está fuera de la zona de los mapas incluidos (26–45° N, 19° O–5° E). Escríbelos a mano."
+ },
+ {
+  "n": 277,
+  "mensaje": "No se pudieron cargar los mapas de la UIT (12)."
+ },
+ {
+  "n": 277,
+  "mensaje": "No se pudieron cargar los mapas de la UIT (A)."
+ },
+ {
+  "n": 277,
+  "mensaje": "No se pudieron cargar los mapas de la UIT (B)."
+ },
+ {
+  "n": 278,
+  "mensaje": "La ec. (7) de la P.530 se ajustó con trayectos de 7,5 a 300 km; este mide 12 km."
+ },
+ {
+  "n": 278,
+  "mensaje": "La ec. (7) de la P.530 se ajustó con trayectos de 7,5 a 300 km; este mide A km."
+ },
+ {
+  "n": 278,
+  "mensaje": "La ec. (7) de la P.530 se ajustó con trayectos de 7,5 a 300 km; este mide B km."
+ },
+ {
+  "n": 279,
+  "mensaje": "El método de lluvia de la P.530 se considera válido hasta 60 km."
+ },
+ {
+  "n": 279,
+  "mensaje": "El método de lluvia de la P.530 se considera válido hasta 175 GHz."
+ },
+ {
+  "n": 279,
+  "mensaje": "El margen es tan amplio que la lluvia lo supera menos del 0,001 % del año: el resultado es una extrapolación de la ec. (34)."
+ },
+ {
+  "n": 280,
+  "mensaje": "Abre el menú del navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio»."
+ }
+]

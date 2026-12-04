@@ -450,7 +450,7 @@ async function descargarPerfil() {
     if (e.name === 'AbortError') return;
     perfil = null;
     grafico.mensaje(`No se pudo obtener el relieve: ${e.message}`);
-    pintarFuente(null, [`No se pudo obtener el relieve (${e.message}). Comprueba la conexión a internet o usa «Terreno plano teórico».`]);
+    pintarFuente(null, [`No se pudo obtener el relieve (${e.message}). Comprueba la conexión a internet o elige el relieve «Plano teórico (ejercicios)».`]);
   } finally {
     if (controlDescarga === ctl) $('#app').classList.remove('cargando');
   }

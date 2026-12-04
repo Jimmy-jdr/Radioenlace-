@@ -7,7 +7,9 @@
 // actualizar (zonas guardadas para usar sin conexión).
 // Al publicar una versión nueva, cambia el número de VERSION.
 // =====================================================================
-const VERSION = 'radioenlace-v1.6.1';
+const VERSION = 'radioenlace-v1.7.0';
+// Las dos últimas líneas de NUCLEO (1.6.3 a 1.7.0) son Radiolín, el asistente sin conexión (estilos, motor, interfaz, contexto,
+// configuración, base, figura y arranque), y el aviso de novedades (novedades.js).
 const NUCLEO = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/radio.js', './js/terreno.js', './js/modelos.js', './js/mapa.js',
@@ -22,8 +24,11 @@ const NUCLEO = [
   './datos/uit-espana.json',
   './js/etsi.js', './js/capacidad.js', './js/capacidad-ui.js',
   './js/diagramas.js', './js/diagramas-norma.js', './js/apuntamiento.js', './js/diagramas-ui.js',
+  './css/asistente.css', './js/asistente/motor.js', './js/asistente/interfaz.js', './js/asistente/contexto.js', './js/radiolin.config.js',
+  './datos/radiolin.json', './iconos/radiolin.svg', './iconos/radiolin-icono.svg', './js/radiolin.js', './js/novedades.js',
 ];
 const TESELAS = `${VERSION}-teselas`;
+const NOVEDADES = 'radioenlace-novedades';  // marca de actualización para el aviso de novedades (1.7.0)
 const RELIEVE_APP = 'radioenlace-relieve';   // la gestiona js/terreno.js: se conserva entre versiones
 const MAX_TESELAS = 600;
 
@@ -32,9 +37,16 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys()
-    .then((ks) => Promise.all(ks.filter((k) => !k.startsWith(VERSION) && k !== RELIEVE_APP).map((k) => caches.delete(k))))
-    .then(() => self.clients.claim()));
+  // Si había una versión anterior, se deja su número en la caché de novedades (la lee js/novedades.js, 1.7.0)
+  e.waitUntil(caches.keys().then(async (ks) => {
+    const previas = ks.map((k) => k.match(/^radioenlace-v(\d+\.\d+\.\d+)/)?.[1]).filter((v) => v && `radioenlace-v${v}` !== VERSION);
+    await Promise.all(ks.filter((k) => !k.startsWith(VERSION) && k !== RELIEVE_APP && k !== NOVEDADES).map((k) => caches.delete(k)));
+    if (previas.length) {
+      const num = (v) => v.split('.').reduce((s, x) => s * 1000 + Number(x), 0);
+      const ultima = previas.sort((a, b) => num(b) - num(a))[0];
+      await (await caches.open(NOVEDADES)).put('./novedades-desde', new Response(ultima));
+    }
+  }).then(() => self.clients.claim()));
 });
 
 async function recortar(nombre, max) {

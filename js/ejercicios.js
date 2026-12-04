@@ -894,7 +894,7 @@ const mod360 = (x) => ((x % 360) + 360) % 360;
 const red = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
 export const L_POL_11 = 24;                                  // dato redondeado del nivel 11 (la app: 27 − 10·log 2)
 const diagramaEj = () => crearDiagramaNorma({ norma: 'F.1245', fuenteDl: 'ganancia' });
-// Límite del lóbulo principal de la F.1245-3 (D/λ ≤ 100): φm = (20/(D/λ))·√(Gmáx − G1), G1 = 2 + 15·log(D/λ)
+// Límite del lóbulo principal de la F.1245-3 (vale para cualquier D/λ; los lóbulos laterales sí dependen de D/λ): φm = (20/(D/λ))·√(Gmáx − G1), G1 = 2 + 15·log(D/λ)
 export const phiMEj = (g) => { const dl = dlDesdeGanancia(g); return (20 / dl) * Math.sqrt(Math.max(0, g - (2 + 15 * Math.log10(dl)))); };
 
 // Tabla del nivel 11: pérdida de la antena B según los grados fuera del eje (0° a 6°), del diagrama de la app

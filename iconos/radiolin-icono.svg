@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+<style>.l{stroke:#10222c}@media (prefers-color-scheme:dark){.l{stroke:#e5edf0}}</style>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(1.3 2.6) scale(.96)">
+<path class="l" d="M26.5 34 21 60M37.5 34 43 60M24.6 47h14.8M22.6 56h18.8M26 39.5l12 7.5M38 39.5 26 47M24.6 47l16.8 9M39.4 47 22.6 56" stroke-width="2.4"/>
+<g class="cab">
+<g stroke="#ff5a3c" stroke-width="2.4"><path d="M24 3.5a6 6 0 0 0 0 7M40 3.5a6 6 0 0 1 0 7"/><path d="M19 1a11 11 0 0 0 0 12M45 1a11 11 0 0 1 0 12"/></g>
+<path class="l" d="M32 9.5V6" stroke-width="2.6"/>
+<circle class="baliza" cx="32" cy="5" r="3" fill="#ff5a3c"/>
+<circle class="l" cx="32" cy="22.5" r="13" fill="#2ee0cf" stroke-width="3"/>
+<circle cx="32" cy="22.5" r="9.5" fill="#9ff7e6"/>
+<g class="mirada"><g class="ojos" fill="#10222c"><ellipse cx="28" cy="21" rx="2.1" ry="2.8"/><ellipse cx="36" cy="21" rx="2.1" ry="2.8"/><circle cx="28.7" cy="20" r=".8" fill="#fff"/><circle cx="36.7" cy="20" r=".8" fill="#fff"/></g></g>
+<path class="boca" d="M28.6 25.8q3.4 2.6 6.8 0" stroke="#10222c" stroke-width="2.1"/>
+</g>
+</g>
+</svg>
