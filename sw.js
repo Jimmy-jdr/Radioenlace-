@@ -7,7 +7,7 @@
 // actualizar (zonas guardadas para usar sin conexión).
 // Al publicar una versión nueva, cambia el número de VERSION.
 // =====================================================================
-const VERSION = 'radioenlace-v1.7.0';
+const VERSION = 'radioenlace-v1.7.1';
 // Las dos últimas líneas de NUCLEO (1.6.3 a 1.7.0) son Radiolín, el asistente sin conexión (estilos, motor, interfaz, contexto,
 // configuración, base, figura y arranque), y el aviso de novedades (novedades.js).
 const NUCLEO = [
