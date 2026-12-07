@@ -29,7 +29,9 @@ import { iniciarCapacidad } from './capacidad-ui.js';
 import { normalizarCapacidad, calcularCapacidad, pasosCapacidad } from './capacidad.js';
 import { atmosferaReferencia } from './p676.js';
 import * as DG from './diagramas.js';
-import { geometriaEnlace, campoLejanoM } from './apuntamiento.js';
+import { campoLejanoM } from './apuntamiento.js';
+import { antenasEnlace, hazDe } from './antenas.js';
+import { normalizarRepetidor, repetidorCompartible, saltosDesdeEstado, calcularSalto, combinarActivo, capacidadSaltos, pasosRepetidor } from './repetidor.js';
 import { iniciarDiagramas } from './diagramas-ui.js';
 import { XPD_DEFECTO, dlDesdeGanancia } from './diagramas-norma.js';
 import { OBJETIVOS, OBJETIVO_DEFECTO, OBJETIVO_MIN, OBJETIVO_MAX, normalizarObjetivo, tiempoAdmitido, evaluarObjetivo, pasosObjetivo, textoTiempo, textoPorcentaje, textoObjetivo, nombreObjetivo, normalizarF1703, objetivoF1703 } from './objetivo.js';
@@ -63,6 +65,8 @@ let disp = null;            // disponibilidad P.530 y gases P.676 (disponibilida
 let cap = null;             // capacidad según la modulación, ETSI EN 302 217-2 (capacidad-ui.js, versión 1.5)
 let dia = null;             // diagramas de radiación y apuntamiento (diagramas-ui.js, versión 1.5.3)
 let ultimoAntenas = null;   // ganancias hacia el otro extremo del último recálculo (versión 1.5.3)
+let perfilesR = [null, null]; // versión 1.7.4: perfiles de los dos saltos del repetidor (A–R y R–B)
+let ultimoRep = null;       // versión 1.7.4: resultado del enlace con repetidor del último recálculo
 let configPendiente = null; // ?g=…: ejercicio aleatorio que espera el identificador del alumno
 let avisoInicial = '';
 
@@ -81,6 +85,10 @@ const basica = () => vista === 'basica';
 const modeloEf = () => (basica() ? 'espacio-libre' : estado.modelo);
 const p530Ef = () => !basica() && estado.altcrit.criterio === 'p530';
 const conVista = (url, b = basica()) => (b ? `${url}${url.includes('?') ? '&' : '?'}vista=basica` : url);
+// Versión 1.7.4: repetidor activo A–R–B. Se aplica en la vista completa y fuera de los ejercicios aleatorios y de
+// cobertura (sus enunciados son enlaces A–B). En la vista básica queda guardado y no se aplica (llega en la 1.7.5).
+const repEf = () => !!estado.r?.activo && !basica() && !estado.generado && !estado.ejcob;
+const salto = () => (estado.r?.ver === 2 ? 2 : 1);   // salto que se ve en el perfil y en las tarjetas
 
 const ALTCRIT_DEFECTO = { criterio: '60', obstaculo: 'aislado', clima: 'templado' };
 function copiaEjemplo(id) {
@@ -90,7 +98,7 @@ function copiaEjemplo(id) {
     plano: { formato: 'A4', exag: 10 }, itm: { ...ITM_DEFECTO }, cobertura: { ...COB_DEFECTO },
     obstaculo: { d: 5, z: 50 }, pendiente: { a: 100, b: 300 }, altmin: 'b',
     disp: normalizarDisponibilidad(), gases: false, altcrit: { ...ALTCRIT_DEFECTO }, cap: normalizarCapacidad(),
-    girada: false, xpd: XPD_DEFECTO,
+    girada: false, xpd: XPD_DEFECTO, r: normalizarRepetidor(),
   }));
 }
 
@@ -128,7 +136,7 @@ function validar(s) {
   const base = copiaEjemplo('talavera');
   if (!s || !s.a || !s.b || !isFinite(s.a.lat) || !isFinite(s.b.lat)) return base;
   const r = { ...base, ...s, a: { ...base.a, ...s.a }, b: { ...base.b, ...s.b }, f: { ...base.f, ...s.f }, p: { ...base.p, ...s.p }, plano: { ...base.plano, ...s.plano } };
-  if (!['A', 'B', 'ninguno'].includes(r.colocar)) r.colocar = 'ninguno';
+  if (!['A', 'B', 'R', 'ninguno'].includes(r.colocar)) r.colocar = 'ninguno';
   if (!['ign', 'plano', 'obstaculo', 'pendiente'].includes(r.terreno)) r.terreno = 'ign';
   // Versión 1.5: línea y accesorios de cada lado (sin ella, las pérdidas guardadas siguen como valor manual)
   r.a.linea = normalizarLinea(s.a?.linea);
@@ -173,6 +181,9 @@ function validar(s) {
   if (!MODELOS.some((m) => m.id === r.modelo && m.disponible)) r.modelo = 'espacio-libre';
   r.itm = parametrosITM(s.itm);
   r.cobertura = normalizarCobertura(s.cobertura);
+  // Versión 1.7.4: repetidor activo (los datos guardados de versiones anteriores no lo tienen: sin repetidor)
+  r.r = normalizarRepetidor(s.r);
+  if (r.colocar === 'R' && !r.r.activo) r.colocar = 'ninguno';
   return r;
 }
 
@@ -196,6 +207,9 @@ async function enlaceCompartir() {
     datos[x] = { ...datos[x], diag: DG.compartible(estado[x].diag, ultimoAntenas?.[x]?.g || { co: estado[x].g, x: estado[x].g - estado.xpd }) };
   }
   if (!estado.girada) delete datos.girada;
+  // Versión 1.7.4: el repetidor solo viaja si está activo (los enlaces sin R son como los de la 1.7.3)
+  const rc = repetidorCompartible(estado.r, ultimoAntenas?.ra ? { ra: ultimoAntenas.ra.g, rb: ultimoAntenas.rb.g } : null);
+  if (rc) datos.r = rc; else delete datos.r;
   if (!estado.verHaz) delete datos.verHaz;
   if (estado.xpd === XPD_DEFECTO) delete datos.xpd;
   // Versión 1.7.2: el objetivo solo viaja si no es el de por defecto, y el tramo de la F.1703 solo si se usa
@@ -231,9 +245,9 @@ const mapa = new Mapa($('#mapa'), {
   zoom: 11,
   alTocar: (geo, idMarcador) => {
     // Solo se mueve el punto elegido en «Mover»; la selección no cambia sola
-    if (estado.colocar !== 'A' && estado.colocar !== 'B') {
+    if (estado.colocar !== 'A' && estado.colocar !== 'B' && estado.colocar !== 'R') {
       if (cob?.alTocarMapa(geo)) return;   // consulta de un píxel del mapa de cobertura
-      if (!avisoNinguno) { avisoNinguno = true; toast('Para mover un punto, elige A o B en «Mover» y toca el mapa.'); }
+      if (!avisoNinguno) { avisoNinguno = true; toast(repEf() ? 'Para mover un punto, elige A, B o R en «Mover» y toca el mapa.' : 'Para mover un punto, elige A o B en «Mover» y toca el mapa.'); }
       return;
     }
     if (idMarcador) return; // tocar un marcador no lo mueve
@@ -287,6 +301,7 @@ function escribirFormulario(excepto) {
   mostrarOpcionesModelo();
   mostrarObstaculo();
   escribirObjetivo();
+  escribirRepetidor(excepto);
 }
 // Distancia y cota del obstáculo: solo con el relieve «plano con un obstáculo»; cotas de A y B: solo con la «pendiente»
 function mostrarObstaculo() {
@@ -377,14 +392,16 @@ $('#distancia').addEventListener('change', (ev) => {
 // ---------------------------------------------------------------------
 const F_MIN = Math.log10(30), F_MAX = Math.log10(100000); // 30 MHz – 100 GHz
 function sincronizarDeslizadores() {
-  $('#r-ha').value = estado.a.h; $('#v-ha').textContent = `${f(estado.a.h, 0)} m`;
-  $('#r-hb').value = estado.b.h; $('#v-hb').textContent = `${f(estado.b.h, 0)} m`;
+  // Versión 1.7.4: con el repetidor, las alturas de los extremos del salto que se ve
+  const [I, D] = extremosSalto();
+  $('#r-ha').value = I.get(); $('#v-ha').textContent = `${f(I.get(), 0)} m`;
+  $('#r-hb').value = D.get(); $('#v-hb').textContent = `${f(D.get(), 0)} m`;
   const fMHz = R.aMHz(estado.f.v, estado.f.u);
   $('#r-f').value = Math.round(((Math.log10(fMHz) - F_MIN) / (F_MAX - F_MIN)) * 1000);
   $('#v-f').textContent = fMHz >= 1000 ? `${f(fMHz / 1000, 2)} GHz` : `${f(fMHz, 0)} MHz`;
 }
-$('#r-ha').addEventListener('input', (e) => { estado.a.h = +e.target.value; escribirFormulario(); recalcular(); });
-$('#r-hb').addEventListener('input', (e) => { estado.b.h = +e.target.value; escribirFormulario(); recalcular(); });
+$('#r-ha').addEventListener('input', (e) => { extremosSalto()[0].set(+e.target.value); escribirFormulario(); recalcular(); });
+$('#r-hb').addEventListener('input', (e) => { extremosSalto()[1].set(+e.target.value); escribirFormulario(); recalcular(); });
 $('#r-f').addEventListener('input', (e) => {
   let fMHz = Math.pow(10, F_MIN + (e.target.value / 1000) * (F_MAX - F_MIN));
   fMHz = fMHz >= 1000 ? Math.round(fMHz / 10) * 10 : Math.round(fMHz);
@@ -398,7 +415,7 @@ $('#r-f').addEventListener('input', (e) => {
 function ponerColocar(id) {
   estado.colocar = id;
   $$('.colocar button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
-  mapa.ponerEditable(id === 'A' || id === 'B' ? id : null);
+  mapa.ponerEditable(id === 'A' || id === 'B' || id === 'R' ? id : null);
   guardar();
 }
 $$('.colocar button').forEach((b) => b.addEventListener('click', () => ponerColocar(b.dataset.id)));
@@ -406,8 +423,8 @@ $$('.colocar button').forEach((b) => b.addEventListener('click', () => ponerColo
 function moverSitio(id, geo, definitivo, origen) {
   const s = estado[id.toLowerCase()];
   s.lat = +geo.lat.toFixed(6); s.lon = +geo.lon.toFixed(6);
-  mapa.ponerMarcador(id, s, id);
-  mapa.ponerLinea(estado.a, estado.b);
+  if (id === 'R') pintarMarcadores();
+  else { mapa.ponerMarcador(id, s, id); mapa.ponerLinea(estado.a, estado.b, repEf() ? estado.r : null); }
   mapa.ponerPuntoCritico(null);
   escribirFormulario(origen);
   pintarDistancia();
@@ -419,6 +436,10 @@ function pintarDistancia() {
   if (document.activeElement !== $('#distancia')) $('#distancia').value = fe(d, 3);
   $('#rumbo').textContent = `${f(R.rumbo(estado.a, estado.b), 1)}°`;
   $('#resumen-distancia').textContent = `${f(d, d < 10 ? 2 : 1)} km`;
+  if (repEf()) {   // versión 1.7.4: los dos saltos
+    const d1 = R.distanciaKm(estado.a, estado.r), d2 = R.distanciaKm(estado.r, estado.b);
+    $('#resumen-distancia').textContent = `${f(d1, d1 < 10 ? 2 : 1)} + ${f(d2, d2 < 10 ? 2 : 1)} km`;
+  }
   $('#resumen-a').textContent = estado.a.nombre || 'A';
   $('#resumen-b').textContent = estado.b.nombre || 'B';
 }
@@ -435,6 +456,7 @@ async function descargarPerfil() {
   controlDescarga?.abort();
   const ctl = new AbortController();
   controlDescarga = ctl;
+  if (repEf()) { await descargarPerfilesR(ctl); return; }   // versión 1.7.4: los dos saltos del repetidor
   const a = { ...estado.a }, b = { ...estado.b };
   if (R.distanciaKm(a, b) < 0.05) {
     grafico.mensaje('Los emplazamientos A y B están demasiado cerca. Separa los puntos en el mapa.');
@@ -465,6 +487,146 @@ async function descargarPerfil() {
     if (controlDescarga === ctl) $('#app').classList.remove('cargando');
   }
 }
+
+// ---------------------------------------------------------------------
+// Repetidor activo A–R–B (versión 1.7.4): perfiles de los dos saltos, datos de R y pintado
+// ---------------------------------------------------------------------
+// Relieves teóricos con el repetidor: el obstáculo está a d km de A a lo largo del recorrido A–R–B (en el
+// salto 1 si d < d₁; si no, en el 2.º a d − d₁) y la pendiente uniforme va de la cota de A a la de B a lo
+// largo del recorrido (la de R, interpolada con d₁/(d₁ + d₂)).
+function terrenoSaltos(a, r, b) {
+  const d1 = R.distanciaKm(a, r), d2 = R.distanciaKm(r, b);
+  if (estado.terreno === 'obstaculo') {
+    const o = estado.obstaculo;
+    return [{ modo: 'obstaculo', obstaculo: { d: o.d, z: o.z } }, { modo: 'obstaculo', obstaculo: { d: o.d - d1, z: o.z } }];
+  }
+  if (estado.terreno === 'pendiente') {
+    const p = estado.pendiente, zR = p.a + ((p.b - p.a) * d1) / (d1 + d2);
+    return [{ modo: 'pendiente', cotas: { a: p.a, b: zR } }, { modo: 'pendiente', cotas: { a: zR, b: p.b } }];
+  }
+  return [{ modo: estado.terreno }, { modo: estado.terreno }];
+}
+async function descargarPerfilesR(ctl) {
+  const a = { ...estado.a }, b = { ...estado.b }, r = { lat: estado.r.lat, lon: estado.r.lon };
+  if (R.distanciaKm(a, r) < 0.05 || R.distanciaKm(r, b) < 0.05) {
+    grafico.mensaje('El repetidor R está demasiado cerca de A o de B. Sepáralo en el mapa.');
+    return;
+  }
+  const real = estado.terreno === 'ign';
+  const clave = claveTerreno();
+  const t = terrenoSaltos(a, r, b);
+  $('#app').classList.add('cargando');
+  grafico.mensaje(real ? 'Descargando el relieve del IGN de los dos saltos…' : 'Preparando los perfiles teóricos de los dos saltos…');
+  const prog = [0, 0];
+  try {
+    const ps = await Promise.all([[a, r, t[0]], [r, b, t[1]]].map(([x, y, tt], i) => obtenerPerfil(x, y, {
+      modo: tt.modo, obstaculo: tt.obstaculo, cotas: tt.cotas, señal: ctl.signal,
+      alProgreso: (v) => { prog[i] = v; grafico.mensaje(`Descargando el relieve del IGN de los dos saltos… ${Math.round(((prog[0] + prog[1]) / 2) * 100)} %`); },
+    })));
+    if (ctl.signal.aborted) return;
+    for (const p of ps) p.clave = clave;
+    perfilesR = ps;
+    recalcular();
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    perfilesR = [null, null];
+    grafico.mensaje(`No se pudo obtener el relieve: ${e.message}`);
+    pintarFuente(null, [`No se pudo obtener el relieve (${e.message}). Comprueba la conexión a internet o elige el relieve «Plano teórico (ejercicios)».`]);
+  } finally {
+    if (controlDescarga === ctl) $('#app').classList.remove('cargando');
+  }
+}
+// El perfil de un salto vale si corresponde a sus extremos actuales y al relieve elegido
+const vigenteSalto = (p, a, b) => !!p && p.puntos.length > 1 &&
+  Math.abs(p.puntos[0].lat - a.lat) < 1e-6 && Math.abs(p.puntos[0].lon - a.lon) < 1e-6 &&
+  Math.abs(p.puntos[p.puntos.length - 1].lat - b.lat) < 1e-6 && Math.abs(p.puntos[p.puntos.length - 1].lon - b.lon) < 1e-6 &&
+  p.clave === claveTerreno();
+
+// Extremos del enlace (o del salto que se ve) para los deslizadores y la altura mínima: nombre y altura
+function extremosSalto() {
+  const lado = (n, o, k) => ({ n, get: () => o[k], set: (h) => { o[k] = h; } });
+  if (!repEf()) return [lado('A', estado.a, 'h'), lado('B', estado.b, 'h')];
+  return salto() === 1 ? [lado('A', estado.a, 'h'), lado('R (hacia A)', estado.r, 'hA')] : [lado('R (hacia B)', estado.r, 'hB'), lado('B', estado.b, 'h')];
+}
+
+// Marcadores A, B y R y la línea del enlace (A–R–B con el repetidor)
+function pintarMarcadores() {
+  mapa.ponerMarcador('A', estado.a, 'A');
+  mapa.ponerMarcador('B', estado.b, 'B');
+  const conR = repEf();
+  if (conR) mapa.ponerMarcador('R', estado.r, 'R'); else mapa.quitarMarcador('R');
+  mapa.ponerLinea(estado.a, estado.b, conR ? estado.r : null);
+  $$('.colocar button[data-id="R"]').forEach((x) => { x.hidden = !conR; });
+  if (!conR && estado.colocar === 'R') ponerColocar('ninguno');
+}
+
+// Campos de R: [id, clave, decimales, mínimo, máximo, se puede dejar vacío]
+const REP_CAMPOS = [
+  ['rep-nombre', 'nombre'], ['rep-lat', 'lat', 6, -85, 85], ['rep-lon', 'lon', 6, -180, 180],
+  ['rep-ha', 'hA', 1, 0, 500], ['rep-hb', 'hB', 1, 0, 500], ['rep-ga', 'gA', 2, -10, 70], ['rep-gb', 'gB', 2, -10, 70],
+  ['rep-la', 'lA', 2, 0, 100], ['rep-lb', 'lB', 2, 0, 100],
+  ['rep-sens', 'sens', 2, -160, 0, true], ['rep-p', 'p', 2, -100, 80, true], ['rep-f2', 'f2', 4, 1, 300000, true],
+];
+function escribirRepetidor(excepto) {
+  const r = estado?.r;
+  if (!r) return;
+  // En los ejercicios aleatorios y de cobertura no hay repetidor (sus enunciados son enlaces A–B)
+  const sinRep = !!estado.generado || !!estado.ejcob;
+  $$('.rep-casilla').forEach((x) => { x.hidden = sinRep; });
+  $$('.rep-activo').forEach((x) => { x.checked = !!r.activo; });
+  $('#rep-campos').hidden = !r.activo || sinRep;
+  for (const [id, k, dec] of REP_CAMPOS) {
+    const el = document.getElementById(id);
+    if (!el || el === excepto) continue;
+    el.value = dec == null ? r[k] : fe(r[k], dec);
+  }
+  $('#rep-sens').placeholder = `la sensibilidad: ${f(estado.sens, 1)}`;
+  $('#rep-p').placeholder = `la de A: ${f(R.potenciaDbm(estado.p.v, estado.p.u), 1)}`;
+  $('#rep-f2').placeholder = `la del enlace: ${f(R.aMHz(estado.f.v, estado.f.u), 0)}`;
+}
+$('#rep-campos').addEventListener('input', (ev) => {
+  const el = ev.target;
+  const def = REP_CAMPOS.find(([id]) => id === el.id);
+  if (!def || el.readOnly) return;
+  const [, k, dec, lo, hi, opcional] = def;
+  const r = estado.r;
+  if (dec == null) { r[k] = el.value.trim().slice(0, 60) || 'R'; recalcular(); return; }
+  if (opcional && el.value.trim() === '') { errorCampo(el, ''); r[k] = null; recalcular(); return; }
+  const v = R.leerNumero(el.value);
+  const msg = !isFinite(v) ? 'Escribe un número' : v < lo || v > hi ? `Valor fuera de rango (${lo} a ${hi})` : '';
+  errorCampo(el, msg);
+  if (msg) return;
+  r[k] = v;
+  if (k === 'lat' || k === 'lon') { moverSitio('R', { lat: r.lat, lon: r.lon }, true, el); return; }
+  if (k === 'hA' || k === 'hB') sincronizarDeslizadores();
+  recalcular();
+});
+function ponerRepetidor(si) {
+  const r = estado.r;
+  let nuevo = false;
+  if (si && r.lat == null) {
+    const m = R.puntoEnTrayecto(estado.a, estado.b, 0.5);
+    r.lat = +m.lat.toFixed(6); r.lon = +m.lon.toFixed(6);
+    nuevo = true;
+  }
+  r.activo = !!si;
+  if (si) contar('repetidor-activado', 'Repetidor activo A–R–B');
+  escribirFormulario();
+  dia?.pintar();
+  pintarMarcadores();
+  pedirPerfil(0);
+  recalcular();
+  if (si) toast(nuevo ? 'Repetidor R a mitad de camino entre A y B: elige R en «Mover» y toca el mapa para situarlo.' : 'Enlace con repetidor activo A–R–B.');
+  else toast('Sin repetidor: enlace directo A–B.');
+}
+$$('.rep-activo').forEach((x) => x.addEventListener('change', (ev) => ponerRepetidor(ev.target.checked)));
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('.rep-saltos button[data-salto]');
+  if (!b || !estado.r) return;
+  estado.r.ver = +b.dataset.salto === 2 ? 2 : 1;
+  sincronizarDeslizadores();
+  recalcular();
+});
 
 // ---------------------------------------------------------------------
 // Cálculo y pintado
@@ -593,6 +755,21 @@ function aplicarDiagramas() {
       if (fija && document.activeElement !== campo) campo.value = fe(estado[s].g, 2);
     }
   }
+  // Versión 1.7.4: antenas de R (la de B a la frecuencia del 2.º salto)
+  const r = estado.r;
+  if (!r) return;
+  for (const [k, dk, id, fq] of [['gA', 'dA', 'rep-ga', fMHz], ['gB', 'dB', 'rep-gb', r.f2 ?? fMHz]]) {
+    const d = r[dk], campo = document.getElementById(id);
+    let fija = false;
+    if (d && repEf() && !estado.ejercicio && (d.origen === 'fijo' || (d.origen === 'archivo' && Number.isFinite(d.gmax)))) {
+      try { r[k] = Math.round(DG.gananciaMaxima(d, fq, r[k], estado.itm.pol) * 100) / 100; fija = true; } catch { /* cortes no válidos */ }
+    }
+    if (campo) {
+      campo.readOnly = fija;
+      campo.title = fija ? 'Ganancia del diagrama de radiación (tarjeta «Antenas»)' : '';
+      if (fija && document.activeElement !== campo) campo.value = fe(r[k], 2);
+    }
+  }
 }
 // Versión 1.5.7: los ejercicios de los niveles 10 y 11 (orientación de antenas) sí usan los diagramas
 const antenasEnEjercicio = () => !!estado.ejercicio && estado.generado?.n >= 10;
@@ -600,33 +777,12 @@ const antenasEnEjercicio = () => !!estado.ejercicio && estado.generado?.n >= 10;
 // salvo los de los niveles 10 y 11)
 function antenasActuales(e, dKm, vigente) {
   if (estado.ejercicio && !antenasEnEjercicio()) return null;
-  const pts = vigente ? perfil.puntos : null;
-  const zA = pts ? (pts.find((p) => p.z != null)?.z ?? 0) : 0, zB = pts ? ([...pts].reverse().find((p) => p.z != null)?.z ?? 0) : 0;
-  const geo = geometriaEnlace({ lat: estado.a.lat, lon: estado.a.lon, cota: zA, h: e.hA }, { lat: estado.b.lat, lon: estado.b.lon, cota: zB, h: e.hB },
-    e.k, estado.a.apunt, estado.b.apunt);
-  const avisos = [];
-  if (!vigente) avisos.push('Sin el perfil del terreno, las elevaciones se calculan con las cotas a 0 m (provisional).');
-  const lado = (s) => {
-    const d = estado[s].diag, pol = polDe(s), gmaxDatos = estado[s].g;
-    const dir = s === 'a' ? geo.dirA : geo.dirB;
-    let g;
-    try { g = DG.gananciaHacia(d && d.origen === 'norma' ? { ...d, xpd: estado.xpd } : d, e.fMHz, gmaxDatos, dir, pol, estado.xpd); }
-    catch (err) { avisos.push(`Antena ${s.toUpperCase()}: ${err.message}`); g = DG.gananciaHacia(null, e.fMHz, gmaxDatos, dir, pol, estado.xpd); }
-    if (!Number.isFinite(g.co)) { avisos.push(`Antena ${s.toUpperCase()}: el diagrama no da ganancia a esta frecuencia; se usa la de la tabla.`); g = DG.gananciaHacia(null, e.fMHz, gmaxDatos, dir, pol, estado.xpd); }
-    for (const a of g.avisos || []) avisos.push(`Antena ${s.toUpperCase()}: ${a}`);
-    const gmax = g.gmax ?? gmaxDatos;
-    // Campo cercano: 2D²/λ con el diámetro (dado o equivalente a la ganancia, F.699-9 rec. 3)
-    const lam = R.longitudOnda(e.fMHz);
-    const Dm = d?.origen === 'norma' && d.params.fuenteDl === 'diametro' && d.params.D > 0 ? d.params.D : dlDesdeGanancia(gmax) * lam;
-    if (d && dKm * 1000 < campoLejanoM(Dm, e.fMHz)) avisos.push(`Antena ${s.toUpperCase()}: el otro extremo está en su campo cercano (d < 2D²/λ = ${f(campoLejanoM(Dm, e.fMHz), 0)} m); el diagrama no es aplicable.`);
-    if (!d && estado[s].apunt?.modo === 'manual') avisos.push(`Antena ${s.toUpperCase()}: sin diagrama, el apuntamiento a mano no cambia la ganancia.`);
-    const hacia = s === 'a' ? { az: geo.azAB, el: geo.elAB } : { az: geo.azBA, el: geo.elBA };
-    return { diag: d, pol, dir, g, gmax, Ldes: gmax - g.co, haciaAz: hacia.az, haciaEl: hacia.el, apunt: s === 'a' ? geo.apuntA : geo.apuntB };
-  };
-  const a = lado('a'), b = lado('b');
-  const activo = !!(estado.a.diag || estado.b.diag || estado.girada);
-  const lpol = a.g.co + b.g.co - DG.sumaGanancias(a.g, b.g, estado.girada);
-  return { activo, a, b, lpol, girada: estado.girada, xpd: estado.xpd, geo, avisos: [...new Set(avisos)] };
+  // Versión 1.7.4: el cálculo está en antenas.js (el mismo que usa cada salto del repetidor)
+  return antenasEnlace({
+    extA: { nombre: 'A', lat: estado.a.lat, lon: estado.a.lon, h: e.hA, g: estado.a.g, diag: estado.a.diag, apunt: estado.a.apunt, pol: polDe('a') },
+    extB: { nombre: 'B', lat: estado.b.lat, lon: estado.b.lon, h: e.hB, g: estado.b.g, diag: estado.b.diag, apunt: estado.b.apunt, pol: polDe('b') },
+    k: e.k, fMHz: e.fMHz, dKm, girada: estado.girada, xpd: estado.xpd, puntos: vigente ? perfil.puntos : null, f,
+  });
 }
 
 // Versión 1.5.6: haz de cada antena con diagrama a −3 dB en el plano horizontal (para el mapa y los planos):
@@ -634,25 +790,14 @@ function antenasActuales(e, dKm, vigente) {
 // longitud la distancia A–B. Sin diagrama (o con uno omnidireccional en el plano horizontal) no hay haz.
 function hacesDe(ant, dKm) {
   if (!ant) return [];
-  const fMHz = R.aMHz(estado.f.v, estado.f.u), out = [];
-  for (const s of ['a', 'b']) {
-    const x = ant[s], d = estado[s].diag;
-    let hz = null;
-    try { hz = DG.semihazH(d && d.origen === 'norma' ? { ...d, xpd: estado.xpd } : d, fMHz, estado[s].g, x.pol, estado.xpd); } catch { hz = null; }
-    if (!hz) continue;
-    const v = { lat: estado[s].lat, lon: estado[s].lon }, az = x.apunt.az;
-    const puntos = [v];
-    const n = Math.max(8, Math.ceil(hz.izq + hz.der));
-    for (let k = 0; k <= n; k++) puntos.push(R.destino(v, az - hz.izq + ((hz.izq + hz.der) * k) / n, dKm));
-    out.push({ id: s.toUpperCase(), az, el: x.apunt.el, izq: hz.izq, der: hz.der, ancho: hz.izq + hz.der, L: dKm, puntos,
-      nombre: !d ? '' : d.origen === 'norma' ? d.nombre : d.nombre || d.archivo || 'diagrama' });
-  }
-  return out;
+  const fMHz = R.aMHz(estado.f.v, estado.f.u);
+  return ['a', 'b'].map((s) => hazDe({ id: s.toUpperCase(), pos: estado[s], diag: estado[s].diag, g: estado[s].g, pol: ant[s].pol, xpd: estado.xpd, fMHz, apunt: ant[s].apunt, dKm })).filter(Boolean);
 }
 function pintarHaces(haces) {
   mapa.ponerHaces(estado.verHaz ? haces : null);
   const nota = $('#dia-haz-nota');
-  if (nota) nota.textContent = !estado.verHaz ? '' : haces.length ? haces.map((h) => `Haz de ${h.id}: ${f(h.ancho, 1)}° de ancho a −3 dB, centrado en ${f(h.az, 1)}°.`).join(' ')
+  const nombre = (id) => ({ RA: 'R (hacia A)', RB: 'R (hacia B)' })[id] || id;
+  if (nota) nota.textContent = !estado.verHaz ? '' : haces.length ? haces.map((h) => `Haz de ${nombre(h.id)}: ${f(h.ancho, 1)}° de ancho a −3 dB, centrado en ${f(h.az, 1)}°.`).join(' ')
     : 'Ninguna antena tiene un diagrama con haz en el plano horizontal (sin diagrama u omnidireccional): no hay haz que dibujar.';
 }
 
@@ -682,6 +827,9 @@ function recalcular() {
   guardar();
   pintarDistancia();
   mostrarOpcionesModelo();
+  pintarModoRep(repEf());
+  if (repEf()) { recalcularRep(); return; }   // versión 1.7.4: enlace con repetidor activo A–R–B
+  ultimoRep = null;
   const e = entradas();
   const dKm = R.distanciaKm(estado.a, estado.b);
 
@@ -755,8 +903,173 @@ function recalcular() {
   ej?.alRecalcular();
 }
 
+// ---------------------------------------------------------------------
+// Enlace con repetidor activo A–R–B (versión 1.7.4). Cada salto por el camino de siempre (repetidor.js,
+// comprobado === con el enlace A–B); el perfil, las tarjetas de Cálculos y la altura mínima muestran el
+// salto elegido («Salto 1 · A–R» o «Salto 2 · R–B»); el resumen, el objetivo y la capacidad, el enlace.
+// ---------------------------------------------------------------------
+function recalcularRep() {
+  const rep = estado.r, v = salto();
+  const k = R.leerK(estado.k);
+  const saltos = saltosDesdeEstado(estado, rep);
+  const avisosRep = [];
+  // Pérdidas de la línea de B a la frecuencia del 2.º salto (si es otra)
+  if (rep.f2 != null && estado.b.linea?.modo === 'calculada') {
+    const x = perdidasLinea(estado.b.linea, saltos[1].fMHz);
+    if (x.valido) saltos[1].lrx = x.total;
+    else avisosRep.push('Las pérdidas de la línea de B no se pueden calcular a la frecuencia del 2.º salto: se usan las de la frecuencia del enlace.');
+  }
+  const vig = saltos.map((x, i) => vigenteSalto(perfilesR[i], x.a, x.b));
+  const datos = disp?.datos() || null;
+  if (!datos && Object.keys(estado.disp.propios).length < 5 && !ocultando()) disp?.necesitaDatos();
+  const opc = {
+    k, modelo: modeloEf(), itm: estado.itm, gases: !!estado.gases, datos, disp: estado.disp,
+    antenas: !(estado.ejercicio && !antenasEnEjercicio()), xpd: estado.xpd, f,
+    p530: p530Ef() ? { clima: estado.altcrit.clima, obstaculo: estado.altcrit.obstaculo } : null,
+  };
+  const h = saltos.map((x, i) => calcularSalto(x, { ...opc, puntos: vig[i] ? perfilesR[i].puntos : null }));
+  const c = combinarActivo(h[0], h[1], estado.disp.objetivo === 'f1703' ? { f1703: { ...f1703Estado() } } : { objetivo: normalizarObjetivo(estado.disp.objetivo) });
+  c.avisos = avisosRep;
+  ultimoRep = c;
+
+  // Antenas de los cuatro extremos (A, R hacia A, R hacia B y B) para la tarjeta «Antenas», el mapa y la cobertura
+  const t1 = h[0].antTodas, t2 = h[1].antTodas;
+  ultimoAntenas = t1 && t2 ? { activo: !!(h[0].ant || h[1].ant), rep: true, a: t1.a, ra: t1.b, rb: t2.a, b: t2.b, lpol: t2.lpol, lpol1: t1.lpol,
+    girada: estado.girada, xpd: estado.xpd, geo: t1.geo, avisos: [...new Set([...t1.avisos, ...t2.avisos])] } : null;
+  dia?.alRecalcular();
+  const ua = ultimoAntenas;
+  const haces = !ua ? [] : [['A', estado.a, estado.a.diag, estado.a.g, ua.a, h[0]], ['RA', rep, rep.dA, rep.gA, ua.ra, h[0]], ['RB', rep, rep.dB, rep.gB, ua.rb, h[1]], ['B', estado.b, estado.b.diag, estado.b.g, ua.b, h[1]]]
+    .map(([id, pos, diag, g, x, hs]) => hazDe({ id, pos, diag, g, pol: x.pol, xpd: estado.xpd, fMHz: hs.s.fMHz, apunt: x.apunt, dKm: hs.dKm })).filter(Boolean);
+  pintarHaces(haces);
+  cob?.alRecalcular();
+  pintarNotaBasica();
+
+  // Salto que se ve
+  const hs = h[v - 1], sv = hs.s;
+  const ext = { a: v === 1 ? { ...estado.a } : { lat: rep.lat, lon: rep.lon, linea: null }, b: v === 1 ? { lat: rep.lat, lon: rep.lon, linea: null } : { ...estado.b } };
+  pintarITM(hs.modelo, hs.resModelo);
+  $('#a-cota').textContent = h[0].an ? `${f(h[0].an.zA, 1)} m` : '—';
+  $('#b-cota').textContent = h[1].an ? `${f(h[1].an.zB, 1)} m` : '—';
+  $('#rep-cota').textContent = h[0].an ? `${f(h[0].an.zB, 1)} m` : '—';
+  analisis = hs.an;
+  if (!hs.an) {
+    pintarPresupuesto(hs.e, hs.resModelo, hs.pres, null);
+    pintarDifraccion(hs.pres, null, null, hs.resModelo);
+    pintarAlturas(null);
+    mapa.ponerPuntoCritico(null);
+  } else {
+    grafico.pintar(hs.an, { ocultar: ocultando(), altura: dibujoAltura(hs.an, hs.alt), etiquetas: sv.nombres });
+    pintarAlturas(hs.alt);
+    pintarPresupuesto(hs.e, hs.resModelo, hs.pres, hs.an);
+    pintarFresnel(hs.an);
+    pintarDifraccion(hs.pres, hs.an, hs.dif, hs.resModelo);
+    pintarFuente(perfilesR[v - 1], perfilesR[v - 1].avisos);
+    mapa.ponerPuntoCritico(hs.an.peor && !ocultando() ? { lat: hs.an.peor.lat, lon: hs.an.peor.lon } : null, hs.an.estado);
+  }
+  pintarResumenRep(c);
+  pintarTablaRep(c);
+  disp?.pintar(disp.abierta() ? hs.disp : null);
+  $('#disp-rep').textContent = `Con el repetidor, los datos climáticos y los resultados de esta tarjeta son los del salto ${v} (${sv.nombres[0]} → ${sv.nombres[1]}). El objetivo de arriba es el del enlace completo: indisponibilidad U₁ + U₂ de los dos saltos.`;
+  pintarObjetivo(ocultando() ? null : c.objetivo);
+  const capR = cap?.abierta() ? capacidadSaltos(h[0], h[1], estado.cap) : null;
+  cap?.pintar(capR);
+  $('#cap-rep').textContent = 'Con el repetidor, la capacidad en cada momento es la del salto más lento: cada modulación funciona si funciona en los dos saltos (U = U₁ + U₂, con el umbral y la P.530 de cada salto). El umbral y el margen de cada fila son los del salto con menos margen.';
+
+  // Pasos: los dos saltos (con su P.530 si la tarjeta está abierta), la combinación y la capacidad
+  const pasos = [];
+  h.forEach((x, i) => {
+    const ctx = { e: x.e, a: i === 0 ? { ...estado.a } : { lat: rep.lat, lon: rep.lon, linea: null }, b: i === 0 ? { lat: rep.lat, lon: rep.lon, linea: null } : { ...estado.b },
+      dKm: x.dKm, modelo: x.modelo, resModelo: x.resModelo, pres: x.pres, gases: x.gases, ant: x.ant, an: x.an, dif: x.dif, alt: x.alt, nombres: x.s.nombres };
+    const g = `Salto ${i + 1} (${x.s.nombres[0]} → ${x.s.nombres[1]}) · `;
+    for (const p of construirPasos(ctx, f).concat(pasosDisponibilidad(disp?.abierta() ? x.disp : null, f))) pasos.push({ ...p, grupo: g + p.grupo, id: `s${i + 1}-${p.id}` });
+  });
+  pintarPasos(pasos.concat(pasosRepetidor(c, f), pasosCapacidad(capR, f)));
+  ultimoCalculo = null;
+  pintarComprobacion();
+  ultimoContexto = { e: hs.e, a: ext.a, b: ext.b, dKm: hs.dKm, modelo: hs.modelo, resModelo: hs.resModelo, pres: hs.pres, gases: hs.gases, ant: hs.ant,
+    an: hs.an, dif: hs.dif, alt: hs.alt, disp: hs.disp, obj: c.objetivo, cap: capR, perfil: perfilesR[v - 1], rep: c, saltos: h, pasos };
+  ej?.alRecalcular();
+}
+
+// Elementos de la interfaz que solo se ven con el repetidor; con él, nombres de los extremos del salto que se ve
+function pintarModoRep(on) {
+  const v = salto();
+  $$('.rep-saltos').forEach((g) => { if (!g.closest('#s-rep')) g.hidden = !on; });
+  $$('.rep-saltos button[data-salto]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.salto === v)));
+  $('#s-rep').hidden = !on;
+  $('#sum-rep').hidden = !on;
+  $('.cifras-resumen').hidden = on;
+  $('#disp-rep').hidden = !on;
+  $('#cap-rep').hidden = !on;
+  const [I, D] = extremosSalto();
+  $('#r-ha-etq').textContent = `Antena ${I.n}`;
+  $('#r-hb-etq').textContent = `Antena ${D.n}`;
+  const op = $('#altmin-var').options;
+  op[0].textContent = `${D.n}, con ${I.n} a su altura actual`;
+  op[1].textContent = `${I.n}, con ${D.n} a su altura actual`;
+  op[2].textContent = `La misma altura en ${I.n} y en ${D.n}`;
+  if (on) $('#rep-ver-texto').textContent = `El perfil (pestaña Enlace), la altura mínima y las tarjetas de abajo muestran el salto ${v} (${v === 1 ? 'A → R' : 'R → B'}).`;
+}
+
+// Peor estado de despeje de los dos saltos (para la pastilla del resumen)
+const ORDEN_DESPEJE = { despejado: 0, fresnel: 1, obstruido: 2 };
+function pintarResumenRep(c) {
+  const evs = c.saltos.map((x) => evaluarEnlace(x.pres, x.an, x.dif, f, x.resModelo));
+  const ev = evs[c.peor - 1], sp = c.saltos[c.peor - 1];
+  const nombre = (x) => `${x.s.nombres[0]} → ${x.s.nombres[1]}`;
+  const caja = $('#sum-veredicto');
+  caja.className = `veredicto-global solo-revelado ${ev.nivel === 'pendiente' ? '' : ev.nivel}`;
+  $('#sum-titulo').textContent = `Con repetidor: ${ev.titulo.charAt(0).toLowerCase()}${ev.titulo.slice(1)}`;
+  $('#sum-texto').textContent = `Manda el salto ${c.peor} (${nombre(sp)}), el de menor margen. ${ev.texto}`;
+  const ans = c.saltos.map((x) => x.an);
+  const chip = $('#chip-perfil');
+  if (ans.every(Boolean)) {
+    const peorAn = ans.reduce((m, x) => (ORDEN_DESPEJE[x.estado] > ORDEN_DESPEJE[m.estado] ? x : m));
+    chip.className = `chip solo-revelado ${{ despejado: 'bien', fresnel: 'aviso', obstruido: 'mal' }[peorAn.estado]}`;
+    chip.textContent = { despejado: 'Despejado', fresnel: 'Fresnel invadido', obstruido: 'Sin visión directa' }[peorAn.estado];
+  }
+  const fila = (t, val) => `<tr><th scope="row">${t}</th>${c.saltos.map((x, i) => `<td class="oculta${i + 1 === c.peor && /Margen/.test(t) ? ' peor' : ''}">${val(x, evs[i])}</td>`).join('')}</tr>`;
+  $('#sum-rep').innerHTML = `<table class="tabla-rep-res"><thead><tr><th></th>${c.saltos.map((x) => `<th scope="col">Salto ${x.id} · ${esc(nombre(x))}</th>`).join('')}</tr></thead><tbody>
+    ${fila('Distancia', (x) => `${f(x.dKm, x.dKm < 10 ? 2 : 1)} km`)}
+    ${fila('Pérdidas totales', (x, e) => `${f(x.resModelo.perdida + e.J, 1)} dB`)}
+    ${fila('Potencia recibida', (x, e) => `${f(x.pres.prx - e.J, 1)} dBm`)}
+    ${fila('Margen', (x, e) => `${f(e.margenCorregido, 1)} dB`)}
+    ${fila('Despeje mínimo', (x) => (x.an?.peor ? `${f(x.an.peor.relacion * 100, 0)} % de r₁` : '—'))}
+  </tbody></table>`;
+  $('#sum-nota').textContent = !ans.every(Boolean) ? 'Esperando el perfil del terreno de los dos saltos.'
+    : `Repetidor activo en ${estado.r.nombre && estado.r.nombre !== 'R' ? `R (${estado.r.nombre})` : 'R'}: el enlace funciona si funcionan los dos saltos. Margen del enlace = el del peor salto (${f(c.margen, 1)} dB).${c.avisos?.length ? ` ${c.avisos.join(' ')}` : ''}`;
+}
+
+// Tarjeta «Enlace con repetidor activo A–R–B» de Cálculos: cada salto y el enlace
+function pintarTablaRep(c) {
+  const [x1, x2] = c.saltos;
+  const evs = c.saltos.map((x) => evaluarEnlace(x.pres, x.an, x.dif, f, x.resModelo));
+  const fq = (x) => (x.s.fMHz >= 1000 ? `${f(x.s.fMHz / 1000, 3)} GHz` : `${f(x.s.fMHz, 1)} MHz`);
+  const pc = (u) => (u == null ? '—' : `${textoPorcentaje(u, f)} %`);
+  const fila = (t, a, b, en = '') => `<tr><th scope="row">${t}</th><td class="oculta">${a}</td><td class="oculta">${b}</td><td class="oculta">${en}</td></tr>`;
+  const U = (x) => (x.disp && !x.disp.pendiente && !x.disp.error ? x.disp.indisp : null);
+  $('#rep-tabla').innerHTML = `<table class="tabla-rep-res"><thead><tr><th></th><th scope="col">Salto 1 · A → R</th><th scope="col">Salto 2 · R → B</th><th scope="col">Enlace</th></tr></thead><tbody>
+    ${fila('Distancia', `${f(x1.dKm, 3)} km`, `${f(x2.dKm, 3)} km`, `${f(c.dKm, 3)} km`)}
+    ${fila('Frecuencia', fq(x1), fq(x2))}
+    ${fila('Potencia transmitida', `${f(x1.s.ptxDbm, 1)} dBm`, `${f(x2.s.ptxDbm, 1)} dBm`)}
+    ${fila('Ganancias (tx · rx)', `${f(x1.e.gtx, 1)} · ${f(x1.e.grx, 1)} dBi`, `${f(x2.e.gtx, 1)} · ${f(x2.e.grx, 1)} dBi`)}
+    ${fila('Pérdidas del trayecto', `${f(x1.resModelo.perdida + (x1.gases?.A || 0) + (x1.e.lpol || 0) + evs[0].J, 1)} dB`, `${f(x2.resModelo.perdida + (x2.gases?.A || 0) + (x2.e.lpol || 0) + evs[1].J, 1)} dB`)}
+    ${fila('Potencia recibida', `${f(x1.pres.prx - evs[0].J, 1)} dBm`, `${f(x2.pres.prx - evs[1].J, 1)} dBm`)}
+    ${fila('Umbral del receptor', `${f(x1.s.sens, 1)} dBm (R)`, `${f(x2.s.sens, 1)} dBm (B)`)}
+    ${fila('<b>Margen</b>', `<b>${f(evs[0].margenCorregido, 1)} dB</b>`, `<b>${f(evs[1].margenCorregido, 1)} dB</b>`, `<b>${f(c.margen, 1)} dB</b> (salto ${c.peor})`)}
+    ${fila('Despeje mínimo', x1.an?.peor ? `${f(x1.an.peor.relacion * 100, 0)} % de r₁` : '—', x2.an?.peor ? `${f(x2.an.peor.relacion * 100, 0)} % de r₁` : '—')}
+    ${fila('Indisponibilidad (P.530)', pc(U(x1)), pc(U(x2)), c.U == null ? '—' : `${pc(c.U)} · ${textoTiempo(c.min, f)}/año`)}
+  </tbody></table>`;
+  const ev = evs[c.peor - 1];
+  const v = $('#rep-veredicto');
+  v.className = `veredicto solo-revelado ${ev.nivel === 'pendiente' ? '' : ev.nivel}`;
+  v.innerHTML = `<b>Enlace con repetidor: ${esc(ev.titulo.charAt(0).toLowerCase() + ev.titulo.slice(1))}.</b> Manda el salto ${c.peor} (margen ${f(c.margen, 1)} dB).` +
+    (c.U != null ? ` El salto ${c.domina} consume el ${f(c.parte[c.domina - 1] * 100, 0)} % del tiempo de corte.` : '') +
+    (c.avisos?.length ? ` ${esc(c.avisos.join(' '))}` : '');
+}
+
 // Vista básica: sin el desglose de la línea y los accesorios (el total L_A, L_B sí se usa y se ve)
-const pasosVista = (pasos) => (basica() ? pasos.filter((p) => !/^linea-/.test(p.id)) : pasos);
+const pasosVista = (pasos) => (basica() ? pasos.filter((p) => !/(^|-)linea-/.test(p.id)) : pasos);
 
 // Nota de la vista básica (pestaña Datos): lo de la vista completa que sigue guardado
 function pintarNotaBasica() {
@@ -768,6 +1081,7 @@ function pintarNotaBasica() {
   if (estado.gases) guardado.push('la atenuación por gases');
   if (estado.disp.objetivo === 'f1703') guardado.push('el objetivo de disponibilidad de la UIT-R F.1703 (aquí se usa el 99,999 %)');
   if (estado.altcrit.criterio === 'p530') guardado.push('el criterio de despeje de la P.530');
+  if (estado.r?.activo) guardado.push('el repetidor R (aquí se calcula el enlace directo A–B)');
   const t = [];
   if (guardado.length) t.push(`En la vista completa están elegidos ${guardado.join(', ').replace(/, ([^,]*)$/, ' y $1')}: aquí no se aplican.`);
   const calc = ['a', 'b'].filter((s) => estado[s].linea?.modo === 'calculada').map((s) => s.toUpperCase());
@@ -789,8 +1103,9 @@ function dibujoAltura(an, alt) {
   return { yA: an.zA + Math.max(0, x.h), yB: an.zB + Math.max(0, x.h), punto: x.punto, q: x.q };
 }
 function pintarAlturas(alt) {
+  const [I, D] = extremosSalto();   // versión 1.7.4: en cada salto del repetidor, sus extremos
   const txt = (h) => (h <= 0 ? 'cualquier altura' : `${f(arriba01(h), 1)} m`);
-  const donde = (p) => `${f(p.d / 1000, 2)} km de A (cota ${f(p.z, 0)} m)`;
+  const donde = (p) => `${f(p.d / 1000, 2)} km de ${I.n} (cota ${f(p.z, 0)} m)`;
   $('#altmin-var').value = estado.altmin;
   const ac = estado.altcrit, p530 = p530Ef();
   $('#altmin-criterio').value = ac.criterio;
@@ -808,7 +1123,7 @@ function pintarAlturas(alt) {
     return;
   }
   const filas = [
-    [`B (con A a ${f(estado.a.h, 1)} m)`, alt.b], [`A (con B a ${f(estado.b.h, 1)} m)`, alt.a], ['A y B, la misma', alt.igual],
+    [`${D.n} (con ${I.n} a ${f(I.get(), 1)} m)`, alt.b], [`${I.n} (con ${D.n} a ${f(D.get(), 1)} m)`, alt.a], [`${I.n} y ${D.n}, la misma`, alt.igual],
   ];
   $('#altmin-filas').innerHTML = filas.map(([t, x]) => `<tr><td>${esc(t)}</td><td class="num"><b>${txt(x.h)}</b></td><td>${x.h <= 0 ? '— (ya despeja)' : donde(x.punto)}</td></tr>`).join('');
   const notas = [];
@@ -836,15 +1151,16 @@ $('#altmin-aplicar').addEventListener('click', () => {
   if (!alt?.b) return;
   const v = estado.altmin, h = arriba01(alt[v].h);
   if (h > 500) return;
-  if (v === 'a' || v === 'igual') estado.a.h = h;
-  if (v === 'b' || v === 'igual') estado.b.h = h;
+  const [I, D] = extremosSalto();   // versión 1.7.4: los extremos del salto que se ve
+  if (v === 'a' || v === 'igual') I.set(h);
+  if (v === 'b' || v === 'igual') D.set(h);
   escribirFormulario();
   recalcular();
   const p530 = p530Ef();
   if (p530) contar('altura-p530-aplicada', 'Altura mínima con el criterio de la P.530 aplicada');
   else contar('alturas-aplicadas', 'Altura mínima de antena aplicada');
   const cumple = p530 ? 'cumplen el criterio de despeje de la P.530' : 'despejan el 60 % de r₁';
-  toast(v === 'igual' ? `Antenas A y B a ${f(h, 1)} m: ${cumple}.` : `Antena ${v.toUpperCase()} a ${f(h, 1)} m: ${p530 ? 'cumple el criterio de despeje de la P.530' : 'despeja el 60 % de r₁'}.`);
+  toast(v === 'igual' ? `Antenas ${I.n} y ${D.n} a ${f(h, 1)} m: ${cumple}.` : `Antena ${v === 'a' ? I.n : D.n} a ${f(h, 1)} m: ${p530 ? 'cumple el criterio de despeje de la P.530' : 'despeja el 60 % de r₁'}.`);
 });
 
 function pintarPresupuesto(e, res, pres, an) {
@@ -968,20 +1284,24 @@ function pintarObjetivo(o) {
     return;
   }
   const clase = o.cumple ? 'bien' : 'mal';
+  const cada = o.saltos ? ' en cada salto' : '';   // versión 1.7.4: con el repetidor, el mismo Δ en los dos saltos
   const dif = !o.alcanzable ? '' : o.dF >= 0 ? `sobran ${f(o.dF, 1)} dB` : `faltan ${f(-o.dF, 1)} dB`;
   linea.className = `sum-obj solo-revelado ${clase}`;
   linea.innerHTML = basica()
     ? `<b>Disponibilidad (dato informativo): ${o.cumple ? 'cumple' : 'no cumple'} el objetivo ${esc(nombre)}.</b> Corte estimado por lluvia y multitrayecto: unos ${esc(textoTiempo(o.min, f))} al año (se admiten ${esc(tAdm)}).`
-    : `<b>Disponibilidad: ${o.cumple ? 'cumple' : 'no cumple'} el objetivo ${esc(nombre)}.</b> ${esc(textoTiempo(o.min, f))} al año de corte por propagación (UIT-R P.530) frente a ${esc(tAdm)} admitidos${dif ? `; ${dif} de margen` : ''}.`;
+    : `<b>Disponibilidad: ${o.cumple ? 'cumple' : 'no cumple'} el objetivo ${esc(nombre)}.</b> ${esc(textoTiempo(o.min, f))} al año de corte por propagación (UIT-R P.530${o.saltos ? ', suma de los dos saltos' : ''}) frente a ${esc(tAdm)} admitidos${dif ? `; ${dif} de margen${cada}` : ''}.`;
   const pc = (x) => `${textoPorcentaje(x, f)} %`;
   caja.innerHTML = `
-    <div class="veredicto ${clase}"><b>${o.cumple ? 'Cumple' : 'No cumple'} el objetivo ${esc(nombre)}.</b> ${o.alcanzable ? (o.dF >= 0 ? `Sobran ${f(o.dF, 1)} dB de margen.` : `Faltan ${f(-o.dF, 1)} dB de margen.`) : 'No se alcanza con el método de la P.530.'}</div>
+    <div class="veredicto ${clase}"><b>${o.cumple ? 'Cumple' : 'No cumple'} el objetivo ${esc(nombre)}.</b> ${o.alcanzable ? (o.dF >= 0 ? `Sobran ${f(o.dF, 1)} dB de margen${cada}.` : `Faltan ${f(-o.dF, 1)} dB de margen${cada}.`) : 'No se alcanza con el método de la P.530.'}</div>
     ${o.f1703 ? `<p class="nota">Objetivo de la <b>UIT-R F.1703</b> para un enlace de <b>${esc(o.f1703.nombre)}</b> de ${f(o.f1703.Lef, 1)} km${o.f1703.dKm < o.f1703.Lef ? ' (la Recomendación toma como mínimo 50 km)' : ''}: AR = ${esc(textoObjetivo(o.f1703.AR * 100, f))} (${esc(textoTiempo(o.f1703.minAR, f))} al año) y unos ${f(o.f1703.OI, 0)} cortes al año, por <b>todas las causas</b> y en cada sentido. La Recomendación no reparte ese tiempo entre la propagación y los equipos: aquí se deja el ${f(o.f1703.reparto, 0)} % para la propagación${o.f1703.reparto === 100 ? ', así que cumplirlo es una <b>condición necesaria</b> (los cortes por equipos van aparte)' : ''}. La OI no se comprueba: la P.530 no da el número de cortes.</p>` : ''}
     <dl class="cifras">
       <div><dt>Corte admitido por el objetivo</dt><dd>${pc(o.Uobj)} · ${esc(tAdm)} al año</dd></div>
       <div><dt>Corte por propagación (P.530)</dt><dd>${pc(o.U)} · ${esc(textoTiempo(o.min, f))} al año</dd></div>
-      <div><dt>Margen F</dt><dd>${f(o.F, 1)} dB</dd></div>
-      <div><dt>Margen necesario F<sub>nec</sub></dt><dd>${o.alcanzable ? `${f(o.Fnec, 1)} dB` : '—'}</dd></div>
+      ${o.saltos ? `<div><dt>Corte de cada salto (U<sub>1</sub> · U<sub>2</sub>)</dt><dd>${pc(o.U1)} · ${pc(o.U2)}</dd></div>
+      <div><dt>Margen F de cada salto</dt><dd>${f(o.F1, 1)} · ${f(o.F2, 1)} dB</dd></div>
+      <div><dt>Margen necesario (mismo Δ en cada salto)</dt><dd>${o.alcanzable ? `${f(o.F1 - o.dF, 1)} · ${f(o.F2 - o.dF, 1)} dB` : '—'}</dd></div>`
+    : `<div><dt>Margen F</dt><dd>${f(o.F, 1)} dB</dd></div>
+      <div><dt>Margen necesario F<sub>nec</sub></dt><dd>${o.alcanzable ? `${f(o.Fnec, 1)} dB` : '—'}</dd></div>`}
     </dl>
     <p class="nota">Con el margen actual, el corte se debe sobre todo ${o.domina === 'lluvia' ? 'a la lluvia' : 'al multitrayecto'}. El objetivo se elige en <b>Datos</b>.${o.f1703 ? '' : ' El 99,999 % («cinco nueves») es un criterio de diseño habitual del sector, no un valor de la UIT; aquí se compara solo con los cortes por propagación (los de los equipos, la alimentación o el mantenimiento van aparte).'}</p>
     ${o.avisos.length ? `<p class="aviso-texto">⚠ ${o.avisos.map(esc).join('<br>⚠ ')}</p>` : ''}`;
@@ -1123,7 +1443,7 @@ function pintarComprobacion() {
   if (estado.generado) { $('#comprobacion').hidden = true; return; }   // lo pinta ejercicios-ui.js
   const ej = EJEMPLOS[estado.ejemplo];
   const caja = $('#comprobacion');
-  $('#enunciado').hidden = !ej;
+  $('#enunciado').hidden = !ej || repEf();   // versión 1.7.4: con el repetidor ya no es el enunciado del ejemplo
   if (ej) { $('#enunciado-titulo').textContent = ej.titulo; $('#enunciado-texto').textContent = ej.descripcion; }
   if (!ej?.esperado || !ultimoCalculo) { caja.hidden = true; return; }
   caja.hidden = false;
@@ -1142,6 +1462,7 @@ function listoParaExportar(necesitaPerfil) {
   if (ocultando()) { toast('En modo ejercicio, pulsa antes «Comprobar resultados».'); return false; }
   if ($('#app').classList.contains('cargando')) { toast('Espera a que termine de descargarse el relieve del terreno.'); return false; }
   if (!ultimoContexto) { toast('Todavía no hay resultados que exportar.'); return false; }
+  if (ultimoContexto.rep) { toast('Con el repetidor activo, el informe CSV, el perfil y los planos todavía no incluyen R: desmarca «Con repetidor R» para descargar el enlace directo A–B.'); return false; }
   if (necesitaPerfil && !ultimoContexto.an) { toast('No hay perfil del terreno disponible para exportar.'); return false; }
   return true;
 }
@@ -1264,6 +1585,8 @@ function ponerVista(v) {
   aplicarVista();
   dia?.pintar();
   escribirFormulario();
+  pintarMarcadores();             // versión 1.7.4: el repetidor solo en la vista completa
+  if (estado.r?.activo) pedirPerfil(0);
   recalcular();
   ej?.alCambiarVista();
   return true;
@@ -1298,6 +1621,7 @@ function cargarEjemplo(id) {
   if (!EJEMPLOS[id].esperado) estado.modelo = modelo;
   revelado = false;
   perfil = null;
+  perfilesR = [null, null];
   aplicarEstado();
   toast(`Ejemplo cargado: ${EJEMPLOS[id].titulo}`);
 }
@@ -1431,10 +1755,8 @@ function aplicarEstado() {
   ponerColocar(estado.colocar || 'ninguno');
   $('#pl-formato').value = estado.plano.formato;
   $('#pl-exag').value = String(estado.plano.exag);
-  mapa.ponerMarcador('A', estado.a, 'A');
-  mapa.ponerMarcador('B', estado.b, 'B');
-  mapa.ponerLinea(estado.a, estado.b);
-  mapa.encuadrar([estado.a, estado.b], 40);
+  pintarMarcadores();
+  mapa.encuadrar(repEf() ? [estado.a, estado.r, estado.b] : [estado.a, estado.b], 40);
   pintarDistancia();
   pedirPerfil(0);
   recalcular();
@@ -1515,6 +1837,9 @@ dia = iniciarDiagramas({
   pol: () => estado.itm.pol,
   resultado: () => ultimoAntenas,
   basica,
+  // Versión 1.7.4: antenas de R; la de R hacia B y la B, a la frecuencia del 2.º salto
+  repetidor: () => repEf(),
+  fMHzLado: (s) => (repEf() && (s === 'rb' || s === 'b') && estado.r.f2 != null ? estado.r.f2 : R.aMHz(estado.f.v, estado.f.u)),
   leerNumero: R.leerNumero,
   recalcular() { recalcular(); escribirFormulario(document.activeElement); },
 });
@@ -1563,6 +1888,7 @@ ej = iniciarEjercicios({
     estado = validar({ ...copiaEjemplo('teorico'), ejemplo: null, plano, itm, cobertura, ...p });
     revelado = false;
     perfil = null;
+    perfilesR = [null, null];
     aplicarEstado();
   },
   // «Estudiar» un punto del ejercicio de cobertura: B en el punto con la antena del mapa
@@ -1589,4 +1915,4 @@ if (configPendiente) ej.pedirId({ tipo: 'aleatorio', cfg: configPendiente });
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* sin modo sin conexión */ });
 }
-window.__app = { get estado() { return estado; }, get analisis() { return analisis; }, get perfil() { return perfil; }, get calculo() { return ultimoCalculo; }, get contexto() { return ultimoContexto; }, mapa, get cobertura() { return cob; }, get ejercicios() { return ej; }, get revelado() { return revelado; }, enlaceCompartir, recalcular, get vista() { return vista; }, ponerVista };
+window.__app = { get estado() { return estado; }, get analisis() { return analisis; }, get perfil() { return perfil; }, get calculo() { return ultimoCalculo; }, get contexto() { return ultimoContexto; }, mapa, get cobertura() { return cob; }, get ejercicios() { return ej; }, get revelado() { return revelado; }, enlaceCompartir, recalcular, get vista() { return vista; }, ponerVista, get rep() { return ultimoRep; }, get perfilesR() { return perfilesR; }, get antenas() { return ultimoAntenas; } };

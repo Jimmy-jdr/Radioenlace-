@@ -19,6 +19,7 @@
   --tierra-borde: #7a6236;
   --a: #1257d6;
   --b: #d9480f;
+  --rep: #0d7d5e;
   --bien: #11795a;
   --aviso: #a86200;
   --mal: #c62a3a;
@@ -32,7 +33,7 @@
   :root {
     --fondo: #0c1316; --papel: #152027; --tinta: #e5edf0; --suave: #9db0b8; --linea: #2a3940; --campo: #0f191e;
     --cab: #08161d; --senal: #6aa8ff; --fresnel: rgba(106, 168, 255, .14); --tierra: #6e5a37; --tierra-borde: #c9ad79;
-    --a: #6aa8ff; --b: #ff8a5b; --bien: #4fd1a1; --aviso: #f0b44c; --mal: #ff6b78;
+    --a: #6aa8ff; --b: #ff8a5b; --rep: #2fbf8f; --bien: #4fd1a1; --aviso: #f0b44c; --mal: #ff6b78;
     --sombra: 0 1px 2px rgba(0, 0, 0, .3);
   }
 }
@@ -788,3 +789,30 @@ body.basica .solo-completa, body.basica .solo-completa-i { display: none !import
 .mapa-haz-a { fill: rgba(18, 87, 214, .16); stroke: #1257d6; }
 .mapa-haz-b { fill: rgba(217, 72, 15, .16); stroke: #d9480f; }
 #dia-haz-nota:empty { display: none; }
+
+/* ---------- Versión 1.7.4: repetidor activo A–R–B ---------- */
+.marcador-r span { background: var(--rep); }
+i.pastilla-r { background: var(--rep); }
+.colocar button[aria-pressed="true"].pastilla-r { background: var(--rep); border-color: var(--rep); color: #fff; }
+.mapa-linea-2 { stroke: var(--senal); }
+.mapa-haz-r { fill: rgba(13, 125, 94, .16); stroke: #0d7d5e; }
+.rep-casilla { margin-top: 6px; }
+.rep-datos { margin: 12px 0 4px; padding-top: 8px; border-top: 1px solid var(--linea); }
+.rep-datos .tabla-rep { margin-top: 8px; }
+.rep-ancho { grid-column: span 2; }
+.rep-radio { margin-top: 10px; }
+.rep-saltos { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.rep-saltos button {
+  min-height: 40px; padding: 0 12px; border-radius: 99px; border: 2px solid var(--linea); background: var(--campo); color: var(--tinta);
+  font-weight: 700; font-size: 14px;
+}
+.rep-saltos button[aria-pressed="true"] { background: var(--rep); border-color: var(--rep); color: #fff; }
+.rep-ver { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--suave); }
+.tabla-rep-res { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tabla-rep-res th, .tabla-rep-res td { padding: 6px 6px; border-bottom: 1px solid var(--linea); text-align: right; }
+.tabla-rep-res th:first-child, .tabla-rep-res td:first-child { text-align: left; }
+.tabla-rep-res thead th { font-size: 13px; color: var(--suave); font-weight: 700; }
+.tabla-rep-res tr.peor td, .tabla-rep-res td.peor { font-weight: 700; }
+.sum-rep { margin-top: 4px; }
+.rep-nota { margin-top: 6px; }
+@media (max-width: 420px) { .tabla-rep-res { font-size: 13px; } .tabla-rep-res th, .tabla-rep-res td { padding: 5px 3px; } }

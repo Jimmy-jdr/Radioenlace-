@@ -13,6 +13,15 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.7.4',
+    puntos: [
+      'Enlace con repetidor activo A–R–B: marca «Con repetidor R» (pestaña Enlace o Datos), sitúa R con «Mover: R» y escribe sus datos en Datos (alturas, ganancias y pérdidas de sus dos antenas; umbral, potencia y frecuencia del 2.º salto).',
+      'Dos perfiles, uno por salto, con su Fresnel, su difracción y su altura mínima: elige «Salto 1 · A–R» o «Salto 2 · R–B».',
+      'Resultado del enlace: margen del peor salto, indisponibilidad suma de las dos frente al objetivo de Datos, dB que faltan o sobran en cada salto y capacidad del salto más lento; cada salto, paso a paso en Cálculos.',
+      'Las antenas de R admiten diagramas de radiación y apuntamiento, y A y B apuntan a R.',
+    ],
+  },
+  {
     version: '1.7.3',
     puntos: [
       'Capacidad según la modulación: si su objetivo no coincide con el de Datos, la tarjeta lo dice y ofrece «Usar el objetivo de Datos».',

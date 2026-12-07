@@ -13,6 +13,8 @@ function cientifica(x, f) {
 
 export function construirPasos(ctx, f) {
   const { e, a, b, dKm, modelo, resModelo, pres, an } = ctx;
+  // Versión 1.7.4: nombres de los extremos (en cada salto del repetidor, «A» y «R» o «R» y «B»)
+  const [nA, nB] = ctx.nombres || ['A', 'B'];
   const pasos = [];
   const lam = longitudOnda(e.fMHz);
 
@@ -20,7 +22,7 @@ export function construirPasos(ctx, f) {
   pasos.push({
     grupo: 'Datos de partida',
     id: 'distancia',
-    titulo: 'Distancia entre A y B (d)',
+    titulo: `Distancia entre ${nA} y ${nB} (d)`,
     corta: 'd: fórmula del semiverseno (Tierra esférica)',
     formula: 'd = 2·R·arcsen√( sen²(Δφ/2) + cos φ<sub>A</sub>·cos φ<sub>B</sub>·sen²(Δλ/2) )',
     sustitucion: `R = ${f(R_TIERRA_KM, 0)} km; φ<sub>A</sub> = ${f(a.lat, 5)}°, φ<sub>B</sub> = ${f(b.lat, 5)}°; Δφ = ${f(dphi, 5)}°, Δλ = ${f(dlam, 5)}°`,
@@ -95,14 +97,14 @@ export function construirPasos(ctx, f) {
     const lin = (s, o) => {
       const x = ant[s], d = x.diag;
       const nom = !d ? 'sin diagrama' : d.origen === 'norma' ? d.nombre : d.origen === 'fijo' ? 'ganancia recibida en el enlace' : `archivo ${d.archivo || d.nombre}`;
-      return `${s.toUpperCase()} (${nom}): hacia ${o} rumbo ${f(x.haciaAz, 2)}° y elevación ${f(x.haciaEl, 3)}°; apunta a ${f(x.apunt.az, 2)}° / ${f(x.apunt.el, 3)}°; ψ = ${f(x.dir.psi, 3)}°; G = ${f(x.g.co, 2)} dBi de ${f(x.gmax, 2)} dBi (L<sub>des</sub> = ${f(x.Ldes, 2)} dB)`;
+      return `${s === 'a' ? nA : nB} (${nom}): hacia ${o} rumbo ${f(x.haciaAz, 2)}° y elevación ${f(x.haciaEl, 3)}°; apunta a ${f(x.apunt.az, 2)}° / ${f(x.apunt.el, 3)}°; ψ = ${f(x.dir.psi, 3)}°; G = ${f(x.g.co, 2)} dBi de ${f(x.gmax, 2)} dBi (L<sub>des</sub> = ${f(x.Ldes, 2)} dB)`;
     };
     pasos.push({
       grupo: 'Presupuesto del enlace',
       id: 'antenas',
       titulo: 'Ganancia de cada antena hacia el otro extremo',
       corta: 'G = G(φ′, θ′); L<sub>des</sub> = G<sub>máx</sub> − G',
-      datos: `${lin('a', 'B')}. ${lin('b', 'A')}.`,
+      datos: `${lin('a', nB)}. ${lin('b', nA)}.`,
       datosOcultos: true,   // versión 1.5.7: en los ejercicios de los niveles 10 y 11 son resultados (ψ, G, L_des)
       formula: 'θ = atan2(r<sub>B</sub>·cos γ − r<sub>A</sub>, r<sub>B</sub>·sen γ), r = kR + cota + h, γ = d/(kR) (ángulo en el centro de la Tierra), θ ≈ Δh/d − d/(2kR) (rad);  cos ψ = cos φ′·cos θ′' +
         (ant.girada || Math.abs(ant.lpol) >= 0.005 ? ';  G<sub>A</sub> + G<sub>B</sub> con polarización: 10·log(10<sup>(G<sub>A,co</sub>+G<sub>B,x</sub>)/10</sup> + 10<sup>(G<sub>A,x</sub>+G<sub>B,co</sub>)/10</sup>)  (UIT-R F.699-9, rec. 7.1)' : ''),
@@ -179,7 +181,7 @@ export function construirPasos(ctx, f) {
       id: 'peor',
       titulo: 'Despeje en el punto más comprometido',
       corta: 'c / r<sub>1</sub> ≥ 0,6',
-      datos: `d<sub>1</sub> = ${f(p.d / 1000, 3)} km desde A; cota del terreno z = ${f(p.z, 2)} m; d = ${f(an.D / 1000, 3)} km`,
+      datos: `d<sub>1</sub> = ${f(p.d / 1000, 3)} km desde ${nA}; cota del terreno z = ${f(p.z, 2)} m; d = ${f(an.D / 1000, 3)} km`,
       formula: 'y<sub>LOS</sub> = y<sub>A</sub> + (y<sub>B</sub> − y<sub>A</sub>)·d<sub>1</sub>/d ;  c = y<sub>LOS</sub> − (z + h) ;  despeje = c / r<sub>1</sub>',
       sustitucion:
         `d<sub>1</sub> = ${f(p.d / 1000, 3)} km; y<sub>A</sub> = ${f(an.zA, 1)} + ${f(e.hA, 1)} = ${f(an.yA, 1)} m; y<sub>B</sub> = ${f(an.zB, 1)} + ${f(e.hB, 1)} = ${f(an.yB, 1)} m<br>` +
@@ -198,14 +200,14 @@ export function construirPasos(ctx, f) {
     pasos.push({
       grupo: 'Altura mínima de las antenas',
       id: 'altmin',
-      titulo: 'Altura mínima de la antena B para despejar el 60 % de r<sub>1</sub>',
+      titulo: `Altura mínima de la antena ${nB} para despejar el 60 % de r<sub>1</sub>`,
       corta: 'y<sub>B</sub> ≥ (z + h + 0,6·r<sub>1</sub> − y<sub>A</sub>·(1 − t)) / t',
-      datos: `Antena A a ${f(e.hA, 1)} m (y<sub>A</sub> = ${f(an.yA, 2)} m). Punto que limita: d<sub>1</sub> = ${f(pb.d / 1000, 3)} km, t = d<sub>1</sub>/d = ${f(t, 4)}`,
+      datos: `Antena ${nA} a ${f(e.hA, 1)} m (y<sub>A</sub> = ${f(an.yA, 2)} m). Punto que limita: d<sub>1</sub> = ${f(pb.d / 1000, 3)} km, t = d<sub>1</sub>/d = ${f(t, 4)}`,
       formula: 'y<sub>A</sub>·(1 − t) + y<sub>B</sub>·t ≥ z + h + 0,6·r<sub>1</sub> en cada punto  →  y<sub>B,mín</sub> = máx [ (z + h + 0,6·r<sub>1</sub> − y<sub>A</sub>·(1 − t)) / t ] ;  h<sub>B,mín</sub> = y<sub>B,mín</sub> − z<sub>B</sub>',
       sustitucion: `z + h + 0,6·r<sub>1</sub> = ${f(pb.z, 2)} + ${f(pb.flecha, 2)} + 0,6 · ${f(pb.r1, 2)} = ${f(alt.b.q, 2)} m<br>` +
         `y<sub>B,mín</sub> = (${f(alt.b.q, 2)} − ${f(an.yA, 2)} · ${f(1 - t, 4)}) / ${f(t, 4)} = ${f(alt.b.y, 2)} m ;  h<sub>B,mín</sub> = ${f(alt.b.y, 2)} − ${f(an.zB, 2)}`,
       resultado: `h<sub>B,mín</sub> = ${txt(alt.b.h)}`,
-      nota: `La flecha h y r<sub>1</sub> no dependen de las alturas de las antenas, así que la condición es lineal y la altura mínima es exacta (no hay que tantear). Se aplica en todos los puntos del perfil y manda el más exigente. Con B a su altura actual, A necesitaría ${txt(alt.a.h)}; con la misma altura en los dos extremos, ${txt(alt.igual.h)}. Criterio del 60 %: UIT-R P.530, § 2.2.2.`,
+      nota: `La flecha h y r<sub>1</sub> no dependen de las alturas de las antenas, así que la condición es lineal y la altura mínima es exacta (no hay que tantear). Se aplica en todos los puntos del perfil y manda el más exigente. Con ${nB} a su altura actual, ${nA} necesitaría ${txt(alt.a.h)}; con la misma altura en los dos extremos, ${txt(alt.igual.h)}. Criterio del 60 %: UIT-R P.530, § 2.2.2.`,
     });
   }
 

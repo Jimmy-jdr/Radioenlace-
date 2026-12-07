@@ -70,6 +70,7 @@
           <span>Mover</span>
           <button type="button" data-id="A" aria-pressed="false" class="pastilla-a">A</button>
           <button type="button" data-id="B" aria-pressed="false" class="pastilla-b">B</button>
+          <button type="button" data-id="R" aria-pressed="false" class="pastilla-r" hidden>R</button>
           <button type="button" data-id="ninguno" aria-pressed="true" class="pastilla-n">Ninguno</button>
         </div>
       </div>
@@ -80,6 +81,8 @@
         <span class="extremo"><i class="pastilla-b">B</i><span id="resumen-b"></span></span>
       </div>
       <p class="pista" id="pista-mapa">Elige <b>A</b> o <b>B</b> y toca el mapa (o arrastra ese marcador) para moverlo. Con <b>Ninguno</b> puedes desplazar el mapa sin mover los puntos y, si hay un mapa de cobertura, tocarlo para ver los datos de cada píxel.</p>
+      <!-- Versión 1.7.4: repetidor activo A–R–B -->
+      <label class="interruptor rep-casilla solo-completa"><input type="checkbox" class="rep-activo" id="rep-activo"> Con repetidor R (activo: recibe, regenera y retransmite)</label>
 
       <details id="cobertura" class="cobertura">
         <summary><span class="cob-tit">Mapa de cobertura</span><span id="cob-chip" class="chip solo-revelado" hidden></span></summary>
@@ -136,13 +139,15 @@
           <div><dt>Margen</dt><dd id="sum-margen" class="oculta">—</dd></div>
           <div><dt>Despeje mínimo</dt><dd id="sum-despeje" class="oculta">—</dd></div>
         </dl>
+        <div id="sum-rep" class="sum-rep" hidden></div>
         <p id="sum-nota" class="nota solo-revelado"></p>
         <p id="sum-obj" class="sum-obj solo-revelado" hidden></p>
         <a href="#calculos" class="enlace-vista">Ver los cálculos paso a paso <span aria-hidden="true">→</span></a>
       </section>
 
       <section id="s-perfil" class="tarjeta area-perfil">
-        <div class="tarjeta-cab"><h2>Perfil del trayecto</h2></div>
+        <div class="tarjeta-cab"><h2>Perfil del trayecto</h2>
+          <div class="rep-saltos" role="group" aria-label="Salto del repetidor que se muestra" hidden><button type="button" data-salto="1" aria-pressed="true">Salto 1 · A–R</button><button type="button" data-salto="2" aria-pressed="false">Salto 2 · R–B</button></div></div>
         <div id="aviso-perfil" class="aviso-perfil solo-revelado" role="status" hidden></div>
       <div id="grafico"></div>
       <ul class="leyenda">
@@ -156,8 +161,8 @@
         <li id="ley-altmin" hidden><i class="l-altmin"></i>Altura mínima (60 %)</li>
       </ul>
       <div class="rapidos">
-        <label><span>Antena A</span><input id="r-ha" type="range" min="0" max="120" step="1"><b id="v-ha"></b></label>
-        <label><span>Antena B</span><input id="r-hb" type="range" min="0" max="120" step="1"><b id="v-hb"></b></label>
+        <label><span id="r-ha-etq">Antena A</span><input id="r-ha" type="range" min="0" max="120" step="1"><b id="v-ha"></b></label>
+        <label><span id="r-hb-etq">Antena B</span><input id="r-hb" type="range" min="0" max="120" step="1"><b id="v-hb"></b></label>
         <label><span>Frecuencia</span><input id="r-f" type="range" min="0" max="1000" step="1"><b id="v-f"></b></label>
       </div>
       <details id="altmin" class="altmin">
@@ -243,6 +248,51 @@
           <div class="campo"><input id="b-l" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Pérdidas del lado B (dB)"><small class="error"></small></div>
         </div>
 
+        <!-- Versión 1.7.4: repetidor activo A–R–B (datos de R) -->
+        <section id="rep-datos" class="rep-datos solo-completa" aria-labelledby="rep-tit">
+          <h3 id="rep-tit" class="oculto">Repetidor R</h3>
+          <label class="interruptor rep-casilla"><input type="checkbox" class="rep-activo" id="rep-activo-d"> Con repetidor R (activo: recibe, regenera y retransmite)</label>
+          <div id="rep-campos" hidden>
+            <p class="nota">El enlace se parte en dos saltos: <b>A → R</b>, con la frecuencia y la potencia de arriba, y <b>R → B</b>. Cada salto se calcula como un enlace completo (perfil, Fresnel, difracción o Longley–Rice, gases, antenas y P.530); el enlace funciona si funcionan los dos: su margen es el del peor salto y su indisponibilidad, la suma de las dos.</p>
+            <div class="tabla-sitios tabla-rep">
+              <span></span><span class="col-cab"><i class="pastilla-r">R</i> Antena hacia A</span><span class="col-cab"><i class="pastilla-r">R</i> Antena hacia B</span>
+
+              <label for="rep-nombre">Nombre</label>
+              <div class="campo rep-ancho"><input id="rep-nombre" type="text" maxlength="60"></div>
+
+              <label for="rep-lat">Latitud (°)</label>
+              <div class="campo rep-ancho"><input id="rep-lat" type="text" enterkeyhint="done"><small class="error"></small></div>
+
+              <label for="rep-lon">Longitud (°)</label>
+              <div class="campo rep-ancho"><input id="rep-lon" type="text" enterkeyhint="done"><small class="error"></small></div>
+
+              <span class="etq-fila">Cota del terreno</span>
+              <output id="rep-cota" class="dato rep-ancho">—</output>
+
+              <label for="rep-ha">Altura antena (m)</label>
+              <div class="campo"><input id="rep-ha" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small></div>
+              <div class="campo"><input id="rep-hb" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Altura de la antena de R hacia B (m)"><small class="error"></small></div>
+
+              <label for="rep-ga">Ganancia (dBi)</label>
+              <div class="campo"><input id="rep-ga" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small></div>
+              <div class="campo"><input id="rep-gb" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Ganancia de la antena de R hacia B (dBi)"><small class="error"></small></div>
+
+              <label for="rep-la">Pérdidas (dB)</label>
+              <div class="campo"><input id="rep-la" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small></div>
+              <div class="campo"><input id="rep-lb" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Pérdidas del lado de R hacia B (dB)"><small class="error"></small></div>
+            </div>
+            <div class="rejilla-radio rep-radio">
+              <div class="campo"><label for="rep-sens">Umbral del receptor de R (dBm, 1.er salto)</label>
+                <input id="rep-sens" type="text" enterkeyhint="done"><small class="error"></small></div>
+              <div class="campo"><label for="rep-p">Potencia de R (dBm, 2.º salto)</label>
+                <input id="rep-p" type="text" enterkeyhint="done"><small class="error"></small></div>
+              <div class="campo"><label for="rep-f2">Frecuencia del 2.º salto (MHz)</label>
+                <input id="rep-f2" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small></div>
+            </div>
+            <p class="nota">Vacíos, el umbral de R es la sensibilidad de abajo, su potencia la de A y la frecuencia del 2.º salto la del enlace. Los diagramas de las antenas de R están en la tarjeta «Antenas»; la antena B girada 90° es la del 2.º salto. Para situar R, elige <b>R</b> en «Mover» (pestaña <i>Enlace</i>) y toca el mapa, o escribe sus coordenadas.</p>
+          </div>
+        </section>
+
         <details id="lineas" class="lineas solo-revelado solo-completa">
           <summary><span class="lin-tit">Pérdidas de cada lado: línea de transmisión y accesorios</span><small id="lin-resumen"></small></summary>
           <div class="lin-cuerpo">
@@ -265,6 +315,8 @@
             <div class="lin-lados">
               <section id="dia-a" class="lin-lado dia-lado" data-lado="a"></section>
               <section id="dia-b" class="lin-lado dia-lado" data-lado="b"></section>
+              <section id="dia-ra" class="lin-lado dia-lado" data-lado="ra" hidden></section>
+              <section id="dia-rb" class="lin-lado dia-lado" data-lado="rb" hidden></section>
             </div>
             <div class="dia-comun">
               <label class="interruptor"><input type="checkbox" id="dia-girada"> Antena B girada 90° (polarización cruzada)</label>
@@ -421,6 +473,15 @@
     <div id="enunciado" class="enunciado" hidden><h3 id="enunciado-titulo"></h3><p id="enunciado-texto"></p></div>
     <div id="comprobacion" class="comprobacion tarjeta solo-revelado" hidden></div>
     <section id="ej-respuestas" class="tarjeta respuestas" hidden aria-live="polite"></section>
+    <!-- Versión 1.7.4: enlace con repetidor activo A–R–B -->
+    <section id="s-rep" class="tarjeta rep-tarjeta" hidden aria-live="polite">
+      <div class="tarjeta-cab"><h2>Enlace con repetidor activo A–R–B</h2></div>
+      <div id="rep-tabla"></div>
+      <p id="rep-veredicto" class="veredicto solo-revelado"></p>
+      <p class="nota">El repetidor activo recibe, regenera y vuelve a transmitir: cada salto es un enlace completo. El enlace funciona si funcionan los dos, así que su margen es el del peor salto y su indisponibilidad, la suma de las de los dos saltos (UIT-R P.530 de cada uno, con su clima en su punto medio).</p>
+      <div class="rep-ver"><span id="rep-ver-texto">Las tarjetas de abajo muestran el salto 1.</span>
+        <div class="rep-saltos" role="group" aria-label="Salto del repetidor que se muestra"><button type="button" data-salto="1" aria-pressed="true">Salto 1 · A–R</button><button type="button" data-salto="2" aria-pressed="false">Salto 2 · R–B</button></div></div>
+    </section>
     <div id="s-resultados" class="area-res">
       <article class="tarjeta resultado">
         <div class="tarjeta-cab"><h2 id="tit-presupuesto">Presupuesto en espacio libre</h2></div>
@@ -486,6 +547,7 @@
           <label class="casilla"><input type="checkbox" id="disp-gases"> Sumar la atenuación por gases (UIT-R P.676-13) al presupuesto</label>
         </div>
         <div id="disp-obj" aria-live="polite"></div>
+        <p id="disp-rep" class="nota rep-nota" hidden></p>
         <div id="disp-res" aria-live="polite"></div>
         <details class="disp-datos">
           <summary>Datos climáticos del punto medio</summary>
@@ -509,6 +571,7 @@
         </div>
         <p id="cap-obj-aviso" class="nota cap-obj-aviso" hidden><span id="cap-obj-texto"></span> <button type="button" id="cap-obj-usar" class="boton secundario">Usar el objetivo de Datos</button></p>
         <p id="cap-banda" class="nota"></p>
+        <p id="cap-rep" class="nota rep-nota" hidden></p>
         <div id="cap-resumen" aria-live="polite"></div>
         <div class="tabla-desliza">
           <table class="tabla-disp tabla-cap">
@@ -616,7 +679,7 @@
     <article class="tarjeta acerca">
       <div class="acerca-cab">
         <img src="iconos/icono-192.png" alt="" width="64" height="64">
-        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.7.3</span> · planificador didáctico de radioenlaces punto a punto</p></div>
+        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.7.4</span> · planificador didáctico de radioenlaces punto a punto</p></div>
       </div>
       <p>Radioenlace PtP sirve para diseñar y comprobar un radioenlace entre dos puntos: se colocan las antenas en el mapa, la app descarga el relieve real del terreno y calcula si la señal llega, con cuánto margen y durante qué parte del año. Funciona en el móvil y en el ordenador, se puede instalar y trabaja sin conexión.</p>
       <h3>Para quién es</h3>
@@ -634,6 +697,7 @@
         <li><b>Altura mínima de las antenas</b> con el criterio del 60 % de la zona de Fresnel o el completo de la UIT-R P.530.</li>
         <li><b>Disponibilidad</b>: cortes por multitrayecto, lluvia y nieve húmeda según la UIT-R P.530, con los mapas climáticos de la UIT, y si el enlace cumple el objetivo elegido (por ejemplo, el 99,999 %, «cinco nueves») con el margen que falta o sobra.</li>
         <li><b>Capacidad</b> según la modulación (de QPSK a 4096QAM), con los umbrales de la norma ETSI EN 302 217-2 y modulación adaptativa.</li>
+        <li><b>Enlace con repetidor activo</b> A–R–B: cada salto con su perfil, su presupuesto y su P.530; el margen del peor salto, la indisponibilidad suma de los dos frente al objetivo y la capacidad del salto más lento.</li>
         <li><b>Mapas de cobertura</b> alrededor de una antena.</li>
         <li><b>Ejercicios aleatorios</b> en once niveles (del presupuesto a la disponibilidad, la capacidad y la orientación de las antenas), código QR para repartirlos e informes y planos para descargar (CSV, PDF, DXF y KML).</li>
       </ul>
@@ -651,7 +715,7 @@
   </main>
 
   <footer class="pie">
-    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.7.3</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
+    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.7.4</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
   </footer>
 </div>
 

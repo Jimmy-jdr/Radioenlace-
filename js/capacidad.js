@@ -60,11 +60,20 @@ export function calcularCapacidad({ fGHz, cap, F = null, sens = null, dispCon = 
     }
     return fila;
   });
-  const usadas = filas.filter((x) => x.sel && x.umbral != null).sort((a, b) => a.M - b.M);
-  const res = { filas, usadas, banda, cs: cap.cs, alfa: cap.alfa, r: cap.r, objetivo: cap.objetivo };
+  return resumirCapacidad({ filas, banda, cs: cap.cs, alfa: cap.alfa, r: cap.r, objetivo: cap.objetivo });
+}
+
+/**
+ * Modulaciones usadas, capacidad garantizada y media a partir de las filas (con su indisponibilidad).
+ * Versión 1.7.4: separado de calcularCapacidad (mismas operaciones) para el enlace con repetidor,
+ * cuyas filas llevan la indisponibilidad U₁ + U₂ de los dos saltos.
+ */
+export function resumirCapacidad(res) {
+  const usadas = res.filas.filter((x) => x.sel && x.umbral != null).sort((a, b) => a.M - b.M);
+  res = { ...res, usadas };
   if (usadas.length && usadas.every((x) => x.disp != null)) {
     // Garantizada: la modulación más alta cuya disponibilidad alcanza el objetivo
-    const ok = usadas.filter((x) => x.disp >= cap.objetivo - 1e-12);
+    const ok = usadas.filter((x) => x.disp >= res.objetivo - 1e-12);
     res.garantizada = ok.length ? ok[ok.length - 1] : null;
     // Media anual: cada modulación funciona mientras su margen no se supera; la más alta
     // que funciona es la que se usa. U crece con el orden (umbral más alto, margen menor).

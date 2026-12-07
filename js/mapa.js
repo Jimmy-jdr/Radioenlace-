@@ -56,7 +56,7 @@ export class Mapa {
     el.innerHTML = `
       <div class="mapa-teselas"></div>
       <canvas class="mapa-cobertura" aria-hidden="true"></canvas>
-      <svg class="mapa-capa-svg" aria-hidden="true"><path class="mapa-haz mapa-haz-a"/><path class="mapa-haz mapa-haz-b"/><path class="mapa-radio"/><path class="mapa-pixel"/><line class="mapa-linea"/><circle class="mapa-critico" r="7"/></svg>
+      <svg class="mapa-capa-svg" aria-hidden="true"><path class="mapa-haz mapa-haz-a"/><path class="mapa-haz mapa-haz-b"/><path class="mapa-haz mapa-haz-r mapa-haz-ra"/><path class="mapa-haz mapa-haz-r mapa-haz-rb"/><path class="mapa-radio"/><path class="mapa-pixel"/><line class="mapa-linea"/><line class="mapa-linea mapa-linea-2"/><circle class="mapa-critico" r="7"/></svg>
       <div class="mapa-marcadores"></div>
       <div class="mapa-botones">
         <button type="button" class="mapa-btn" data-acc="mas" aria-label="Acercar">+</button>
@@ -71,12 +71,14 @@ export class Mapa {
     this.lienzo = el.querySelector('.mapa-cobertura');
     this.svgRadio = el.querySelector('.mapa-radio');
     this.svgPixel = el.querySelector('.mapa-pixel');
-    this.svgHaz = { A: el.querySelector('.mapa-haz-a'), B: el.querySelector('.mapa-haz-b') };
-    this.haces = null;       // versión 1.5.6: [{ id: 'A' | 'B', puntos: [{ lat, lon }, …] }] (haz a −3 dB)
+    this.svgHaz = { A: el.querySelector('.mapa-haz-a'), B: el.querySelector('.mapa-haz-b'), RA: el.querySelector('.mapa-haz-ra'), RB: el.querySelector('.mapa-haz-rb') };
+    this.haces = null;       // versión 1.5.6: [{ id: 'A' | 'B', puntos: [{ lat, lon }, …] }] (haz a −3 dB); 1.7.4: también 'RA' y 'RB'
     this.cobertura = null;   // { imagen, norte, oeste, este, dlat, N, opacidad, visible, circulo }
     this.seleccion = null;   // { norte, sur, oeste, este } del píxel consultado
     this.svg = el.querySelector('svg');
     this.svgLinea = el.querySelector('.mapa-linea');
+    this.svgLinea2 = el.querySelector('.mapa-linea-2');   // versión 1.7.4: tramo R–B del enlace con repetidor
+    this.via = null;
     this.svgCritico = el.querySelector('.mapa-critico');
     this.capaMarcadores = el.querySelector('.mapa-marcadores');
     this.atrib = el.querySelector('.mapa-atrib');
@@ -200,7 +202,8 @@ export class Mapa {
   ponerSeleccion(caja) { this.seleccion = caja; this.dibujar(); }
 
   ponerHaces(lista) { this.haces = lista && lista.length ? lista : null; this.dibujar(); }
-  ponerLinea(a, b) { this.linea = a && b ? [a, b] : null; this.dibujar(); }
+  // Versión 1.7.4: con «via» (el repetidor R) la línea es A–R–B
+  ponerLinea(a, b, via = null) { this.linea = a && b ? [a, b] : null; this.via = this.linea && via ? { ...via } : null; this.dibujar(); }
   ponerPuntoCritico(p, clase) {
     this.punto = p ? { ...p, clase } : null;
     this.dibujar();
@@ -255,9 +258,12 @@ export class Mapa {
     this.#pintarCobertura(W, H);
     if (this.linea) {
       const a = this.aPantalla(this.linea[0]), b = this.aPantalla(this.linea[1]);
-      Object.entries({ x1: a.x, y1: a.y, x2: b.x, y2: b.y }).forEach(([k, v]) => this.svgLinea.setAttribute(k, v));
+      const r = this.via ? this.aPantalla(this.via) : null;
+      Object.entries({ x1: a.x, y1: a.y, x2: (r || b).x, y2: (r || b).y }).forEach(([k, v]) => this.svgLinea.setAttribute(k, v));
       this.svgLinea.style.display = '';
-    } else this.svgLinea.style.display = 'none';
+      if (r) Object.entries({ x1: r.x, y1: r.y, x2: b.x, y2: b.y }).forEach(([k, v]) => this.svgLinea2.setAttribute(k, v));
+      this.svgLinea2.style.display = r ? '' : 'none';
+    } else { this.svgLinea.style.display = 'none'; this.svgLinea2.style.display = 'none'; }
     if (this.punto) {
       const p = this.aPantalla(this.punto);
       this.svgCritico.setAttribute('cx', p.x); this.svgCritico.setAttribute('cy', p.y);
@@ -296,7 +302,7 @@ export class Mapa {
     const camino = (pts) => pts.map((p, i) => { const q = this.aPantalla(p); return `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}`; }).join('') + 'Z';
     if (ver && cap.circulo) { this.svgRadio.setAttribute('d', camino(cap.circulo)); this.svgRadio.style.display = ''; }
     else this.svgRadio.style.display = 'none';
-    for (const id of ['A', 'B']) {
+    for (const id of ['A', 'B', 'RA', 'RB']) {
       const hz = this.haces?.find((x) => x.id === id);
       if (hz) { this.svgHaz[id].setAttribute('d', camino(hz.puntos)); this.svgHaz[id].style.display = ''; }
       else this.svgHaz[id].style.display = 'none';

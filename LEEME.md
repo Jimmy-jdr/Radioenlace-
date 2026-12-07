@@ -14,7 +14,8 @@ los **niveles 10 y 11 de ejercicios**: orientación de las antenas (apartado 11)
 diagramas de radiación con la **2.ª edición del manual** (diagramas y orientación de las antenas, haz en el mapa,
 cobertura con el diagrama de A, vista básica, relieve de pendiente, niveles 10 y 11 y anexo D de formatos de archivo).
 La **1.7.2** añade el **objetivo de disponibilidad** (99,999 %, «cinco nueves», u otro, también según la UIT-R F.1703),
-con el veredicto «Cumple / No cumple» y los dB que faltan o sobran (apartado 13).
+con el veredicto «Cumple / No cumple» y los dB que faltan o sobran (apartado 13). La **1.7.4** añade el **enlace con
+repetidor activo A–R–B** (apartado 20).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -63,7 +64,8 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/radiolin.js`, `js/asistente/motor.js`, `js/asistente/interfaz.js`, `js/asistente/contexto.js`, `css/asistente.css`, `js/radiolin.config.js`, `datos/radiolin.json`, `iconos/radiolin*.svg` | Radiolín, el asistente sin conexión (motor desde la 1.6.2; botón y panel desde la 1.6.3; contexto, último aviso y bloqueo del modo ejercicio desde la 1.6.4; arranque y eventos desde la 1.7.0). Textos, sugerencias y sinónimos, en `radiolin.config.js`. La base `radiolin.json` la genera `herramientas/asistente/generar_kb.py` del kit: no se edita a mano |
 | `js/novedades.js` | Aviso de novedades al abrir la app actualizada (desde la 1.7.0): se ve una sola vez y no en una instalación nueva |
 | `js/objetivo.js` | Objetivo de disponibilidad (desde la 1.7.2): tiempo de corte admitido, veredicto frente a la P.530, margen necesario y objetivos de la UIT-R F.1703 |
-| `js/repetidor.js` | Enlace con repetidor activo A–R–B (desde la 1.7.3; la interfaz llega en la 1.7.4): cada salto por el mismo camino que el enlace A–B, peor margen, suma de indisponibilidades y objetivo |
+| `js/repetidor.js` | Enlace con repetidor activo A–R–B (motor desde la 1.7.3, interfaz desde la 1.7.4): cada salto por el mismo camino que el enlace A–B, peor margen, suma de indisponibilidades, objetivo y capacidad del salto más lento |
+| `js/antenas.js` | Ganancia de cada antena hacia el otro extremo (desde la 1.7.4): el cálculo del enlace A–B de siempre, común a cada salto del repetidor |
 | `pruebas/` | Pruebas automáticas de los cálculos y de los planos (opcional) |
 
 ---
@@ -485,7 +487,7 @@ desde la 1.4, los ejercicios, las alturas aplicadas y los códigos QR (eventos `
 `alturas-aplicadas`, `ejercicio-creado`, `ejercicio-iniciado`, `ejercicio-comprobado`,
 `descarga-solucionario-csv`, `ejercicio-cobertura-creado`, `ejercicio-cobertura-iniciado`,
 `ejercicio-cobertura-comprobado`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
-`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación), desde la 1.5.6 `haz-en-mapa` y desde la 1.7.0 `radiolin-abierto` (una vez por sesión), `radiolin-sin-respuesta` y `radiolin-llevame`, **sin el texto de la pregunta**, desde la 1.7.2 `objetivo-disponibilidad` (al cambiar el objetivo de disponibilidad o su tramo de la F.1703) y desde la 1.7.3 `capacidad-objetivo-datos` (botón «Usar el objetivo de Datos» de la capacidad).
+`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación), desde la 1.5.6 `haz-en-mapa` y desde la 1.7.0 `radiolin-abierto` (una vez por sesión), `radiolin-sin-respuesta` y `radiolin-llevame`, **sin el texto de la pregunta**, desde la 1.7.2 `objetivo-disponibilidad` (al cambiar el objetivo de disponibilidad o su tramo de la F.1703) desde la 1.7.3 `capacidad-objetivo-datos` (botón «Usar el objetivo de Datos» de la capacidad) y desde la 1.7.4 `repetidor-activado` (casilla «Con repetidor R»).
 Los niveles 10 y 11 de ejercicios (1.5.7) usan los eventos de siempre: `ejercicio-creado`, `-iniciado` y `-comprobado`.
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador
 visible: los datos se consultan en el panel <https://radioenlace.goatcounter.com>.
@@ -528,7 +530,9 @@ los diagramas de norma, las clases ETSI, la geometría de apuntamiento y la suma
 polarización cruzada. La del objetivo de disponibilidad (1.7.2) comprueba el tiempo de corte admitido, el margen
 necesario (U(F<sub>nec</sub>) = U<sub>obj</sub>), el veredicto, los avisos del límite del 0,001 % y la UIT-R F.1703 con los
 ejemplos de su anexo 1. La del repetidor (1.7.3) comprueba que cada salto da exactamente lo mismo que el enlace A–B por el
-camino de la app, el peor margen, la suma de indisponibilidades y los dB que faltan o sobran en los dos saltos.
+camino de la app, el peor margen, la suma de indisponibilidades y los dB que faltan o sobran en los dos saltos; desde la
+1.7.4, también con diagramas y apuntamiento en las antenas de A, R y B, la antena B girada en el 2.º salto, la altura mínima
+con el criterio de la P.530 y la capacidad del salto más lento.
 
 ---
 
@@ -664,6 +668,40 @@ y sobre radioenlaces con la base de conocimiento revisada por el autor y con los
 - **Para cambiar lo que sabe**: se edita la hoja «Radiolín · Base de conocimiento», se descarga en .xlsx o .csv y se
   ejecuta en el kit `python3 herramientas/asistente/generar_kb.py app hoja.xlsx` (valida todo antes de escribir).
   `generar_manual.py` la regenera también al reimprimir el manual. Textos, sugerencias y sinónimos: `js/radiolin.config.js`.
+
+
+---
+
+## 20. Enlace con repetidor activo A–R–B (desde la 1.7.4)
+
+Un **repetidor activo** recibe la señal de A, la regenera y la vuelve a transmitir hacia B. Para usarlo, marca
+**«Con repetidor R»** (pestaña *Enlace*, bajo el mapa, o *Datos*): R aparece a mitad de camino; elige **R** en «Mover» y
+toca el mapa (o escribe sus coordenadas en *Datos*). Solo en la vista completa (en la vista básica queda guardado y se
+calcula el enlace directo A–B).
+
+| Dato de R (pestaña *Datos*) | Para qué sirve |
+|---|---|
+| Altura, ganancia y pérdidas de la **antena hacia A** | Receptor del 1.er salto (A → R) |
+| Altura, ganancia y pérdidas de la **antena hacia B** | Transmisor del 2.º salto (R → B) |
+| Umbral del receptor de R | Sensibilidad del 1.er salto (vacío: la de *Datos*) |
+| Potencia de R | Potencia del 2.º salto (vacío: la de A) |
+| Frecuencia del 2.º salto | Vacío: la del enlace |
+
+- **Cada salto es un enlace completo** y se calcula exactamente igual que el enlace A–B (perfil propio, Fresnel,
+  difracción o Longley–Rice, gases, antenas, P.530 con el clima de su punto medio y altura mínima): las pruebas lo
+  comprueban número a número.
+- **Perfiles**: el selector **«Salto 1 · A–R | Salto 2 · R–B»** cambia el perfil, los deslizadores, la altura mínima
+  («Aplicar» pone la altura de la antena de ese salto) y las tarjetas de *Cálculos*. Con los relieves teóricos, el
+  obstáculo está a d km de A a lo largo de A–R–B y la pendiente uniforme va de la cota de A a la de B pasando por R.
+- **Resultado del enlace**: el margen es el del **peor salto**; la indisponibilidad, la **suma** de las de los dos saltos
+  (U = U₁ + U₂), frente al objetivo de *Datos* (con la UIT-R F.1703, con la longitud A–R–B completa); los dB que faltan
+  o sobran son los mismos **en cada salto**; la capacidad es la del **salto más lento** (para cada modulación,
+  U = U₁ + U₂). Todo en el *Resumen*, en la tarjeta «Enlace con repetidor activo A–R–B» y en *Cálculos paso a paso*.
+- **Antenas**: la tarjeta *Antenas* muestra también las dos de R, con diagrama y apuntamiento; A y B apuntan a R. La
+  antena B girada 90° es la del 2.º salto.
+- **Compartir**: el enlace y el QR llevan R (solo si está activo). Los ejercicios aleatorios y de cobertura no llevan
+  repetidor. Por ahora el informe CSV, el perfil y los planos (PDF, DXF y KML) no incluyen R: con el repetidor activo, la
+  app lo avisa (llegarán con las exportaciones del plan). El repetidor pasivo llega en la 1.7.5.
 
 ---
 

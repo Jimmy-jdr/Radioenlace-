@@ -38,8 +38,10 @@ export class GraficoPerfil {
 
   // opciones.ocultar: modo ejercicio (no se señalan el punto crítico ni las invasiones)
   // opciones.altura: { yA, yB, punto, q } altura mínima de las antenas que se dibuja (o null)
+  // opciones.etiquetas: nombres de los extremos (versión 1.7.4: ['A', 'R'] o ['R', 'B'] en cada salto del repetidor)
   pintar(analisis, opciones = {}) {
     this.an = analisis; this.ocultar = !!opciones.ocultar; this.altura = this.ocultar ? null : opciones.altura || null;
+    this.etiquetas = opciones.etiquetas || ['A', 'B'];
     this.mensaje(''); this.dibujar();
   }
 
@@ -123,8 +125,8 @@ export class GraficoPerfil {
 
     // Mástiles
     const zA0 = P[0].zEf ?? an.zA, zB0 = P[P.length - 1].zEf ?? an.zB;
-    partes.push(`<line class="mastil" x1="${X(0)}" x2="${X(0)}" y1="${Y(zA0)}" y2="${Y(an.yA)}"/><circle class="antena antena-a" cx="${X(0)}" cy="${Y(an.yA)}" r="6"/><text class="etiqueta-antena" x="${X(0) + 9}" y="${Y(an.yA) - 8}">A</text>`);
-    partes.push(`<line class="mastil" x1="${X(D)}" x2="${X(D)}" y1="${Y(zB0)}" y2="${Y(an.yB)}"/><circle class="antena antena-b" cx="${X(D)}" cy="${Y(an.yB)}" r="6"/><text class="etiqueta-antena" x="${X(D) - 9}" y="${Y(an.yB) - 8}" text-anchor="end">B</text>`);
+    partes.push(`<line class="mastil" x1="${X(0)}" x2="${X(0)}" y1="${Y(zA0)}" y2="${Y(an.yA)}"/><circle class="antena antena-a" cx="${X(0)}" cy="${Y(an.yA)}" r="6"/><text class="etiqueta-antena" x="${X(0) + 9}" y="${Y(an.yA) - 8}">${this.etiquetas[0]}</text>`);
+    partes.push(`<line class="mastil" x1="${X(D)}" x2="${X(D)}" y1="${Y(zB0)}" y2="${Y(an.yB)}"/><circle class="antena antena-b" cx="${X(D)}" cy="${Y(an.yB)}" r="6"/><text class="etiqueta-antena" x="${X(D) - 9}" y="${Y(an.yB) - 8}" text-anchor="end">${this.etiquetas[1]}</text>`);
 
     // Altura mínima (60 % de r1): mástiles prolongados, nueva línea de visión y punto que la limita
     if (alt) {
@@ -172,7 +174,7 @@ export class GraficoPerfil {
     this.cursor?.setAttribute('x1', this.escala.X(p.d));
     this.cursor?.setAttribute('x2', this.escala.X(p.d));
     const filas = [
-      ['Distancia desde A', `${f(p.d / 1000, 3)} km`],
+      [`Distancia desde ${this.etiquetas?.[0] || 'A'}`, `${f(p.d / 1000, 3)} km`],
       ['Cota del terreno', p.z == null ? 'sin dato' : `${f(p.z, 1)} m`],
       ['Curvatura (flecha)', `${f(p.flecha, 2)} m`],
       ['Línea de visión', `${f(p.los, 1)} m`],

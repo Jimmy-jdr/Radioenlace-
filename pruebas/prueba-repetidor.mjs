@@ -1,4 +1,4 @@
-// Pruebas del motor del repetidor activo (versión 1.7.3, plan R2–R5): node pruebas/prueba-repetidor.mjs
+// Pruebas del motor del repetidor activo (versión 1.7.3, plan R2–R5; ampliadas en la 1.7.4): node pruebas/prueba-repetidor.mjs
 // Datos guardados de R; reparto de los datos en los dos saltos; un salto = camino de app.js reescrito aquí
 // (modelo, gases, presupuesto, perfil, difracción, veredicto y P.530); repetidor a mitad de camino en terreno
 // plano (+20·log 2 dB en cada salto); enlace completo: peor margen, suma de indisponibilidades, salto que domina,
@@ -11,6 +11,10 @@ import { evaluarEnlace } from '../js/veredicto.js';
 import * as D from '../js/disponibilidad.js';
 import * as O from '../js/objetivo.js';
 import * as RP from '../js/repetidor.js';
+import * as DG from '../js/diagramas.js';
+import { geometriaEnlace } from '../js/apuntamiento.js';
+import { alturasMinimasP530 } from '../js/p530.js';
+import { calcularCapacidad, normalizarCapacidad } from '../js/capacidad.js';
 
 let ok = 0, mal = 0;
 const comprobar = (nombre, cond, extra = '') => { if (cond) ok++; else mal++; console.log(`${cond ? 'OK   ' : 'FALLO'} ${nombre}${extra ? `  [${extra}]` : ''}`); };
@@ -107,11 +111,79 @@ comprobar('Con un salto sin perfil: margen calculado y objetivo pendiente', cP.o
 const exigente = RP.combinarActivo(t1, t2, { objetivo: 99.9999 }), suave = RP.combinarActivo(t1, t2, { objetivo: 99.9 });
 comprobar('Objetivo más exigente → más dB que faltan (o menos que sobran)', exigente.objetivo.dF < c.objetivo.dF && c.objetivo.dF < suave.objetivo.dF);
 
+// 7. Versión 1.7.4: antenas de cada salto (A y B apuntan a R; diagramas y apuntamiento de las antenas de R; B girada)
+const F1245 = () => DG.crearDiagramaNorma({ norma: 'F.1245', xpd: 27 });
+const EST2 = { ...EST, itm: { pol: 'V' }, a: { ...EST.a, diag: F1245(), apunt: { modo: 'auto' } }, b: { ...EST.b, diag: F1245(), apunt: { modo: 'manual', az: 2, el: 0.3 } }, girada: true };
+const REP2 = RP.normalizarRepetidor({ ...REP, apB: { modo: 'manual', az: 1.5, el: -0.2 } });
+REP2.dA = F1245(); REP2.dB = F1245();
+const [u1, u2] = RP.saltosDesdeEstado(EST2, REP2);
+comprobar('Extremos de cada salto: A y R (hacia A) en el 1.º; R (hacia B) y B (girada: polarización cruzada) en el 2.º',
+  u1.ext.a.nombre === 'A' && u1.ext.b.nombre === 'R (hacia A)' && u1.ext.b.diag === REP2.dA && u2.ext.a.apunt.modo === 'manual' && u2.ext.b.pol === 'H' && u2.girada && !u1.girada && u1.ext.b.pol === 'V');
+// El camino de antenasActuales() de app.js (1.5.3), reescrito aquí para cada salto
+function antenasApp(s, puntos) {
+  const zA = puntos.find((p) => p.z != null).z, zB = [...puntos].reverse().find((p) => p.z != null).z;
+  const geo = geometriaEnlace({ lat: s.ext.a.lat, lon: s.ext.a.lon, cota: zA, h: s.ext.a.h }, { lat: s.ext.b.lat, lon: s.ext.b.lon, cota: zB, h: s.ext.b.h }, 4 / 3, s.ext.a.apunt, s.ext.b.apunt);
+  const g = (x, dir) => DG.gananciaHacia(x.diag ? { ...x.diag, xpd: 27 } : null, s.fMHz, x.g, dir, x.pol, 27);
+  const ga = g(s.ext.a, geo.dirA), gb = g(s.ext.b, geo.dirB);
+  return { ga, gb, lpol: ga.co + gb.co - DG.sumaGanancias(ga, gb, s.girada) };
+}
+let igualesAnt = 0;
+for (const s of [u1, u2]) {
+  const puntos = perfilDe(s, 'plano'), m = RP.calcularSalto(s, { ...OPC, puntos, xpd: 27 }), a = antenasApp(s, puntos);
+  const prx = Rd.presupuesto({ ptxDbm: s.ptxDbm, gtx: a.ga.co, grx: a.gb.co, ltx: s.ltx, lrx: s.lrx, perdidaTrayecto: m.resModelo.perdida + a.lpol, sensibilidad: s.sens }).prx;
+  if (m.e.gtx === a.ga.co && m.e.grx === a.gb.co && m.e.lpol === a.lpol && m.pres.prx === prx && m.e.gtxMax === s.gtx) igualesAnt++;
+}
+comprobar('Cada salto con diagramas, apuntamiento a mano y B girada = camino de antenasActuales() de app.js (===)', igualesAnt === 2);
+const v2 = RP.calcularSalto(u2, { ...OPC, puntos: perfilDe(u2, 'plano'), xpd: 27 });
+comprobar('2.º salto con B girada: hay pérdida por polarización cruzada (≈ 24 dB con las antenas casi apuntadas)', v2.e.lpol > 20 && v2.e.lpol < 27, v2.e.lpol.toFixed(3));
+const [w1, w2] = RP.saltosDesdeEstado({ ...EST, girada: true }, REP);
+const sinDiag = RP.calcularSalto(w2, { ...OPC, puntos: perfilDe(w2, 'plano') });
+comprobar('Sin diagramas y B girada: L_pol = 27 − 10·log 2 = 23,99 dB en el 2.º salto y ninguna en el 1.º (UIT-R F.699-9, rec. 7.1)',
+  Math.abs(sinDiag.e.lpol - (27 - 10 * Math.log10(2))) < 1e-12 && RP.calcularSalto(w1, { ...OPC, puntos: perfilDe(w1, 'plano') }).ant === null);
+const enEj = RP.calcularSalto(u1, { ...OPC, puntos: perfilDe(u1, 'plano'), antenas: false });
+comprobar('Sin antenas (modo ejercicio): ganancias de la tabla, como en app.js', enEj.ant === null && enEj.e.gtx === u1.gtx && enEj.e.grx === u1.grx);
+
+// 8. Altura mínima con el criterio de la P.530 en cada salto
+const pO = perfilDe(s1, 'obstaculo', { d: 6, z: 60 });
+const conP = RP.calcularSalto(s1, { ...OPC, puntos: pO, p530: { clima: 'templado', obstaculo: 'aislado' } });
+const ref = alturasMinimasP530({ dKm: conP.dKm, clima: 'templado', obstaculo: 'aislado', analizar: (k) => Rd.analizarPerfil({ perfil: pO, hA: s1.hA, hB: s1.hB, fMHz: s1.fMHz, k }), minimas: Rd.alturasMinimas });
+comprobar('Altura mínima del salto con el criterio de la P.530 = alturasSegunCriterio() de app.js (===)', conP.alt.b.h === ref.b.h && conP.alt.a.h === ref.a.h && conP.alt.igual.h === ref.igual.h && conP.alt.ke === ref.ke);
+
+// 9. Capacidad del salto más lento
+const capO = normalizarCapacidad({ objetivo: 99.99 });
+const k1 = RP.calcularSalto(s1, { ...OPC, puntos: perfilDe(s1, 'plano') }), k2 = RP.calcularSalto(s2b, { ...OPC, puntos: perfilDe(s2b, 'plano') });
+const cr = RP.capacidadSaltos(k1, k2, capO);
+const c1 = calcularCapacidad({ fGHz: k1.s.fMHz / 1000, cap: capO, sens: k1.s.sens, F: k1.ent.F, dispCon: (F) => D.calcularDisponibilidad({ ...k1.ent, F }) });
+const c2 = calcularCapacidad({ fGHz: k2.s.fMHz / 1000, cap: capO, sens: k2.s.sens, F: k2.ent.F, dispCon: (F) => D.calcularDisponibilidad({ ...k2.ent, F }) });
+const sumas = cr.filas.every((x, i) => (c1.filas[i].indisp == null || c2.filas[i].indisp == null ? x.indisp == null : x.indisp === Math.min(100, c1.filas[i].indisp + c2.filas[i].indisp) && x.disp === 100 - x.indisp));
+comprobar('Capacidad: cada salto con su frecuencia (18 y 23 GHz) y para cada modulación U = U₁ + U₂ (como mucho 100 %)', sumas && cr.saltos[0].banda?.banda !== cr.saltos[1].banda?.banda);
+comprobar('Capacidad: margen de cada modulación = el del salto con menos margen, y su umbral', cr.filas.every((x, i) => x.margen == null || (x.margen === Math.min(c1.filas[i].margen, c2.filas[i].margen) && x.umbral === (x.salto === 2 ? c2.filas[i].umbral : c1.filas[i].umbral))));
+const usadas = cr.filas.filter((x) => x.sel && x.umbral != null).sort((a, b) => a.M - b.M);
+const gEsp = usadas.filter((x) => x.disp >= 99.99 - 1e-12).pop() ?? null;
+let mEsp = 0; usadas.forEach((x, i) => { mEsp += x.Rb * Math.max(0, (i + 1 < usadas.length ? usadas[i + 1].indisp / 100 : 1) - x.indisp / 100); });
+comprobar('Capacidad garantizada y media del enlace con las reglas de siempre sobre U₁ + U₂', cr.garantizada === gEsp && Math.abs(cr.media - mEsp) < 1e-9 && cr.media <= Math.min(c1.media, c2.media) + 1e-9,
+  `${cr.garantizada?.nombre}; ${cr.media.toFixed(1)} ≤ mín(${c1.media.toFixed(1)}, ${c2.media.toFixed(1)}) Mbit/s`);
+const capSuave = RP.capacidadSaltos(k1, k2, { ...capO, objetivo: 99 });
+const gS = capSuave.filas.filter((x) => x.sel && x.umbral != null && x.disp >= 99 - 1e-12).sort((a, b) => a.M - b.M).pop() ?? null;
+comprobar('Con un objetivo alcanzable (99 %), la garantizada es la modulación más alta con 100 − (U₁ + U₂) ≥ objetivo', gS !== null && capSuave.garantizada === gS, gS?.nombre);
+const dobles = RP.capacidadSaltos(k1, k1, capO);
+comprobar('Dos saltos iguales: la misma tabla con el doble de indisponibilidad', dobles.filas.every((x, i) => x.indisp == null || x.indisp === Math.min(100, 2 * c1.filas[i].indisp)));
+
+// 10. Datos de R guardados y compartidos (1.7.4)
+const n2 = RP.normalizarRepetidor({ activo: true, lat: 40.1, lon: -4.5, dA: F1245(), apB: { modo: 'manual', az: 370, el: 1 }, ver: 2 });
+comprobar('Diagramas, apuntamiento (acimut a 0–360°) y salto que se ve, guardados', n2.dA?.norma === 'F.1245' && n2.dB === null && n2.apB.az === 10 && n2.apA.modo === 'auto' && n2.ver === 2);
+const comp = RP.repetidorCompartible(n2);
+const vuelta = RP.normalizarRepetidor(comp);
+comprobar('Compartir: solo lo que no vale por defecto, y se recupera igual', !('ver' in comp) && !('hA' in comp) && comp.activo && vuelta.activo && vuelta.lat === 40.1 && vuelta.dA?.norma === 'F.1245' && vuelta.apB.az === 10, JSON.stringify(comp).length + ' caracteres');
+comprobar('Sin repetidor activo no se comparte nada', RP.repetidorCompartible(RP.normalizarRepetidor({ lat: 40, lon: -4 })) === null);
+const pr = RP.pasosRepetidor(c, (x, d) => x.toFixed(d));
+comprobar('Pasos de la combinación: peor margen, U₁ + U₂ y objetivo', pr.map((x) => x.id).join(',') === 'rep-margen,rep-indisp,rep-objetivo' && /U = /.test(pr[1].resultado));
+
 // 6. Tiempo
 const t0 = performance.now();
 for (let i = 0; i < 20; i++) RP.combinarActivo(RP.calcularSalto(s1, { ...OPC, puntos: perfilDe(s1, 'plano') }), RP.calcularSalto(s2, { ...OPC, puntos: perfilDe(s2, 'plano') }), { objetivo: 99.999 });
 const ms = (performance.now() - t0) / 20;
-comprobar('Tiempo de los dos saltos y el objetivo < 60 ms', ms < 60, `${ms.toFixed(1)} ms`);
+comprobar('Tiempo de los dos saltos (con antenas) y el objetivo < 80 ms', ms < 80, `${ms.toFixed(1)} ms`);
 
 console.log(mal ? `\n${ok} de ${ok + mal} correctas · ${mal} FALLOS` : `\nTodas las pruebas del repetidor superadas (${ok})`);
 process.exit(mal ? 1 : 0);
