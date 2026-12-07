@@ -13,6 +13,8 @@ la 1.5.4, una **vista básica 1.º IT** para 1.º del CFGM Instalaciones de Tele
 los **niveles 10 y 11 de ejercicios**: orientación de las antenas (apartado 11). La **1.6.0** cierra la serie de los
 diagramas de radiación con la **2.ª edición del manual** (diagramas y orientación de las antenas, haz en el mapa,
 cobertura con el diagrama de A, vista básica, relieve de pendiente, niveles 10 y 11 y anexo D de formatos de archivo).
+La **1.7.2** añade el **objetivo de disponibilidad** (99,999 %, «cinco nueves», u otro, también según la UIT-R F.1703),
+con el veredicto «Cumple / No cumple» y los dB que faltan o sobran (apartado 13).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -60,6 +62,8 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4, 2.ª edición desde la 1.6.0, 65 páginas), que se descarga desde la pestaña *Descargas* |
 | `js/radiolin.js`, `js/asistente/motor.js`, `js/asistente/interfaz.js`, `js/asistente/contexto.js`, `css/asistente.css`, `js/radiolin.config.js`, `datos/radiolin.json`, `iconos/radiolin*.svg` | Radiolín, el asistente sin conexión (motor desde la 1.6.2; botón y panel desde la 1.6.3; contexto, último aviso y bloqueo del modo ejercicio desde la 1.6.4; arranque y eventos desde la 1.7.0). Textos, sugerencias y sinónimos, en `radiolin.config.js`. La base `radiolin.json` la genera `herramientas/asistente/generar_kb.py` del kit: no se edita a mano |
 | `js/novedades.js` | Aviso de novedades al abrir la app actualizada (desde la 1.7.0): se ve una sola vez y no en una instalación nueva |
+| `js/objetivo.js` | Objetivo de disponibilidad (desde la 1.7.2): tiempo de corte admitido, veredicto frente a la P.530, margen necesario y objetivos de la UIT-R F.1703 |
+| `js/repetidor.js` | Enlace con repetidor activo A–R–B (desde la 1.7.3; la interfaz llega en la 1.7.4): cada salto por el mismo camino que el enlace A–B, peor margen, suma de indisponibilidades y objetivo |
 | `pruebas/` | Pruebas automáticas de los cálculos y de los planos (opcional) |
 
 ---
@@ -417,6 +421,35 @@ desvanecimiento supera el margen del presupuesto y el enlace se corta:
 - **Sumar la atenuación por gases** añade A<sub>a</sub> = γ·d al presupuesto de todo el enlace (está
   desactivada por defecto; la P.530 la recomienda por encima de unos 10 GHz).
 
+**Objetivo de disponibilidad** (desde la 1.7.2). En *Datos*, junto a la sensibilidad, se elige el objetivo:
+
+| Opción | Corte admitido al año |
+|---|---|
+| 99,9 % («tres nueves») | 0,1 % ≈ 8,8 h |
+| 99,99 % («cuatro nueves») | 0,01 % ≈ 52,6 min |
+| 99,995 % | 0,005 % ≈ 26,3 min |
+| **99,999 % («cinco nueves», por defecto)** | 0,001 % ≈ 5,3 min |
+| Según UIT-R F.1703 (solo en la vista completa) | El de la Recomendación para el tramo de red y la longitud del enlace, por la parte que se deja a la propagación |
+| Otro valor | De 99 a 99,9999 % |
+
+- La app compara ese objetivo con la indisponibilidad por propagación de la P.530 (multitrayecto + lluvia) y da el
+  veredicto **«Cumple / No cumple»**, el **margen necesario** F<sub>nec</sub> (el que deja justo el tiempo de corte
+  admitido) y los **dB que faltan o sobran** (F − F<sub>nec</sub>). Se ve en el *Resumen* de la pestaña *Enlace* y, con
+  el detalle, en la tarjeta *Disponibilidad del enlace* (paso «Objetivo de disponibilidad» en *Cálculos paso a paso* y
+  apartado propio en el informe CSV).
+- El 99,999 % es un **criterio de diseño habitual del sector, no un valor de la UIT**. El método de lluvia de la P.530
+  (§ 2.4.1, ec. 34) se ha validado del 0,001 % al 1 % del tiempo: con los cinco nueves se está justo en el límite, y la
+  app lo avisa (también en el informe).
+- **Según UIT-R F.1703** (F.1703-0, 01/2005, en vigor): tramo de **acceso** (99,95 %), **corta distancia** (99,96 %) o
+  **larga distancia o internacional** (AR = 1 − (B·L/2 500 + C), con L ≥ 50 km). Esos objetivos son para **todas las
+  causas**; la Recomendación no los reparte, así que se indica qué parte se deja a la propagación (100 % por defecto:
+  cumplirlo es una **condición necesaria**, porque los cortes por equipos van aparte).
+- Solo cuenta el tiempo de corte por propagación: los cortes de los equipos, la alimentación o el mantenimiento van aparte.
+- En la **vista básica** solo se ve, como dato informativo, si se cumple y los minutos de corte al año (sin fórmulas). Si en
+  la vista completa está elegida la F.1703, en la básica se usa el 99,999 %.
+- La tarjeta *Capacidad según la modulación* mantiene su propio objetivo (99,99 % por defecto) para la capacidad garantizada.
+  Desde la 1.7.3, si no coincide con el de *Datos* lo dice y ofrece **«Usar el objetivo de Datos»** (en modo ejercicio no se avisa).
+
 ---
 
 ## 14. Capacidad según la modulación (ETSI EN 302 217-2)
@@ -452,7 +485,7 @@ desde la 1.4, los ejercicios, las alturas aplicadas y los códigos QR (eventos `
 `alturas-aplicadas`, `ejercicio-creado`, `ejercicio-iniciado`, `ejercicio-comprobado`,
 `descarga-solucionario-csv`, `ejercicio-cobertura-creado`, `ejercicio-cobertura-iniciado`,
 `ejercicio-cobertura-comprobado`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
-`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación), desde la 1.5.6 `haz-en-mapa` y desde la 1.7.0 `radiolin-abierto` (una vez por sesión), `radiolin-sin-respuesta` y `radiolin-llevame`, **sin el texto de la pregunta**).
+`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación), desde la 1.5.6 `haz-en-mapa` y desde la 1.7.0 `radiolin-abierto` (una vez por sesión), `radiolin-sin-respuesta` y `radiolin-llevame`, **sin el texto de la pregunta**, desde la 1.7.2 `objetivo-disponibilidad` (al cambiar el objetivo de disponibilidad o su tramo de la F.1703) y desde la 1.7.3 `capacidad-objetivo-datos` (botón «Usar el objetivo de Datos» de la capacidad).
 Los niveles 10 y 11 de ejercicios (1.5.7) usan los eventos de siempre: `ejercicio-creado`, `-iniciado` y `-comprobado`.
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador
 visible: los datos se consultan en el panel <https://radioenlace.goatcounter.com>.
@@ -473,6 +506,8 @@ node pruebas/prueba-disponibilidad.mjs
 node pruebas/prueba-capacidad.mjs
 node pruebas/prueba-diagramas.mjs
 node pruebas/prueba-radiolin.mjs
+node pruebas/prueba-objetivo.mjs
+node pruebas/prueba-repetidor.mjs
 ```
 
 Comprueban el ejercicio de 5 GHz, la curvatura, la detección de obstáculos, la lectura
@@ -490,7 +525,10 @@ también la tabla de pérdida, el relieve «pendiente uniforme» y que las soluc
 la app por su camino de cálculo). La de diagramas
 comprueba la lectura de los cuatro formatos de archivo (con el ejemplo de la propia norma NSMA),
 los diagramas de norma, las clases ETSI, la geometría de apuntamiento y la suma de ganancias con
-polarización cruzada.
+polarización cruzada. La del objetivo de disponibilidad (1.7.2) comprueba el tiempo de corte admitido, el margen
+necesario (U(F<sub>nec</sub>) = U<sub>obj</sub>), el veredicto, los avisos del límite del 0,001 % y la UIT-R F.1703 con los
+ejemplos de su anexo 1. La del repetidor (1.7.3) comprueba que cada salto da exactamente lo mismo que el enlace A–B por el
+camino de la app, el peor margen, la suma de indisponibilidades y los dB que faltan o sobran en los dos saltos.
 
 ---
 

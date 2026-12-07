@@ -13,6 +13,21 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.7.3',
+    puntos: [
+      'Capacidad según la modulación: si su objetivo no coincide con el de Datos, la tarjeta lo dice y ofrece «Usar el objetivo de Datos».',
+      'Preparado el cálculo del enlace con repetidor (A–R–B): llegará a la pantalla en la próxima versión.',
+    ],
+  },
+  {
+    version: '1.7.2',
+    puntos: [
+      'Objetivo de disponibilidad en Datos: 99,9 %, 99,99 %, 99,995 %, 99,999 % («cinco nueves», por defecto), según la UIT-R F.1703 o un valor a mano, con su tiempo de corte admitido al año.',
+      'Veredicto «Cumple / No cumple» frente a la indisponibilidad por lluvia y multitrayecto de la UIT-R P.530, con el margen necesario y los dB que faltan o sobran (resumen de Enlace y tarjeta de disponibilidad).',
+      'En la vista básica 1.º IT, solo el veredicto y los minutos al año, como dato informativo.',
+    ],
+  },
+  {
     version: '1.7.0',
     puntos: [
       'Radiolín, el asistente de la app: pregúntale cómo se usa o qué significa un resultado, un término o un aviso. Funciona sin conexión y tus preguntas no salen del dispositivo.',

@@ -19,6 +19,7 @@ import { ITM_SITUACIONES, ITM_MDVAR } from './modelos.js';
 import { filasLinea } from './lineas.js';
 import { filasDisponibilidad } from './disponibilidad.js';
 import { filasCapacidad } from './capacidad.js';
+import { filasObjetivo } from './objetivo.js';
 
 export { VERSION };
 const SEP = ';';
@@ -291,9 +292,9 @@ export function filasInforme(ctx) {
   const ev = evaluarEnlace(pres, an, dif, undefined, resModelo);
   filas.push(fila('Evaluación global', ev.titulo, '', '', ev.texto, '', false));
 
-  // 8 bis. Disponibilidad (UIT-R P.530-19, versión 1.5)
+  // 8 bis. Disponibilidad (UIT-R P.530-19, versión 1.5) y objetivo de disponibilidad (1.7.2)
   const sig = (x) => (x !== 0 && Math.abs(x) < 0.001 ? x.toExponential(4).replace('.', ',') : num(x, 4));
-  for (const [ap, mag, fo, su, v, u, esNum = true] of [...filasDisponibilidad(ctx.disp), ...filasCapacidad(ctx.cap)]) {
+  for (const [ap, mag, fo, su, v, u, esNum = true] of [...filasDisponibilidad(ctx.disp), ...filasObjetivo(ctx.obj), ...filasCapacidad(ctx.cap)]) {
     filas.push(fila(ap, mag, fo, su, typeof v === 'number' ? sig(v) : v, u, esNum && typeof v === 'number'));
   }
 

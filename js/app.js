@@ -32,6 +32,7 @@ import * as DG from './diagramas.js';
 import { geometriaEnlace, campoLejanoM } from './apuntamiento.js';
 import { iniciarDiagramas } from './diagramas-ui.js';
 import { XPD_DEFECTO, dlDesdeGanancia } from './diagramas-norma.js';
+import { OBJETIVOS, OBJETIVO_DEFECTO, OBJETIVO_MIN, OBJETIVO_MAX, normalizarObjetivo, tiempoAdmitido, evaluarObjetivo, pasosObjetivo, textoTiempo, textoPorcentaje, textoObjetivo, nombreObjetivo, normalizarF1703, objetivoF1703 } from './objetivo.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -152,6 +153,9 @@ function validar(s) {
   if (!['a', 'b', 'igual'].includes(r.altmin)) r.altmin = 'b';
   // Versión 1.5: disponibilidad (P.530), gases (P.676) y criterio de despeje de la altura mínima
   r.disp = normalizarDisponibilidad(s.disp);
+  // Versión 1.7.2: objetivo de disponibilidad (D1): un porcentaje o «según la UIT-R F.1703» (tramo de red y reparto)
+  r.disp.objetivo = s.disp?.objetivo === 'f1703' ? 'f1703' : normalizarObjetivo(s.disp?.objetivo);
+  r.disp.f1703 = normalizarF1703(s.disp?.f1703);
   r.gases = s.gases === true;
   r.cap = normalizarCapacidad(s.cap);
   const ac = { ...ALTCRIT_DEFECTO, ...(s.altcrit || {}) };
@@ -194,6 +198,11 @@ async function enlaceCompartir() {
   if (!estado.girada) delete datos.girada;
   if (!estado.verHaz) delete datos.verHaz;
   if (estado.xpd === XPD_DEFECTO) delete datos.xpd;
+  // Versión 1.7.2: el objetivo solo viaja si no es el de por defecto, y el tramo de la F.1703 solo si se usa
+  if (estado.disp.objetivo !== 'f1703') {
+    const { objetivo, f1703, ...resto } = datos.disp;
+    datos.disp = normalizarObjetivo(objetivo) === OBJETIVO_DEFECTO ? resto : { ...resto, objetivo };
+  }
   for (const x of ['a', 'b']) if (datos[x].apunt?.modo === 'auto') { const { apunt, ...resto } = datos[x]; datos[x] = resto; }
   if (datos.ejcob) {
     const { id, resp, bOrig, corregido, ...cfg } = datos.ejcob;
@@ -277,6 +286,7 @@ function escribirFormulario(excepto) {
   sincronizarDeslizadores();
   mostrarOpcionesModelo();
   mostrarObstaculo();
+  escribirObjetivo();
 }
 // Distancia y cota del obstáculo: solo con el relieve «plano con un obstáculo»; cotas de A y B: solo con la «pendiente»
 function mostrarObstaculo() {
@@ -533,6 +543,26 @@ function disponibilidadActual(ctx, vigente) {
   const ent = entradaDisponibilidad(ctx, vigente);
   return ent.pendiente ? ent : calcularDisponibilidad(ent);
 }
+// Versión 1.7.2 (D1): veredicto frente al objetivo de disponibilidad. Se calcula aunque la tarjeta esté
+// cerrada (también en la vista básica, con su presupuesto), salvo en modo ejercicio sin revelar.
+function objetivoActual(ctx, vigente) {
+  if (estado.ejercicio && !revelado) return null;
+  const od = objetivoDatos(ctx.dKm);
+  if (!vigente || !ctx.an) return evaluarObjetivo({ ...od, r: { pendiente: 'Esperando el perfil del terreno.' } });
+  const ent = entradaDisponibilidad(ctx, vigente);
+  if (ent.pendiente) return evaluarObjetivo({ ...od, r: ent });
+  const r = ctx.disp && !ctx.disp.pendiente ? ctx.disp : calcularDisponibilidad(ent);
+  return evaluarObjetivo({ ...od, r, indispCon: (F) => calcularDisponibilidad({ ...ent, F }) });
+}
+// Tramo y reparto de la F.1703 (los estados de los ejemplos y ejercicios no lo traen)
+const f1703Estado = () => (estado.disp.f1703 ??= normalizarF1703());
+// Objetivo elegido en Datos. La UIT-R F.1703 solo en la vista completa: en la básica se usa el de por defecto
+// (como Longley–Rice o los gases, se conserva y vuelve al salir). Longitud: la del enlace (en el repetidor, A–R–B).
+function objetivoDatos(dKm) {
+  const o = estado.disp.objetivo;
+  if (o === 'f1703') return basica() ? { objetivo: OBJETIVO_DEFECTO } : { objetivo: null, f1703: objetivoF1703({ ...f1703Estado(), dKm }) };
+  return { objetivo: normalizarObjetivo(o) };
+}
 // Capacidad (versión 1.5): tabla de modulaciones con la disponibilidad de cada una
 function capacidadActual(ctx, vigente) {
   if (basica() || !cap?.abierta()) return null;
@@ -687,6 +717,7 @@ function recalcular() {
     pintarResumen(resModelo, pres, null, null);
     pintarAlturas(null);
     disp?.pintar(disp.abierta() ? { pendiente: 'Esperando el perfil del terreno.' } : null);
+    pintarObjetivo(objetivoActual(base, false));
     const capR = capacidadActual(base, false);
     cap?.pintar(capR);
     ultimoContexto = { ...base, an: null, dif: null, perfil: null, cap: capR, pasos: pasosVista(construirPasos({ ...base, an: null }, f).concat(pasosCapacidad(capR, f))) };
@@ -712,9 +743,11 @@ function recalcular() {
   const ctx = { ...base, an: analisis, dif, alt };
   ctx.disp = disponibilidadActual(ctx, vigente);
   disp?.pintar(ctx.disp);
+  ctx.obj = objetivoActual(ctx, vigente);
+  pintarObjetivo(ctx.obj);
   ctx.cap = capacidadActual(ctx, vigente);
   cap?.pintar(ctx.cap);
-  const pasos = pasosVista(construirPasos(ctx, f).concat(pasosDisponibilidad(ctx.disp, f), pasosCapacidad(ctx.cap, f)));
+  const pasos = pasosVista(construirPasos(ctx, f).concat(pasosDisponibilidad(ctx.disp, f), pasosObjetivo(ctx.disp && !basica() ? ctx.obj : null, f), pasosCapacidad(ctx.cap, f)));
   pintarPasos(pasos);
   ultimoCalculo = { perdida: resModelo.perdida, prx: pres.prx, margen: pres.margen, r1Medio: analisis.r1Medio };
   ultimoContexto = { ...ctx, perfil, pasos };
@@ -733,6 +766,7 @@ function pintarNotaBasica() {
   const guardado = [];
   if (estado.modelo === 'longley-rice') guardado.push('el modelo Longley–Rice');
   if (estado.gases) guardado.push('la atenuación por gases');
+  if (estado.disp.objetivo === 'f1703') guardado.push('el objetivo de disponibilidad de la UIT-R F.1703 (aquí se usa el 99,999 %)');
   if (estado.altcrit.criterio === 'p530') guardado.push('el criterio de despeje de la P.530');
   const t = [];
   if (guardado.length) t.push(`En la vista completa están elegidos ${guardado.join(', ').replace(/, ([^,]*)$/, ' y $1')}: aquí no se aplican.`);
@@ -856,6 +890,101 @@ function pintarDifraccion(pres, an, dif, res) {
   $(res?.incluyeTerreno ? '#veredicto-global' : '#veredicto-itm').innerHTML = '';
   v.className = `veredicto solo-revelado ${ev.nivel === 'pendiente' ? '' : ev.nivel}`;
   v.innerHTML = `<b>${esc(ev.titulo)}.</b> ${esc(ev.texto)}`;
+}
+
+// ---------------------------------------------------------------------
+// Objetivo de disponibilidad (versión 1.7.2, D1): selector de «Datos», línea del resumen y bloque
+// de la tarjeta «Disponibilidad del enlace». El cálculo está en objetivo.js.
+// ---------------------------------------------------------------------
+function escribirObjetivo() {
+  const sel = $('#obj'), otro = $('#obj-otro'), rep = $('#obj-reparto');
+  const opF = sel.querySelector('option[value="f1703"]');
+  opF.hidden = opF.disabled = basica();          // la F.1703 solo en la vista completa
+  const f1703 = estado.disp.objetivo === 'f1703' && !basica();
+  const obj = f1703 ? null : objetivoDatos(0).objetivo;
+  const fijo = OBJETIVOS.includes(obj);
+  // Mientras se escribe un valor propio no se toca el selector
+  if (document.activeElement !== otro) {
+    sel.value = f1703 ? 'f1703' : fijo ? String(obj) : 'otro';
+    otro.value = f1703 || fijo ? '' : String(obj).replace('.', ',');
+    errorCampo(otro, '');
+  }
+  $('#obj-otro-campo').hidden = sel.value !== 'otro';
+  $$('.f1703-campo').forEach((el) => { el.hidden = !f1703; });
+  $('#obj-tramo').value = f1703Estado().tramo;
+  if (document.activeElement !== rep) { rep.value = String(f1703Estado().reparto).replace('.', ','); errorCampo(rep, ''); }
+  pintarTextoObjetivo();
+}
+// Texto bajo el selector: tiempo admitido (con la F.1703 depende de la longitud del enlace)
+function pintarTextoObjetivo() {
+  const od = objetivoDatos(R.distanciaKm(estado.a, estado.b));
+  const g = od.f1703;
+  if (!g) {
+    const adm = tiempoAdmitido(od.objetivo);
+    $('#obj-tiempo').textContent = `Corte admitido: ${textoPorcentaje(adm.U, f)} % del año ≈ ${textoTiempo(adm.min, f)} al año`;
+    return;
+  }
+  const Uprop = (g.Uprop / 100) * 525960;
+  $('#obj-tiempo').textContent = `UIT-R F.1703, ${g.nombre}, L = ${f(g.dKm, 1)} km${g.dKm < g.Lef ? ' (se toman 50 km)' : ''}: AR = ${textoObjetivo(g.AR * 100, f)}, ${textoTiempo(g.minAR, f)} al año por todas las causas. `
+    + `Para la propagación (${f(g.reparto, 0)} %): ${textoPorcentaje(g.Uprop, f)} % del año ≈ ${textoTiempo(Uprop, f)} al año.${g.reparto === 100 ? ' Condición necesaria: los cortes por equipos van aparte.' : ''}`;
+}
+function ponerObjetivo(v) {
+  estado.disp.objetivo = v;
+  contar('objetivo-disponibilidad', 'Objetivo de disponibilidad elegido');
+  escribirObjetivo();
+  recalcular();
+}
+$('#obj').addEventListener('change', (ev) => {
+  const v = ev.target.value;
+  $('#obj-otro-campo').hidden = v !== 'otro';
+  if (v === 'otro') { $('#obj-otro').value = String(objetivoDatos(0).objetivo ?? OBJETIVO_DEFECTO).replace('.', ','); $('#obj-otro').focus(); return; }
+  ponerObjetivo(v === 'f1703' ? 'f1703' : +v);
+});
+$('#obj-tramo').addEventListener('change', (ev) => { f1703Estado().tramo = ev.target.value; ponerObjetivo('f1703'); });
+$('#obj-reparto').addEventListener('change', (ev) => {
+  const v = R.leerNumero(ev.target.value);
+  const ok = Number.isFinite(v) && v >= 1 && v <= 100;
+  errorCampo(ev.target, ok ? '' : 'Escribe un porcentaje entre 1 y 100');
+  if (ok) { f1703Estado().reparto = v; ponerObjetivo('f1703'); }
+});
+$('#obj-otro').addEventListener('change', (ev) => {
+  const v = R.leerNumero(ev.target.value);
+  const ok = Number.isFinite(v) && v >= OBJETIVO_MIN && v <= OBJETIVO_MAX;
+  errorCampo(ev.target, ok ? '' : `Escribe un porcentaje entre ${f(OBJETIVO_MIN, 0)} y ${f(OBJETIVO_MAX, 4)}`);
+  if (ok) ponerObjetivo(v);
+});
+
+function pintarObjetivo(o) {
+  const linea = $('#sum-obj'), caja = $('#disp-obj');
+  pintarTextoObjetivo();
+  linea.hidden = !o;
+  if (!o) { caja.innerHTML = ''; return; }
+  const nombre = nombreObjetivo(o, f);
+  const tAdm = textoTiempo(o.minObj, f);
+  if (o.pendiente || o.error) {
+    linea.className = 'sum-obj solo-revelado';
+    linea.innerHTML = `<b>Objetivo de disponibilidad ${esc(nombre)}</b> ${esc(o.error ? `No se puede comprobar: ${o.error}` : o.pendiente)}`;
+    caja.innerHTML = o.error ? '' : `<p class="nota">${esc(o.pendiente)}</p>`;
+    return;
+  }
+  const clase = o.cumple ? 'bien' : 'mal';
+  const dif = !o.alcanzable ? '' : o.dF >= 0 ? `sobran ${f(o.dF, 1)} dB` : `faltan ${f(-o.dF, 1)} dB`;
+  linea.className = `sum-obj solo-revelado ${clase}`;
+  linea.innerHTML = basica()
+    ? `<b>Disponibilidad (dato informativo): ${o.cumple ? 'cumple' : 'no cumple'} el objetivo ${esc(nombre)}.</b> Corte estimado por lluvia y multitrayecto: unos ${esc(textoTiempo(o.min, f))} al año (se admiten ${esc(tAdm)}).`
+    : `<b>Disponibilidad: ${o.cumple ? 'cumple' : 'no cumple'} el objetivo ${esc(nombre)}.</b> ${esc(textoTiempo(o.min, f))} al año de corte por propagación (UIT-R P.530) frente a ${esc(tAdm)} admitidos${dif ? `; ${dif} de margen` : ''}.`;
+  const pc = (x) => `${textoPorcentaje(x, f)} %`;
+  caja.innerHTML = `
+    <div class="veredicto ${clase}"><b>${o.cumple ? 'Cumple' : 'No cumple'} el objetivo ${esc(nombre)}.</b> ${o.alcanzable ? (o.dF >= 0 ? `Sobran ${f(o.dF, 1)} dB de margen.` : `Faltan ${f(-o.dF, 1)} dB de margen.`) : 'No se alcanza con el método de la P.530.'}</div>
+    ${o.f1703 ? `<p class="nota">Objetivo de la <b>UIT-R F.1703</b> para un enlace de <b>${esc(o.f1703.nombre)}</b> de ${f(o.f1703.Lef, 1)} km${o.f1703.dKm < o.f1703.Lef ? ' (la Recomendación toma como mínimo 50 km)' : ''}: AR = ${esc(textoObjetivo(o.f1703.AR * 100, f))} (${esc(textoTiempo(o.f1703.minAR, f))} al año) y unos ${f(o.f1703.OI, 0)} cortes al año, por <b>todas las causas</b> y en cada sentido. La Recomendación no reparte ese tiempo entre la propagación y los equipos: aquí se deja el ${f(o.f1703.reparto, 0)} % para la propagación${o.f1703.reparto === 100 ? ', así que cumplirlo es una <b>condición necesaria</b> (los cortes por equipos van aparte)' : ''}. La OI no se comprueba: la P.530 no da el número de cortes.</p>` : ''}
+    <dl class="cifras">
+      <div><dt>Corte admitido por el objetivo</dt><dd>${pc(o.Uobj)} · ${esc(tAdm)} al año</dd></div>
+      <div><dt>Corte por propagación (P.530)</dt><dd>${pc(o.U)} · ${esc(textoTiempo(o.min, f))} al año</dd></div>
+      <div><dt>Margen F</dt><dd>${f(o.F, 1)} dB</dd></div>
+      <div><dt>Margen necesario F<sub>nec</sub></dt><dd>${o.alcanzable ? `${f(o.Fnec, 1)} dB` : '—'}</dd></div>
+    </dl>
+    <p class="nota">Con el margen actual, el corte se debe sobre todo ${o.domina === 'lluvia' ? 'a la lluvia' : 'al multitrayecto'}. El objetivo se elige en <b>Datos</b>.${o.f1703 ? '' : ' El 99,999 % («cinco nueves») es un criterio de diseño habitual del sector, no un valor de la UIT; aquí se compara solo con los cortes por propagación (los de los equipos, la alimentación o el mantenimiento van aparte).'}</p>
+    ${o.avisos.length ? `<p class="aviso-texto">⚠ ${o.avisos.map(esc).join('<br>⚠ ')}</p>` : ''}`;
 }
 
 // Tira de resumen de la pestaña «Enlace»: cifras clave y estado con color
@@ -1405,6 +1534,9 @@ disp = iniciarDisponibilidad({
 cap = iniciarCapacidad({
   f, esc, contar, recalcular, escribirFormulario, toast,
   estado: () => estado,
+  // Versión 1.7.3: objetivo de Datos (con la F.1703, el que deja a la propagación) para el aviso de la tarjeta
+  objetivoDatos: () => { const od = objetivoDatos(R.distanciaKm(estado.a, estado.b)); return od.f1703 ? od.f1703.objetivo : od.objetivo; },
+  textoObjetivo: (x) => textoObjetivo(x, f),
   leerNumero: R.leerNumero,
   necesitaDatos: () => disp?.necesitaDatos(),
 });

@@ -19,8 +19,14 @@ export const FUENTES_BIBLIO = [
   {
     ref: 'Recomendación UIT-R P.530-19 (09/2025)',
     titulo: 'Datos de propagación y métodos de predicción para el diseño de sistemas terrenales con visibilidad directa',
-    uso: 'Radio de la 1.ª zona de Fresnel; § 2.1: gases; § 2.2.2.1: criterio de despeje (1,0·F1 con k = 4/3 y 0,0/0,3/0,6·F1 con ke del 99,9 %, ec. 4); §§ 2.3.1–2.3.4: multitrayecto (ecs. 5–18, LogK.csv y dN75.csv) y paso al año (ec. 24); §§ 2.4.1–2.4.2: lluvia y nieve húmeda (ecs. 32–71); §§ 2.3.6, 2.4.7 y 7: indisponibilidad.',
+    uso: 'Radio de la 1.ª zona de Fresnel; § 2.1: gases; § 2.2.2.1: criterio de despeje (1,0·F1 con k = 4/3 y 0,0/0,3/0,6·F1 con ke del 99,9 %, ec. 4); §§ 2.3.1–2.3.4: multitrayecto (ecs. 5–18, LogK.csv y dN75.csv) y paso al año (ec. 24); §§ 2.4.1–2.4.2: lluvia y nieve húmeda (ecs. 32–71; la ec. 34 se ha validado del 0,001 % al 1 % del tiempo); §§ 2.3.6, 2.4.7 y 7: indisponibilidad. Objetivo de disponibilidad (1.7.2): U_obj = 100 − D_obj, comparado con la indisponibilidad por propagación; el 99,999 % («cinco nueves») es un criterio de diseño del sector, no un valor de la UIT.',
     url: 'https://www.itu.int/rec/R-REC-P.530/es',
+  },
+  {
+    ref: 'Recomendación UIT-R F.1703-0 (01/2005)',
+    titulo: 'Objetivos de disponibilidad para enlaces inalámbricos fijos digitales reales utilizados en trayectos y conexiones ficticios de referencia de 27 500 km',
+    uso: 'Objetivo de disponibilidad «según la UIT-R F.1703» (1.7.2): AR = 1 − (B_j·L/L_R + C_j) y OI = D_j·L/L_R + E_j (recomienda 3, ecs. 1 y 2; L_R = 2 500 km, L ≥ 50 km), con los cuadros 1 a 4 (acceso 99,95 %, corta distancia 99,96 %, larga distancia o internacional según L). Son objetivos para todas las causas y cada sentido (recomienda 4) y, en varios vanos, para el enlace completo (recomienda 5). Forma de las ecuaciones comprobada con los ejemplos del anexo 1. La UIT-T G.827 (09/2003) fija la disponibilidad extremo a extremo de la que derivan; la F.2113-0 (01/2018) da los mismos objetivos para enlaces Ethernet.',
+    url: 'https://www.itu.int/rec/R-REC-F.1703/es',
   },
   {
     ref: 'Recomendaciones UIT-R P.838-3 (03/2005) y P.837-8 (09/2025)',

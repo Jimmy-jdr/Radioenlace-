@@ -7,9 +7,9 @@
 // actualizar (zonas guardadas para usar sin conexión).
 // Al publicar una versión nueva, cambia el número de VERSION.
 // =====================================================================
-const VERSION = 'radioenlace-v1.7.1';
+const VERSION = 'radioenlace-v1.7.3';
 // Las dos últimas líneas de NUCLEO (1.6.3 a 1.7.0) son Radiolín, el asistente sin conexión (estilos, motor, interfaz, contexto,
-// configuración, base, figura y arranque), y el aviso de novedades (novedades.js).
+// configuración, base, figura y arranque), y el aviso de novedades (novedades.js). La 1.7.2 añade objetivo.js y la 1.7.3, repetidor.js (motor del repetidor, aún sin interfaz).
 const NUCLEO = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/radio.js', './js/terreno.js', './js/modelos.js', './js/mapa.js',
@@ -26,6 +26,7 @@ const NUCLEO = [
   './js/diagramas.js', './js/diagramas-norma.js', './js/apuntamiento.js', './js/diagramas-ui.js',
   './css/asistente.css', './js/asistente/motor.js', './js/asistente/interfaz.js', './js/asistente/contexto.js', './js/radiolin.config.js',
   './datos/radiolin.json', './iconos/radiolin.svg', './iconos/radiolin-icono.svg', './js/radiolin.js', './js/novedades.js',
+  './js/objetivo.js', './js/repetidor.js',
 ];
 const TESELAS = `${VERSION}-teselas`;
 const NOVEDADES = 'radioenlace-novedades';  // marca de actualización para el aviso de novedades (1.7.0)
