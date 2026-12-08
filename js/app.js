@@ -32,7 +32,7 @@ import * as DG from './diagramas.js';
 import { campoLejanoM } from './apuntamiento.js';
 import { antenasEnlace, hazDe } from './antenas.js';
 import { crearProyecto, leerProyecto, nombreProyecto, MAX_BYTES as MAX_PROYECTO } from './proyecto.js';
-import { normalizarRepetidor, repetidorCompartible, saltosDesdeEstado, calcularSalto, combinarActivo, capacidadSaltos, pasosRepetidor } from './repetidor.js';
+import { normalizarRepetidor, repetidorCompartible, saltosDesdeEstado, calcularSalto, combinarActivo, capacidadSaltos, pasosRepetidor, calcularPasivo, capacidadPasivo, pasosPasivo } from './repetidor.js';
 import { iniciarDiagramas } from './diagramas-ui.js';
 import { XPD_DEFECTO, dlDesdeGanancia } from './diagramas-norma.js';
 import { OBJETIVOS, OBJETIVO_DEFECTO, OBJETIVO_MIN, OBJETIVO_MAX, normalizarObjetivo, tiempoAdmitido, evaluarObjetivo, pasosObjetivo, textoTiempo, textoPorcentaje, textoObjetivo, nombreObjetivo, normalizarF1703, objetivoF1703 } from './objetivo.js';
@@ -86,9 +86,11 @@ const basica = () => vista === 'basica';
 const modeloEf = () => (basica() ? 'espacio-libre' : estado.modelo);
 const p530Ef = () => !basica() && estado.altcrit.criterio === 'p530';
 const conVista = (url, b = basica()) => (b ? `${url}${url.includes('?') ? '&' : '?'}vista=basica` : url);
-// Versión 1.7.4: repetidor activo A–R–B. Se aplica en la vista completa y fuera de los ejercicios aleatorios y de
-// cobertura (sus enunciados son enlaces A–B). En la vista básica queda guardado y no se aplica (llega en la 1.7.6).
-const repEf = () => !!estado.r?.activo && !basica() && !estado.generado && !estado.ejcob;
+// Versión 1.7.4: repetidor activo A–R–B. Se aplica fuera de los ejercicios aleatorios y de cobertura (sus enunciados
+// son enlaces A–B). Versión 1.7.6: el pasivo (vista completa) y el activo también en la vista básica (R7: con la potencia
+// de A, la frecuencia del enlace y la sensibilidad de Datos); un pasivo guardado no se aplica en la básica (lo dice su nota).
+const repEf = () => !!estado.r?.activo && !(basica() && estado.r.tipo === 'pasivo') && !estado.generado && !estado.ejcob;
+const pasivoEf = () => repEf() && estado.r.tipo === 'pasivo';
 const salto = () => (estado.r?.ver === 2 ? 2 : 1);   // salto que se ve en el perfil y en las tarjetas
 
 const ALTCRIT_DEFECTO = { criterio: '60', obstaculo: 'aislado', clima: 'templado' };
@@ -588,6 +590,7 @@ const REP_CAMPOS = [
   ['rep-ha', 'hA', 1, 0, 500], ['rep-hb', 'hB', 1, 0, 500], ['rep-ga', 'gA', 2, -10, 70], ['rep-gb', 'gB', 2, -10, 70],
   ['rep-la', 'lA', 2, 0, 100], ['rep-lb', 'lB', 2, 0, 100],
   ['rep-sens', 'sens', 2, -160, 0, true], ['rep-p', 'p', 2, -100, 80, true], ['rep-f2', 'f2', 4, 1, 300000, true],
+  ['rep-lc', 'lc', 2, 0, 100],   // versión 1.7.6: latiguillo del repetidor pasivo
 ];
 function escribirRepetidor(excepto) {
   const r = estado?.r;
@@ -596,7 +599,14 @@ function escribirRepetidor(excepto) {
   const sinRep = !!estado.generado || !!estado.ejcob;
   $$('.rep-casilla').forEach((x) => { x.hidden = sinRep; });
   $$('.rep-activo').forEach((x) => { x.checked = !!r.activo; });
-  $('#rep-campos').hidden = !r.activo || sinRep;
+  // Versión 1.7.6: tipo de repetidor (el pasivo solo en la vista completa: en la básica se avisa y no se aplica)
+  const pas = r.tipo === 'pasivo';
+  const pasBasica = pas && basica();
+  $('#rep-campos').hidden = !r.activo || sinRep || pasBasica;
+  $('#rep-campos').classList.toggle('pasivo', pas);
+  $('#rep-nota-basica').hidden = !(r.activo && pasBasica && !sinRep);
+  $('#rep-tipo-activo').checked = !pas; $('#rep-tipo-pasivo').checked = pas;
+  $$('.rep-tipo-texto').forEach((x) => { x.textContent = pasBasica ? '(pasivo: solo en la vista completa)' : pas ? '(pasivo: dos antenas espalda con espalda)' : '(activo: recibe, regenera y retransmite)'; });
   for (const [id, k, dec] of REP_CAMPOS) {
     const el = document.getElementById(id);
     if (!el || el === excepto) continue;
@@ -638,10 +648,21 @@ function ponerRepetidor(si) {
   pintarMarcadores();
   pedirPerfil(0);
   recalcular();
-  if (si) toast(nuevo ? 'Repetidor R a mitad de camino entre A y B: elige R en «Mover» y toca el mapa para situarlo.' : 'Enlace con repetidor activo A–R–B.');
+  if (si && r.tipo === 'pasivo' && basica()) toast('El repetidor guardado es pasivo: solo se calcula en la vista completa. Aquí, enlace directo A–B.');
+  else if (si) toast(nuevo ? 'Repetidor R a mitad de camino entre A y B: elige R en «Mover» y toca el mapa para situarlo.' : `Enlace con repetidor ${r.tipo === 'pasivo' ? 'pasivo' : 'activo'} A–R–B.`);
   else toast('Sin repetidor: enlace directo A–B.');
 }
 $$('.rep-activo').forEach((x) => x.addEventListener('change', (ev) => ponerRepetidor(ev.target.checked)));
+// Versión 1.7.6: tipo de repetidor (activo o pasivo)
+$$('input[name="rep-tipo"]').forEach((x) => x.addEventListener('change', (ev) => {
+  if (!ev.target.checked || !estado.r) return;
+  estado.r.tipo = ev.target.value === 'pasivo' ? 'pasivo' : 'activo';
+  escribirRepetidor();
+  dia?.pintar();
+  pintarMarcadores();
+  recalcular();
+  toast(estado.r.tipo === 'pasivo' ? 'Repetidor pasivo: un solo enlace de A a B, con un margen y una indisponibilidad en B.' : 'Repetidor activo: dos saltos, cada uno con su receptor.');
+}));
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('.rep-saltos button[data-salto]');
   if (!b || !estado.r) return;
@@ -932,11 +953,13 @@ function recalcular() {
 // ---------------------------------------------------------------------
 function recalcularRep() {
   const rep = estado.r, v = salto();
+  const pas = pasivoEf(), bas = basica();
   const k = R.leerK(estado.k);
-  const saltos = saltosDesdeEstado(estado, rep);
+  // Vista básica (1.7.6, R7): solo el activo, con la potencia de A, la frecuencia del enlace y la sensibilidad de Datos
+  const saltos = saltosDesdeEstado(estado, bas ? { ...rep, p: null, sens: null, f2: null } : rep);
   const avisosRep = [];
-  // Pérdidas de la línea de B a la frecuencia del 2.º salto (si es otra)
-  if (rep.f2 != null && estado.b.linea?.modo === 'calculada') {
+  // Pérdidas de la línea de B a la frecuencia del 2.º salto (si es otra; solo en el activo)
+  if (!pas && !bas && rep.f2 != null && estado.b.linea?.modo === 'calculada') {
     const x = perdidasLinea(estado.b.linea, saltos[1].fMHz);
     if (x.valido) saltos[1].lrx = x.total;
     else avisosRep.push('Las pérdidas de la línea de B no se pueden calcular a la frecuencia del 2.º salto: se usan las de la frecuencia del enlace.');
@@ -945,18 +968,26 @@ function recalcularRep() {
   const datos = disp?.datos() || null;
   if (!datos && Object.keys(estado.disp.propios).length < 5 && !ocultando()) disp?.necesitaDatos();
   const opc = {
-    k, modelo: modeloEf(), itm: estado.itm, gases: !!estado.gases, datos, disp: estado.disp,
+    k, modelo: modeloEf(), itm: estado.itm, gases: !!estado.gases && !bas, datos, disp: estado.disp,
     antenas: !(estado.ejercicio && !antenasEnEjercicio()), xpd: estado.xpd, f,
     p530: p530Ef() ? { clima: estado.altcrit.clima, obstaculo: estado.altcrit.obstaculo } : null,
   };
-  const h = saltos.map((x, i) => calcularSalto(x, { ...opc, puntos: vig[i] ? perfilesR[i].puntos : null }));
-  const c = combinarActivo(h[0], h[1], estado.disp.objetivo === 'f1703' ? { f1703: { ...f1703Estado() } } : { objetivo: normalizarObjetivo(estado.disp.objetivo) });
+  // Objetivo: el de Datos (la F.1703 solo en la vista completa, con la longitud A–R–B)
+  const objOpc = estado.disp.objetivo === 'f1703' ? (bas ? { objetivo: OBJETIVO_DEFECTO } : { f1703: { ...f1703Estado() } }) : { objetivo: normalizarObjetivo(estado.disp.objetivo) };
+  let h, c;
+  if (pas) {   // versión 1.7.6: repetidor pasivo (un solo enlace con receptor en B)
+    c = calcularPasivo(saltos, opc, vig.map((x, i) => (x ? perfilesR[i].puntos : null)), objOpc);
+    h = c.saltos;
+  } else {
+    h = saltos.map((x, i) => calcularSalto(x, { ...opc, puntos: vig[i] ? perfilesR[i].puntos : null }));
+    c = combinarActivo(h[0], h[1], objOpc);
+  }
   c.avisos = avisosRep;
   ultimoRep = c;
 
   // Antenas de los cuatro extremos (A, R hacia A, R hacia B y B) para la tarjeta «Antenas», el mapa y la cobertura
   const t1 = h[0].antTodas, t2 = h[1].antTodas;
-  ultimoAntenas = t1 && t2 ? { activo: !!(h[0].ant || h[1].ant), rep: true, a: t1.a, ra: t1.b, rb: t2.a, b: t2.b, lpol: t2.lpol, lpol1: t1.lpol,
+  ultimoAntenas = t1 && t2 ? { activo: !!(h[0].ant || h[1].ant), rep: true, pasivo: pas, a: t1.a, ra: t1.b, rb: t2.a, b: t2.b, lpol: t2.lpol, lpol1: t1.lpol,
     girada: estado.girada, xpd: estado.xpd, geo: t1.geo, avisos: [...new Set([...t1.avisos, ...t2.avisos])] } : null;
   dia?.alRecalcular();
   const ua = ultimoAntenas;
@@ -966,46 +997,63 @@ function recalcularRep() {
   cob?.alRecalcular();
   pintarNotaBasica();
 
-  // Salto que se ve
+  // Salto (o tramo, en el pasivo) que se ve
   const hs = h[v - 1], sv = hs.s;
   const ext = { a: v === 1 ? { ...estado.a } : { lat: rep.lat, lon: rep.lon, linea: null }, b: v === 1 ? { lat: rep.lat, lon: rep.lon, linea: null } : { ...estado.b } };
+  const pasV = pas ? { tramo: v, c } : null;
   pintarITM(hs.modelo, hs.resModelo);
   $('#a-cota').textContent = h[0].an ? `${f(h[0].an.zA, 1)} m` : '—';
   $('#b-cota').textContent = h[1].an ? `${f(h[1].an.zB, 1)} m` : '—';
   $('#rep-cota').textContent = h[0].an ? `${f(h[0].an.zB, 1)} m` : '—';
   analisis = hs.an;
   if (!hs.an) {
-    pintarPresupuesto(hs.e, hs.resModelo, hs.pres, null);
-    pintarDifraccion(hs.pres, null, null, hs.resModelo);
+    pintarPresupuesto(hs.e, hs.resModelo, hs.pres, null, pasV);
+    pintarDifraccion(hs.pres, null, null, hs.resModelo, pasV);
     pintarAlturas(null);
     mapa.ponerPuntoCritico(null);
   } else {
     grafico.pintar(hs.an, { ocultar: ocultando(), altura: dibujoAltura(hs.an, hs.alt), etiquetas: sv.nombres });
     pintarAlturas(hs.alt);
-    pintarPresupuesto(hs.e, hs.resModelo, hs.pres, hs.an);
+    pintarPresupuesto(hs.e, hs.resModelo, hs.pres, hs.an, pasV);
     pintarFresnel(hs.an);
-    pintarDifraccion(hs.pres, hs.an, hs.dif, hs.resModelo);
+    pintarDifraccion(hs.pres, hs.an, hs.dif, hs.resModelo, pasV);
     pintarFuente(perfilesR[v - 1], perfilesR[v - 1].avisos);
     mapa.ponerPuntoCritico(hs.an.peor && !ocultando() ? { lat: hs.an.peor.lat, lon: hs.an.peor.lon } : null, hs.an.estado);
   }
-  pintarResumenRep(c);
-  pintarTablaRep(c);
-  disp?.pintar(disp.abierta() ? hs.disp : null);
-  $('#disp-rep').textContent = `Con el repetidor, los datos climáticos y los resultados de esta tarjeta son los del salto ${v} (${sv.nombres[0]} → ${sv.nombres[1]}). El objetivo de arriba es el del enlace completo: indisponibilidad U₁ + U₂ de los dos saltos.`;
+  if (pas) { pintarResumenPasivo(c); pintarTablaPasivo(c); } else { pintarResumenRep(c); pintarTablaRep(c); }
+  disp?.pintar(!bas && disp.abierta() ? hs.disp : null);
+  $('#disp-rep').textContent = pas
+    ? `Con el repetidor pasivo, los datos climáticos y el multitrayecto de esta tarjeta son los del tramo ${v} (${sv.nombres[0]} → ${sv.nombres[1]}), con el margen F de todo el enlace; su lluvia es solo de referencia. El objetivo de arriba es el del enlace completo: multitrayecto de los dos tramos más la lluvia de un trayecto de longitud d₁ + d₂ (UIT-R P.530-19 § 2.4.6.4; detalle en Cálculos).`
+    : `Con el repetidor, los datos climáticos y los resultados de esta tarjeta son los del salto ${v} (${sv.nombres[0]} → ${sv.nombres[1]}). El objetivo de arriba es el del enlace completo: indisponibilidad U₁ + U₂ de los dos saltos.`;
   pintarObjetivo(ocultando() ? null : c.objetivo);
-  const capR = cap?.abierta() ? capacidadSaltos(h[0], h[1], estado.cap) : null;
+  const capR = bas || !cap?.abierta() ? null : pas ? capacidadPasivo(c, estado.cap) : capacidadSaltos(h[0], h[1], estado.cap);
   cap?.pintar(capR);
-  $('#cap-rep').textContent = 'Con el repetidor, la capacidad en cada momento es la del salto más lento: cada modulación funciona si funciona en los dos saltos (U = U₁ + U₂, con el umbral y la P.530 de cada salto). El umbral y el margen de cada fila son los del salto con menos margen.';
+  $('#cap-rep').textContent = pas
+    ? 'Con el repetidor pasivo, la tabla es la del único receptor (B): umbral de B, frecuencia del enlace y, para cada modulación, la indisponibilidad del pasivo con su margen (multitrayecto de los dos tramos más la lluvia del recorrido).'
+    : 'Con el repetidor, la capacidad en cada momento es la del salto más lento: cada modulación funciona si funciona en los dos saltos (U = U₁ + U₂, con el umbral y la P.530 de cada salto). El umbral y el margen de cada fila son los del salto con menos margen.';
 
-  // Pasos: los dos saltos (con su P.530 si la tarjeta está abierta), la combinación y la capacidad
+  // Pasos: los dos saltos (con su P.530 si la tarjeta está abierta), la combinación y la capacidad.
+  // En el pasivo, cada tramo sin su potencia emitida (la del tramo 2 viene del 1), su PIRE, su potencia recibida ni su margen
+  // (están en el presupuesto único), y de su P.530 solo el multitrayecto (con el F del enlace).
+  const dispAb = !bas && !!disp?.abierta();
+  const QUITAR_PAS = new Set(['pire', 'prx', 'margen', 'margendif']);
+  const MP = new Set(['disp-p0', 'disp-pw', 'disp-anual']);
   const pasos = [];
   h.forEach((x, i) => {
     const ctx = { e: x.e, a: i === 0 ? { ...estado.a } : { lat: rep.lat, lon: rep.lon, linea: null }, b: i === 0 ? { lat: rep.lat, lon: rep.lon, linea: null } : { ...estado.b },
       dKm: x.dKm, modelo: x.modelo, resModelo: x.resModelo, pres: x.pres, gases: x.gases, ant: x.ant, an: x.an, dif: x.dif, alt: x.alt, nombres: x.s.nombres };
-    const g = `Salto ${i + 1} (${x.s.nombres[0]} → ${x.s.nombres[1]}) · `;
-    for (const p of construirPasos(ctx, f).concat(pasosDisponibilidad(disp?.abierta() ? x.disp : null, f))) pasos.push({ ...p, grupo: g + p.grupo, id: `s${i + 1}-${p.id}` });
+    const g = `${pas ? 'Tramo' : 'Salto'} ${i + 1} (${x.s.nombres[0]} → ${x.s.nombres[1]}) · `;
+    let lista = construirPasos(ctx, f);
+    let ld = pasosDisponibilidad(dispAb ? x.disp : null, f);
+    if (pas) {
+      lista = lista.filter((p) => !QUITAR_PAS.has(p.id) && !(i === 1 && p.id === 'potencia'));
+      ld = ld.filter((p) => MP.has(p.id));
+    }
+    for (const p of lista.concat(ld)) pasos.push({ ...p, grupo: g + p.grupo, id: `s${i + 1}-${p.id}` });
   });
-  pintarPasos(pasos.concat(pasosRepetidor(c, f), pasosCapacidad(capR, f)));
+  const comb = pas ? pasosPasivo(c, f).filter((p) => dispAb || !['pas-f', 'pas-mp', 'pas-a001', 'pas-lluvia', 'pas-total'].includes(p.id)).concat(pasosObjetivo(dispAb ? c.objetivo : null, f))
+    : pasosRepetidor(c, f).filter((p) => !bas || p.id === 'rep-margen');
+  pintarPasos(pasosVista(pasos.concat(comb, pasosCapacidad(capR, f))));
   ultimoCalculo = null;
   pintarComprobacion();
   ultimoContexto = { e: hs.e, a: ext.a, b: ext.b, dKm: hs.dKm, modelo: hs.modelo, resModelo: hs.resModelo, pres: hs.pres, gases: hs.gases, ant: hs.ant,
@@ -1017,7 +1065,11 @@ function recalcularRep() {
 function pintarModoRep(on) {
   const v = salto();
   $$('.rep-saltos').forEach((g) => { if (!g.closest('#s-rep')) g.hidden = !on; });
-  $$('.rep-saltos button[data-salto]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.salto === v)));
+  const pas = on && pasivoEf(), nom = pas ? 'Tramo' : 'Salto';   // versión 1.7.6: en el pasivo, «tramos»
+  $$('.rep-saltos button[data-salto]').forEach((b) => { b.setAttribute('aria-pressed', String(+b.dataset.salto === v)); b.textContent = `${nom} ${b.dataset.salto} · ${b.dataset.salto === '1' ? 'A–R' : 'R–B'}`; });
+  $('#rep-tarjeta-tit').textContent = `Enlace con repetidor ${pas ? 'pasivo' : 'activo'} A–R–B`;
+  $('#s-rep .rep-nota-pasivo').hidden = !pas;
+  $('#s-rep .rep-nota-activo').hidden = pas;
   $('#s-rep').hidden = !on;
   $('#sum-rep').hidden = !on;
   $('.cifras-resumen').hidden = on;
@@ -1030,7 +1082,7 @@ function pintarModoRep(on) {
   op[0].textContent = `${D.n}, con ${I.n} a su altura actual`;
   op[1].textContent = `${I.n}, con ${D.n} a su altura actual`;
   op[2].textContent = `La misma altura en ${I.n} y en ${D.n}`;
-  if (on) $('#rep-ver-texto').textContent = `El perfil (pestaña Enlace), la altura mínima y las tarjetas de abajo muestran el salto ${v} (${v === 1 ? 'A → R' : 'R → B'}).`;
+  if (on) $('#rep-ver-texto').textContent = `El perfil (pestaña Enlace), la altura mínima y las tarjetas de abajo muestran el ${nom.toLowerCase()} ${v} (${v === 1 ? 'A → R' : 'R → B'}).`;
 }
 
 // Peor estado de despeje de los dos saltos (para la pastilla del resumen)
@@ -1090,6 +1142,58 @@ function pintarTablaRep(c) {
     (c.avisos?.length ? ` ${esc(c.avisos.join(' '))}` : '');
 }
 
+// Versión 1.7.6: resumen y tarjeta del repetidor pasivo (un solo enlace con receptor en B)
+const perdidaTramo = (x, J) => x.resModelo.perdida + (x.gases?.A || 0) + (x.e.lpol || 0) + J;
+function pintarResumenPasivo(c) {
+  const ev = c.ev;
+  const caja = $('#sum-veredicto');
+  caja.className = `veredicto-global solo-revelado ${ev.nivel === 'pendiente' ? '' : ev.nivel}`;
+  $('#sum-titulo').textContent = `Con repetidor pasivo: ${ev.titulo.charAt(0).toLowerCase()}${ev.titulo.slice(1)}`;
+  $('#sum-texto').textContent = `Un solo enlace de A a B: margen en B de ${f(c.margen, 1)} dB. ${ev.texto}`;
+  const ans = c.saltos.map((x) => x.an);
+  const chip = $('#chip-perfil');
+  if (ans.every(Boolean)) {
+    const peorAn = ans.reduce((m, x) => (ORDEN_DESPEJE[x.estado] > ORDEN_DESPEJE[m.estado] ? x : m));
+    chip.className = `chip solo-revelado ${{ despejado: 'bien', fresnel: 'aviso', obstruido: 'mal' }[peorAn.estado]}`;
+    chip.textContent = { despejado: 'Despejado', fresnel: 'Fresnel invadido', obstruido: 'Sin visión directa' }[peorAn.estado];
+  }
+  const [x1, x2] = c.saltos;
+  const fila = (t, a, b) => `<tr><th scope="row">${t}</th><td class="oculta">${a}</td><td class="oculta">${b}</td></tr>`;
+  $('#sum-rep').innerHTML = `<table class="tabla-rep-res"><thead><tr><th></th><th scope="col">Tramo 1 · A → R</th><th scope="col">Tramo 2 · R → B</th></tr></thead><tbody>
+    ${fila('Distancia', `${f(x1.dKm, x1.dKm < 10 ? 2 : 1)} km`, `${f(x2.dKm, x2.dKm < 10 ? 2 : 1)} km`)}
+    ${fila('Pérdidas del tramo', `${f(perdidaTramo(x1, c.J1), 1)} dB`, `${f(perdidaTramo(x2, c.J2), 1)} dB`)}
+    ${fila('Potencia al final', `${f(c.prxR, 1)} dBm (en R)`, `${f(c.prxB, 1)} dBm (en B)`)}
+    ${fila('Despeje mínimo', x1.an?.peor ? `${f(x1.an.peor.relacion * 100, 0)} % de r₁` : '—', x2.an?.peor ? `${f(x2.an.peor.relacion * 100, 0)} % de r₁` : '—')}
+  </tbody></table>`;
+  $('#sum-nota').textContent = !ans.every(Boolean) ? 'Esperando el perfil del terreno de los dos tramos.'
+    : `Repetidor pasivo en ${estado.r.nombre && estado.r.nombre !== 'R' ? `R (${estado.r.nombre})` : 'R'}: dos antenas espalda con espalda, sin receptor. Margen del enlace = el de B (${f(c.margen, 1)} dB).${c.avisos?.length ? ` ${c.avisos.join(' ')}` : ''}`;
+}
+function pintarTablaPasivo(c) {
+  const [x1, x2] = c.saltos;
+  const fq = (x) => (x.s.fMHz >= 1000 ? `${f(x.s.fMHz / 1000, 3)} GHz` : `${f(x.s.fMHz, 1)} MHz`);
+  const pc = (u) => (u == null ? '—' : `${textoPorcentaje(u, f)} %`);
+  const fila = (t, a, b, en = '') => `<tr><th scope="row">${t}</th><td class="oculta">${a}</td><td class="oculta">${b}</td><td class="oculta">${en}</td></tr>`;
+  const d = c.dispPas;
+  $('#rep-tabla').innerHTML = `<table class="tabla-rep-res"><thead><tr><th></th><th scope="col">Tramo 1 · A → R</th><th scope="col">Tramo 2 · R → B</th><th scope="col">Enlace</th></tr></thead><tbody>
+    ${fila('Distancia', `${f(x1.dKm, 3)} km`, `${f(x2.dKm, 3)} km`, `${f(c.dKm, 3)} km (recta A–B ${f(c.dAB, 3)} km)`)}
+    ${fila('Frecuencia', fq(x1), fq(x2), 'una sola')}
+    ${fila('Ganancias', `A ${f(x1.e.gtx, 1)} · R ${f(x1.e.grx, 1)} dBi`, `R ${f(x2.e.gtx, 1)} · B ${f(x2.e.grx, 1)} dBi`, `latiguillo de R: ${f(c.lc, 1)} dB`)}
+    ${fila('Pérdidas del trayecto', `${f(perdidaTramo(x1, c.J1), 1)} dB`, `${f(perdidaTramo(x2, c.J2), 1)} dB`, `${f(perdidaTramo(x1, c.J1) + perdidaTramo(x2, c.J2), 1)} dB`)}
+    ${fila('Potencia al principio', `${f(x1.s.ptxDbm, 1)} dBm (A)`, `${f(c.ptx2, 1)} dBm (R, tras el latiguillo)`)}
+    ${fila('Potencia al final', `${f(c.prxR, 1)} dBm (R)`, `${f(c.prxB, 1)} dBm (B)`)}
+    ${fila('<b>Margen</b>', '—', '—', `<b>${f(c.margen, 1)} dB</b> (en B, umbral ${f(c.sens, 1)} dBm)`)}
+    ${fila('Despeje mínimo', x1.an?.peor ? `${f(x1.an.peor.relacion * 100, 0)} % de r₁` : '—', x2.an?.peor ? `${f(x2.an.peor.relacion * 100, 0)} % de r₁` : '—')}
+    ${fila('Multitrayecto (P.530 § 2.3)', pc(d?.mp.p1), pc(d?.mp.p2), pc(d?.mp.pAnual))}
+    ${fila('Lluvia (P.530 § 2.4.6.4)', '—', '—', d ? `${pc(d.ll.p)} (d₁ + d₂${d.ll.nota1 ? ', Nota 1' : ''})` : '—')}
+    ${fila('Indisponibilidad', '', '', c.U == null ? '—' : `${pc(c.U)} · ${textoTiempo(c.min, f)}/año`)}
+  </tbody></table>`;
+  const ev = c.ev;
+  const v = $('#rep-veredicto');
+  v.className = `veredicto solo-revelado ${ev.nivel === 'pendiente' ? '' : ev.nivel}`;
+  v.innerHTML = `<b>Enlace con repetidor pasivo: ${esc(ev.titulo.charAt(0).toLowerCase() + ev.titulo.slice(1))}.</b> Margen en B: ${f(c.margen, 1)} dB${c.peorTramo ? `; peor despeje en el tramo ${c.peorTramo}` : ''}.` +
+    (c.avisos?.length ? ` ${esc(c.avisos.join(' '))}` : '');
+}
+
 // Vista básica: sin el desglose de la línea y los accesorios (el total L_A, L_B sí se usa y se ve)
 const pasosVista = (pasos) => (basica() ? pasos.filter((p) => !/(^|-)linea-/.test(p.id)) : pasos);
 
@@ -1103,7 +1207,9 @@ function pintarNotaBasica() {
   if (estado.gases) guardado.push('la atenuación por gases');
   if (estado.disp.objetivo === 'f1703') guardado.push('el objetivo de disponibilidad de la UIT-R F.1703 (aquí se usa el 99,999 %)');
   if (estado.altcrit.criterio === 'p530') guardado.push('el criterio de despeje de la P.530');
-  if (estado.r?.activo) guardado.push('el repetidor R (aquí se calcula el enlace directo A–B)');
+  // Versión 1.7.6: en la básica, el activo se aplica (sin el umbral, la potencia ni la frecuencia propios de R); el pasivo, no
+  if (estado.r?.activo && estado.r.tipo === 'pasivo') guardado.push('el repetidor pasivo R (aquí se calcula el enlace directo A–B)');
+  else if (estado.r?.activo && (estado.r.p != null || estado.r.sens != null || estado.r.f2 != null)) guardado.push('el umbral, la potencia o la frecuencia propios del repetidor R (aquí R usa la sensibilidad de abajo, la potencia de A y la frecuencia del enlace)');
   const t = [];
   if (guardado.length) t.push(`En la vista completa están elegidos ${guardado.join(', ').replace(/, ([^,]*)$/, ' y $1')}: aquí no se aplican.`);
   const calc = ['a', 'b'].filter((s) => estado[s].linea?.modo === 'calculada').map((s) => s.toUpperCase());
@@ -1185,7 +1291,8 @@ $('#altmin-aplicar').addEventListener('click', () => {
   toast(v === 'igual' ? `Antenas ${I.n} y ${D.n} a ${f(h, 1)} m: ${cumple}.` : `Antena ${v === 'a' ? I.n : D.n} a ${f(h, 1)} m: ${p530 ? 'cumple el criterio de despeje de la P.530' : 'despeja el 60 % de r₁'}.`);
 });
 
-function pintarPresupuesto(e, res, pres, an) {
+function pintarPresupuesto(e, res, pres, an, pas = null) {
+  if (pas) { pintarPresupuestoPasivo(e, res, pres, pas); return; }
   const ok = pres.margen >= 0;
   const libre = !an || an.estado === 'despejado';
   const itm = res.incluyeTerreno;
@@ -1214,7 +1321,29 @@ function pintarPresupuesto(e, res, pres, an) {
   $('#barra-margen').className = `barra solo-revelado ${clase}`;
 }
 
-function pintarDifraccion(pres, an, dif, res) {
+// Versión 1.7.6: presupuesto de un tramo del repetidor pasivo. En el tramo 1 no hay receptor en R (sin margen);
+// en el tramo 2, la «potencia transmitida» es la que entra en la antena de R hacia B (la captada en R menos el latiguillo).
+function pintarPresupuestoPasivo(e, res, pres, pas) {
+  const c = pas.c, itm = res.incluyeTerreno;
+  $('#tit-presupuesto').textContent = `${itm ? 'Presupuesto con Longley–Rice' : 'Presupuesto en espacio libre'} · tramo ${pas.tramo} del repetidor pasivo`;
+  $('#etq-perdida').innerHTML = itm ? 'Pérdidas Longley–Rice (L<sub>b</sub>)' : 'Pérdidas en espacio libre';
+  $('#res-perdida').textContent = `${f(res.perdida, 1)} dB`;
+  $('#res-pire').textContent = `${f(pres.pire, 1)} dBm`;
+  $('#res-prx').textContent = `${f(pres.prx, 1)} dBm`;
+  $('#res-ptx').textContent = `${f(e.ptxDbm, 2)} dBm`;
+  $('#res-margen').textContent = pas.tramo === 1 ? '—' : `${f(pres.margen, 1)} dB`;
+  const v = $('#veredicto-presupuesto');
+  const ok = c.margen >= 0, clase = c.ev.nivel === 'pendiente' ? '' : c.ev.nivel;
+  v.className = `veredicto solo-revelado ${clase}`;
+  v.innerHTML = pas.tramo === 1
+    ? `<b>Tramo 1 del repetidor pasivo (A → R).</b> La antena de R que mira a A capta ${f(pres.prx, 1)} dBm${c.J1 ? ` (${f(c.prxR, 1)} dBm con la difracción del tramo)` : ''}. En R no hay receptor: esa potencia pasa por el latiguillo (${f(c.lc, 1)} dB) a la antena que mira a B. El margen del enlace es el de B: ${f(c.margen, 1)} dB.`
+    : `<b>Tramo 2 del repetidor pasivo (R → B).</b> La potencia «transmitida» es la que entra en la antena de R que mira a B (la captada en R menos el latiguillo). ${ok ? `En B la señal supera el umbral en ${f(c.margen, 1)} dB` : `En B faltan ${f(-c.margen, 1)} dB para alcanzar el umbral`}${c.J1 || c.J2 ? ' (con la difracción de los dos tramos)' : ''}: es el único margen del enlace.`;
+  const barra = Math.max(0, Math.min(100, ((c.prxB - c.sens + 20) / 100) * 100));
+  $('#barra-margen').style.setProperty('--valor', `${barra}%`);
+  $('#barra-margen').className = `barra solo-revelado ${ok ? (c.ev.nivel === 'bien' ? 'bien' : 'aviso') : 'mal'}`;
+}
+
+function pintarDifraccion(pres, an, dif, res, pas = null) {
   // Con Longley–Rice aplicado, la tarjeta de filo de cuchillo se sustituye por la del ITM
   $('#tarjeta-dif').hidden = !!res?.incluyeTerreno;
   const hay = an && dif;
@@ -1222,8 +1351,8 @@ function pintarDifraccion(pres, an, dif, res) {
   $('#res-dif-nu').textContent = hay ? f(dif.nu, 2) : '—';
   $('#res-dif-j').textContent = hay ? `${f(dif.J, 1)} dB` : '—';
   $('#res-dif-prx').textContent = hay ? `${f(pres.prx - dif.J, 1)} dBm` : '—';
-  $('#res-dif-margen').textContent = hay ? `${f(pres.margen - dif.J, 1)} dB` : '—';
-  const ev = evaluarEnlace(pres, an, dif, f, res);
+  $('#res-dif-margen').textContent = hay && !(pas && pas.tramo === 1) ? `${f(pres.margen - dif.J, 1)} dB` : '—';
+  const ev = pas ? pas.c.ev : evaluarEnlace(pres, an, dif, f, res);   // pasivo: la evaluación de todo el enlace
   const v = $(res?.incluyeTerreno ? '#veredicto-itm' : '#veredicto-global');
   $(res?.incluyeTerreno ? '#veredicto-global' : '#veredicto-itm').innerHTML = '';
   v.className = `veredicto solo-revelado ${ev.nivel === 'pendiente' ? '' : ev.nivel}`;
@@ -1311,7 +1440,7 @@ function pintarObjetivo(o) {
   linea.className = `sum-obj solo-revelado ${clase}`;
   linea.innerHTML = basica()
     ? `<b>Disponibilidad (dato informativo): ${o.cumple ? 'cumple' : 'no cumple'} el objetivo ${esc(nombre)}.</b> Corte estimado por lluvia y multitrayecto: unos ${esc(textoTiempo(o.min, f))} al año (se admiten ${esc(tAdm)}).`
-    : `<b>Disponibilidad: ${o.cumple ? 'cumple' : 'no cumple'} el objetivo ${esc(nombre)}.</b> ${esc(textoTiempo(o.min, f))} al año de corte por propagación (UIT-R P.530${o.saltos ? ', suma de los dos saltos' : ''}) frente a ${esc(tAdm)} admitidos${dif ? `; ${dif} de margen${cada}` : ''}.`;
+    : `<b>Disponibilidad: ${o.cumple ? 'cumple' : 'no cumple'} el objetivo ${esc(nombre)}.</b> ${esc(textoTiempo(o.min, f))} al año de corte por propagación (UIT-R P.530${o.saltos ? ', suma de los dos saltos' : o.pasivo ? ', repetidor pasivo: multitrayecto de los dos tramos y lluvia del recorrido' : ''}) frente a ${esc(tAdm)} admitidos${dif ? `; ${dif} de margen${cada}` : ''}.`;
   const pc = (x) => `${textoPorcentaje(x, f)} %`;
   caja.innerHTML = `
     <div class="veredicto ${clase}"><b>${o.cumple ? 'Cumple' : 'No cumple'} el objetivo ${esc(nombre)}.</b> ${o.alcanzable ? (o.dF >= 0 ? `Sobran ${f(o.dF, 1)} dB de margen${cada}.` : `Faltan ${f(-o.dF, 1)} dB de margen${cada}.`) : 'No se alcanza con el método de la P.530.'}</div>
@@ -1484,7 +1613,7 @@ function listoParaExportar(necesitaPerfil) {
   if (ocultando()) { toast('En modo ejercicio, pulsa antes «Comprobar resultados».'); return false; }
   if ($('#app').classList.contains('cargando')) { toast('Espera a que termine de descargarse el relieve del terreno.'); return false; }
   if (!ultimoContexto) { toast('Todavía no hay resultados que exportar.'); return false; }
-  if (ultimoContexto.rep) { toast('Con el repetidor activo, el informe CSV, el perfil y los planos todavía no incluyen R: desmarca «Con repetidor R» para descargar el enlace directo A–B.'); return false; }
+  if (ultimoContexto.rep) { toast('Con el repetidor, el informe CSV, el perfil y los planos todavía no incluyen R: desmarca «Con repetidor R» para descargar el enlace directo A–B.'); return false; }
   if (necesitaPerfil && !ultimoContexto.an) { toast('No hay perfil del terreno disponible para exportar.'); return false; }
   return true;
 }
@@ -1607,7 +1736,7 @@ function ponerVista(v) {
   aplicarVista();
   dia?.pintar();
   escribirFormulario();
-  pintarMarcadores();             // versión 1.7.4: el repetidor solo en la vista completa
+  pintarMarcadores();             // versión 1.7.6: el repetidor pasivo solo en la vista completa
   if (estado.r?.activo) pedirPerfil(0);
   recalcular();
   ej?.alCambiarVista();
@@ -1920,7 +2049,7 @@ dia = iniciarDiagramas({
   basica,
   // Versión 1.7.4: antenas de R; la de R hacia B y la B, a la frecuencia del 2.º salto
   repetidor: () => repEf(),
-  fMHzLado: (s) => (repEf() && (s === 'rb' || s === 'b') && estado.r.f2 != null ? estado.r.f2 : R.aMHz(estado.f.v, estado.f.u)),
+  fMHzLado: (s) => (repEf() && !pasivoEf() && !basica() && (s === 'rb' || s === 'b') && estado.r.f2 != null ? estado.r.f2 : R.aMHz(estado.f.v, estado.f.u)),
   leerNumero: R.leerNumero,
   recalcular() { recalcular(); escribirFormulario(document.activeElement); },
 });

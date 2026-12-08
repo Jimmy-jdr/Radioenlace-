@@ -13,6 +13,13 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.7.6',
+    puntos: [
+      'Repetidor pasivo: en Datos, con «Con repetidor R» marcado, elige «Pasivo» (dos antenas espalda con espalda unidas por un latiguillo, sin equipos). Es un solo enlace de A a B: un presupuesto, un margen y una indisponibilidad en B, con cada criterio explicado en Cálculos (UIT-R P.530-19 § 2.4.6.4 para la lluvia).',
+      'Vista básica 1.º IT: ya se puede calcular el enlace con repetidor activo (con la potencia de A, la frecuencia del enlace y la sensibilidad de Datos).',
+    ],
+  },
+  {
     version: '1.7.5',
     puntos: [
       'Proyecto en archivo (pestaña Descargas): «Guardar proyecto» guarda todo lo que tienes en la app en un archivo .radioenlace.json y «Abrir proyecto…» lo recupera, en este o en otro dispositivo. También un ejercicio a medias, con tus respuestas.',

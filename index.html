@@ -81,8 +81,8 @@
         <span class="extremo"><i class="pastilla-b">B</i><span id="resumen-b"></span></span>
       </div>
       <p class="pista" id="pista-mapa">Elige <b>A</b> o <b>B</b> y toca el mapa (o arrastra ese marcador) para moverlo. Con <b>Ninguno</b> puedes desplazar el mapa sin mover los puntos y, si hay un mapa de cobertura, tocarlo para ver los datos de cada píxel.</p>
-      <!-- Versión 1.7.4: repetidor activo A–R–B -->
-      <label class="interruptor rep-casilla solo-completa"><input type="checkbox" class="rep-activo" id="rep-activo"> Con repetidor R (activo: recibe, regenera y retransmite)</label>
+      <!-- Versión 1.7.4: repetidor activo A–R–B (1.7.6: también pasivo y en la vista básica) -->
+      <label class="interruptor rep-casilla"><input type="checkbox" class="rep-activo" id="rep-activo"> <span>Con repetidor R <span class="rep-tipo-texto">(activo: recibe, regenera y retransmite)</span></span></label>
 
       <details id="cobertura" class="cobertura">
         <summary><span class="cob-tit">Mapa de cobertura</span><span id="cob-chip" class="chip solo-revelado" hidden></span></summary>
@@ -248,12 +248,18 @@
           <div class="campo"><input id="b-l" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Pérdidas del lado B (dB)"><small class="error"></small></div>
         </div>
 
-        <!-- Versión 1.7.4: repetidor activo A–R–B (datos de R) -->
-        <section id="rep-datos" class="rep-datos solo-completa" aria-labelledby="rep-tit">
+        <!-- Versión 1.7.4: repetidor activo A–R–B (datos de R); 1.7.6: repetidor pasivo y vista básica -->
+        <section id="rep-datos" class="rep-datos" aria-labelledby="rep-tit">
           <h3 id="rep-tit" class="oculto">Repetidor R</h3>
-          <label class="interruptor rep-casilla"><input type="checkbox" class="rep-activo" id="rep-activo-d"> Con repetidor R (activo: recibe, regenera y retransmite)</label>
+          <label class="interruptor rep-casilla"><input type="checkbox" class="rep-activo" id="rep-activo-d"> <span>Con repetidor R <span class="rep-tipo-texto">(activo: recibe, regenera y retransmite)</span></span></label>
+          <p id="rep-nota-basica" class="nota" hidden>El repetidor guardado es <b>pasivo</b>: solo se calcula en la vista completa. Aquí se calcula el enlace directo A–B.</p>
           <div id="rep-campos" hidden>
-            <p class="nota">El enlace se parte en dos saltos: <b>A → R</b>, con la frecuencia y la potencia de arriba, y <b>R → B</b>. Cada salto se calcula como un enlace completo (perfil, Fresnel, difracción o Longley–Rice, gases, antenas y P.530); el enlace funciona si funcionan los dos: su margen es el del peor salto y su indisponibilidad, la suma de las dos.</p>
+            <div class="rep-tipo solo-completa" role="radiogroup" aria-label="Tipo de repetidor">
+              <label class="radio-tipo"><input type="radio" name="rep-tipo" value="activo" id="rep-tipo-activo"> <span><b>Activo</b>: recibe, regenera y vuelve a transmitir (dos saltos)</span></label>
+              <label class="radio-tipo"><input type="radio" name="rep-tipo" value="pasivo" id="rep-tipo-pasivo"> <span><b>Pasivo</b>: dos antenas espalda con espalda unidas por un latiguillo, sin equipos (un solo enlace)</span></label>
+            </div>
+            <p class="nota rep-solo-pasivo">El repetidor pasivo no amplifica: la antena de R que mira a A capta la señal y la que mira a B la vuelve a radiar. Es <b>un solo enlace</b> de A a B, con la frecuencia y la potencia de arriba y un solo receptor (B): un presupuesto, un margen y una indisponibilidad (multitrayecto de cada tramo con el margen del enlace y lluvia de un trayecto de longitud d₁ + d₂, UIT-R P.530-19 § 2.4.6.4). Solo compensa con antenas grandes en R y un tramo corto. Los criterios se explican en <i>Cálculos</i>.</p>
+            <p class="nota rep-solo-activo">El enlace se parte en dos saltos: <b>A → R</b>, con la frecuencia y la potencia de arriba, y <b>R → B</b>. Cada salto se calcula como un enlace completo (perfil, Fresnel, difracción o Longley–Rice, gases, antenas y P.530); el enlace funciona si funcionan los dos: su margen es el del peor salto y su indisponibilidad, la suma de las dos.</p>
             <div class="tabla-sitios tabla-rep">
               <span></span><span class="col-cab"><i class="pastilla-r">R</i> Antena hacia A</span><span class="col-cab"><i class="pastilla-r">R</i> Antena hacia B</span>
 
@@ -277,11 +283,14 @@
               <div class="campo"><input id="rep-ga" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small></div>
               <div class="campo"><input id="rep-gb" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Ganancia de la antena de R hacia B (dBi)"><small class="error"></small></div>
 
-              <label for="rep-la">Pérdidas (dB)</label>
-              <div class="campo"><input id="rep-la" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small></div>
-              <div class="campo"><input id="rep-lb" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Pérdidas del lado de R hacia B (dB)"><small class="error"></small></div>
+              <label for="rep-la" class="rep-solo-activo">Pérdidas (dB)</label>
+              <div class="campo rep-solo-activo"><input id="rep-la" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small></div>
+              <div class="campo rep-solo-activo"><input id="rep-lb" type="text" inputmode="decimal" enterkeyhint="done" aria-label="Pérdidas del lado de R hacia B (dB)"><small class="error"></small></div>
+
+              <label for="rep-lc" class="rep-solo-pasivo">Latiguillo (dB)</label>
+              <div class="campo rep-ancho rep-solo-pasivo"><input id="rep-lc" type="text" inputmode="decimal" enterkeyhint="done" aria-describedby="rep-lc-nota"><small class="error"></small></div>
             </div>
-            <div class="rejilla-radio rep-radio">
+            <div class="rejilla-radio rep-radio rep-solo-activo solo-completa">
               <div class="campo"><label for="rep-sens">Umbral del receptor de R (dBm, 1.er salto)</label>
                 <input id="rep-sens" type="text" enterkeyhint="done"><small class="error"></small></div>
               <div class="campo"><label for="rep-p">Potencia de R (dBm, 2.º salto)</label>
@@ -289,7 +298,9 @@
               <div class="campo"><label for="rep-f2">Frecuencia del 2.º salto (MHz)</label>
                 <input id="rep-f2" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small></div>
             </div>
-            <p class="nota">Vacíos, el umbral de R es la sensibilidad de abajo, su potencia la de A y la frecuencia del 2.º salto la del enlace. Los diagramas de las antenas de R están en la tarjeta «Antenas»; la antena B girada 90° es la del 2.º salto. Para situar R, elige <b>R</b> en «Mover» (pestaña <i>Enlace</i>) y toca el mapa, o escribe sus coordenadas.</p>
+            <p class="nota rep-solo-activo solo-completa">Vacíos, el umbral de R es la sensibilidad de abajo, su potencia la de A y la frecuencia del 2.º salto la del enlace. Los diagramas de las antenas de R están en la tarjeta «Antenas»; la antena B girada 90° es la del 2.º salto. Para situar R, elige <b>R</b> en «Mover» (pestaña <i>Enlace</i>) y toca el mapa, o escribe sus coordenadas.</p>
+            <p class="nota rep-solo-activo solo-basica">En la vista básica, R transmite con la potencia de A, a la misma frecuencia, y su receptor tiene la sensibilidad de abajo (el umbral, la potencia y la frecuencia propios de R están en la vista completa). Para situar R, elige <b>R</b> en «Mover» (pestaña <i>Enlace</i>) y toca el mapa, o escribe sus coordenadas.</p>
+            <p class="nota rep-solo-pasivo" id="rep-lc-nota">Latiguillo: pérdidas del cable y los conectores que unen las dos antenas de R (cable corto y dos conectores; con las antenas acopladas directamente, 0 dB). Los diagramas de las antenas de R están en la tarjeta «Antenas». Para situar R, elige <b>R</b> en «Mover» (pestaña <i>Enlace</i>) y toca el mapa, o escribe sus coordenadas.</p>
           </div>
         </section>
 
@@ -475,10 +486,11 @@
     <section id="ej-respuestas" class="tarjeta respuestas" hidden aria-live="polite"></section>
     <!-- Versión 1.7.4: enlace con repetidor activo A–R–B -->
     <section id="s-rep" class="tarjeta rep-tarjeta" hidden aria-live="polite">
-      <div class="tarjeta-cab"><h2>Enlace con repetidor activo A–R–B</h2></div>
+      <div class="tarjeta-cab"><h2 id="rep-tarjeta-tit">Enlace con repetidor activo A–R–B</h2></div>
       <div id="rep-tabla"></div>
       <p id="rep-veredicto" class="veredicto solo-revelado"></p>
-      <p class="nota">El repetidor activo recibe, regenera y vuelve a transmitir: cada salto es un enlace completo. El enlace funciona si funcionan los dos, así que su margen es el del peor salto y su indisponibilidad, la suma de las de los dos saltos (UIT-R P.530 de cada uno, con su clima en su punto medio).</p>
+      <p class="nota rep-nota-pasivo" hidden>El repetidor pasivo (dos antenas espalda con espalda) no amplifica ni regenera: es un solo enlace de A a B con un solo receptor. Un presupuesto (las pérdidas de los dos tramos y las ganancias de las dos antenas de R, menos el latiguillo), un margen en B y una indisponibilidad: el multitrayecto de cada tramo con ese margen, sumado (criterio de Pathloss y de la P.530 § 2.3.7), y la lluvia de un solo trayecto de longitud d₁ + d₂ (UIT-R P.530-19 § 2.4.6.4). Los criterios están explicados en los cálculos paso a paso.</p>
+      <p class="nota rep-nota-activo">El repetidor activo recibe, regenera y vuelve a transmitir: cada salto es un enlace completo. El enlace funciona si funcionan los dos, así que su margen es el del peor salto y su indisponibilidad, la suma de las de los dos saltos (UIT-R P.530 de cada uno, con su clima en su punto medio).</p>
       <div class="rep-ver"><span id="rep-ver-texto">Las tarjetas de abajo muestran el salto 1.</span>
         <div class="rep-saltos" role="group" aria-label="Salto del repetidor que se muestra"><button type="button" data-salto="1" aria-pressed="true">Salto 1 · A–R</button><button type="button" data-salto="2" aria-pressed="false">Salto 2 · R–B</button></div></div>
     </section>
@@ -691,7 +703,7 @@
     <article class="tarjeta acerca">
       <div class="acerca-cab">
         <img src="iconos/icono-192.png" alt="" width="64" height="64">
-        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.7.5</span> · planificador didáctico de radioenlaces punto a punto</p></div>
+        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.7.6</span> · planificador didáctico de radioenlaces punto a punto</p></div>
       </div>
       <p>Radioenlace PtP sirve para diseñar y comprobar un radioenlace entre dos puntos: se colocan las antenas en el mapa, la app descarga el relieve real del terreno y calcula si la señal llega, con cuánto margen y durante qué parte del año. Funciona en el móvil y en el ordenador, se puede instalar y trabaja sin conexión.</p>
       <h3>Para quién es</h3>
@@ -727,7 +739,7 @@
   </main>
 
   <footer class="pie">
-    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.7.5</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
+    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.7.6</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
   </footer>
 </div>
 

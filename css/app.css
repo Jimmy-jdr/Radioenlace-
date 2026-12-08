@@ -801,6 +801,11 @@ i.pastilla-r { background: var(--rep); }
 .rep-datos .tabla-rep { margin-top: 8px; }
 .rep-ancho { grid-column: span 2; }
 .rep-radio { margin-top: 10px; }
+/* Versión 1.7.6: tipo de repetidor (activo o pasivo) */
+.rep-tipo { display: grid; gap: 4px; margin: 4px 0 8px; }
+.radio-tipo { display: flex; gap: 6px; align-items: baseline; }
+#rep-campos.pasivo .rep-solo-activo { display: none !important; }
+#rep-campos:not(.pasivo) .rep-solo-pasivo { display: none !important; }
 .rep-saltos { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .rep-saltos button {
   min-height: 40px; padding: 0 12px; border-radius: 99px; border: 2px solid var(--linea); background: var(--campo); color: var(--tinta);

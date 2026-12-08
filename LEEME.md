@@ -15,7 +15,8 @@ diagramas de radiación con la **2.ª edición del manual** (diagramas y orienta
 cobertura con el diagrama de A, vista básica, relieve de pendiente, niveles 10 y 11 y anexo D de formatos de archivo).
 La **1.7.2** añade el **objetivo de disponibilidad** (99,999 %, «cinco nueves», u otro, también según la UIT-R F.1703),
 con el veredicto «Cumple / No cumple» y los dB que faltan o sobran (apartado 13). La **1.7.4** añade el **enlace con
-repetidor activo A–R–B** (apartado 20) y la **1.7.5**, el **proyecto en archivo** («Guardar proyecto» / «Abrir proyecto…», apartado 21).
+repetidor activo A–R–B** (apartado 20), la **1.7.5**, el **proyecto en archivo** («Guardar proyecto» / «Abrir proyecto…», apartado 21)
+y la **1.7.6**, el **repetidor pasivo** de dos antenas espalda con espalda (apartado 20.1) y el repetidor activo en la vista básica.
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -64,7 +65,7 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/radiolin.js`, `js/asistente/motor.js`, `js/asistente/interfaz.js`, `js/asistente/contexto.js`, `css/asistente.css`, `js/radiolin.config.js`, `datos/radiolin.json`, `iconos/radiolin*.svg` | Radiolín, el asistente sin conexión (motor desde la 1.6.2; botón y panel desde la 1.6.3; contexto, último aviso y bloqueo del modo ejercicio desde la 1.6.4; arranque y eventos desde la 1.7.0). Textos, sugerencias y sinónimos, en `radiolin.config.js`. La base `radiolin.json` la genera `herramientas/asistente/generar_kb.py` del kit: no se edita a mano |
 | `js/novedades.js` | Aviso de novedades al abrir la app actualizada (desde la 1.7.0): se ve una sola vez y no en una instalación nueva |
 | `js/objetivo.js` | Objetivo de disponibilidad (desde la 1.7.2): tiempo de corte admitido, veredicto frente a la P.530, margen necesario y objetivos de la UIT-R F.1703 |
-| `js/repetidor.js` | Enlace con repetidor activo A–R–B (motor desde la 1.7.3, interfaz desde la 1.7.4): cada salto por el mismo camino que el enlace A–B, peor margen, suma de indisponibilidades, objetivo y capacidad del salto más lento |
+| `js/repetidor.js` | Enlace con repetidor A–R–B (motor desde la 1.7.3, interfaz desde la 1.7.4): activo (cada salto por el mismo camino que el enlace A–B, peor margen, suma de indisponibilidades, objetivo y capacidad del salto más lento) y, desde la 1.7.6, pasivo (presupuesto único, multitrayecto de cada tramo y lluvia de d₁ + d₂ de la P.530-19 § 2.4.6.4, con sus pasos) |
 | `js/proyecto.js` | Proyecto en archivo (desde la 1.7.5): contenido, nombre y lectura del archivo `.radioenlace.json` |
 | `js/antenas.js` | Ganancia de cada antena hacia el otro extremo (desde la 1.7.4): el cálculo del enlace A–B de siempre, común a cada salto del repetidor |
 | `pruebas/` | Pruebas automáticas de los cálculos y de los planos (opcional) |
@@ -512,6 +513,7 @@ node pruebas/prueba-radiolin.mjs
 node pruebas/prueba-objetivo.mjs
 node pruebas/prueba-repetidor.mjs
 node pruebas/prueba-proyecto.mjs
+node pruebas/prueba-pasivo.mjs
 ```
 
 Comprueban el ejercicio de 5 GHz, la curvatura, la detección de obstáculos, la lectura
@@ -674,12 +676,15 @@ y sobre radioenlaces con la base de conocimiento revisada por el autor y con los
 
 ---
 
-## 20. Enlace con repetidor activo A–R–B (desde la 1.7.4)
+## 20. Enlace con repetidor A–R–B: activo (desde la 1.7.4) y pasivo (desde la 1.7.6)
 
 Un **repetidor activo** recibe la señal de A, la regenera y la vuelve a transmitir hacia B. Para usarlo, marca
 **«Con repetidor R»** (pestaña *Enlace*, bajo el mapa, o *Datos*): R aparece a mitad de camino; elige **R** en «Mover» y
-toca el mapa (o escribe sus coordenadas en *Datos*). Solo en la vista completa (en la vista básica queda guardado y se
-calcula el enlace directo A–B).
+toca el mapa (o escribe sus coordenadas en *Datos*). En *Datos* se elige el tipo: **activo** (por defecto) o **pasivo**
+(§ 20.1). Desde la 1.7.6 el activo también se calcula en la **vista básica**, con la potencia de A, la frecuencia del
+enlace y la sensibilidad de *Datos* (el umbral, la potencia y la frecuencia propios de R, los gases, Longley–Rice y la
+disponibilidad detallada quedan en la vista completa); un repetidor pasivo guardado no se aplica en la básica (se calcula
+el enlace directo A–B y la nota de *Datos* lo dice).
 
 | Dato de R (pestaña *Datos*) | Para qué sirve |
 |---|---|
@@ -703,7 +708,32 @@ calcula el enlace directo A–B).
   antena B girada 90° es la del 2.º salto.
 - **Compartir**: el enlace y el QR llevan R (solo si está activo). Los ejercicios aleatorios y de cobertura no llevan
   repetidor. Por ahora el informe CSV, el perfil y los planos (PDF, DXF y KML) no incluyen R: con el repetidor activo, la
-  app lo avisa (llegarán con las exportaciones del plan, en la 1.7.7). El repetidor pasivo y el repetidor en la vista básica llegan en la 1.7.6.
+  app lo avisa (llegarán con las exportaciones del plan, en la 1.7.7).
+
+### 20.1 Repetidor pasivo de dos antenas espalda con espalda (desde la 1.7.6)
+
+Dos antenas en R unidas por un latiguillo (cable corto y conectores), sin equipos: la que mira a A capta la señal y la
+que mira a B la vuelve a radiar, **sin amplificarla ni regenerarla**. Es **un solo enlace** de A a B, con la frecuencia y
+la potencia de *Datos* y un solo receptor (B). En *Datos*, con el pasivo: alturas y ganancias de las dos antenas de R y
+las **pérdidas del latiguillo y los conectores** entre ellas (l_c, 0 dB por defecto); las pérdidas de cada lado, el
+umbral, la potencia y la frecuencia propios de R no se usan. Los perfiles se llaman **tramos** («Tramo 1 · A–R | Tramo 2
+· R–B»). Criterios (cada uno se explica en *Cálculos paso a paso*):
+
+| Qué | Cómo se calcula | Fuente o criterio |
+|---|---|---|
+| Presupuesto | P_R = P_A − l_A + G_A − L₁ − J₁ + G_R,A (bornes de la antena de R hacia A); P_B = P_R − l_c + G_R,B − L₂ − J₂ + G_B − l_B. L₁ y L₂ con el modelo, los gases y L_pol de cada tramo; J₁ y J₂, la difracción de cada perfil (en espacio libre) | Un solo presupuesto, como lo calculan las instaladoras y los programas de planificación (Pathloss) |
+| Margen y veredicto | **Uno solo, en B**: M = P_B − umbral de B; el veredicto con ese margen y el peor despeje de los dos tramos. En el presupuesto del tramo 1 no hay margen (no hay receptor en R) | — |
+| Margen F de la P.530 | El mismo presupuesto con la pérdida de cada tramo al 50 % del tiempo | Como en el enlace directo |
+| Multitrayecto | P.530-19 § 2.3.1 en **cada tramo** (su longitud, sus alturas, su inclinación, K y dN75 de su punto medio) con el **F de todo el enlace**; p_mp = p_mp1 + p_mp2. Un tramo de 5 km o menos no se calcula (como el enlace directo) | La P.530 no trata el multitrayecto de los pasivos: criterio de Pathloss (suma de la probabilidad de cada tramo), coherente con el § 2.3.7 (varios vanos: la suma es una cota superior) |
+| Lluvia | Un solo trayecto de **d = d₁ + d₂** (ec. 98) con R0,01, h0 y P0 del punto medio del recorrido A–R–B, la inclinación de A a B y la misma polarización en los dos tramos. Si el **desvío en R** (180° menos el ángulo A–R–B) supera **5°**, Nota 1 del § 2.4.6.4.1: media de A0,01 con r(d₁ + d₂) y con r(d_AB), la recta A–B | P.530-19 § 2.4.6.4.2 (antenas espalda con espalda con la misma polarización) → § 2.4.6.4.1. El umbral de 5° es de la app; el manual de la UIT sobre radioenlaces fijos dice que la corrección de la Nota 1 no está comprobada |
+| Indisponibilidad | U = p_mp1 + p_mp2 + p_lluvia frente al objetivo de *Datos* (con la F.1703, longitud d₁ + d₂); **un solo** margen necesario (no «en cada salto») | P.530 § 7, como el enlace directo |
+| Capacidad | La tabla del único receptor (umbral de B, frecuencia del enlace) con la U del pasivo para cada modulación | — |
+| Comparación | Ganancia neta del pasivo frente a un trayecto directo A–B despejado en espacio libre: G_R,A + G_R,B − l_c − [L(d₁) + L(d₂) − L(d_AB)] | Cifra clásica de los pasivos: solo compensan con antenas grandes en R y un tramo corto |
+
+La tarjeta *Disponibilidad* muestra el tramo elegido con el F del enlace (su multitrayecto); su lluvia es solo de
+referencia. Con Longley–Rice a un porcentaje de tiempo distinto del 50 %, sumar las pérdidas de los dos tramos a ese
+porcentaje es una aproximación conservadora (lo dice el paso del margen). El enlace compartido, el QR, los datos
+guardados y el proyecto en archivo llevan el tipo y el latiguillo.
 
 
 ---
