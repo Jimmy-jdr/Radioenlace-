@@ -15,7 +15,7 @@ diagramas de radiación con la **2.ª edición del manual** (diagramas y orienta
 cobertura con el diagrama de A, vista básica, relieve de pendiente, niveles 10 y 11 y anexo D de formatos de archivo).
 La **1.7.2** añade el **objetivo de disponibilidad** (99,999 %, «cinco nueves», u otro, también según la UIT-R F.1703),
 con el veredicto «Cumple / No cumple» y los dB que faltan o sobran (apartado 13). La **1.7.4** añade el **enlace con
-repetidor activo A–R–B** (apartado 20).
+repetidor activo A–R–B** (apartado 20) y la **1.7.5**, el **proyecto en archivo** («Guardar proyecto» / «Abrir proyecto…», apartado 21).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -65,6 +65,7 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/novedades.js` | Aviso de novedades al abrir la app actualizada (desde la 1.7.0): se ve una sola vez y no en una instalación nueva |
 | `js/objetivo.js` | Objetivo de disponibilidad (desde la 1.7.2): tiempo de corte admitido, veredicto frente a la P.530, margen necesario y objetivos de la UIT-R F.1703 |
 | `js/repetidor.js` | Enlace con repetidor activo A–R–B (motor desde la 1.7.3, interfaz desde la 1.7.4): cada salto por el mismo camino que el enlace A–B, peor margen, suma de indisponibilidades, objetivo y capacidad del salto más lento |
+| `js/proyecto.js` | Proyecto en archivo (desde la 1.7.5): contenido, nombre y lectura del archivo `.radioenlace.json` |
 | `js/antenas.js` | Ganancia de cada antena hacia el otro extremo (desde la 1.7.4): el cálculo del enlace A–B de siempre, común a cada salto del repetidor |
 | `pruebas/` | Pruebas automáticas de los cálculos y de los planos (opcional) |
 
@@ -487,7 +488,7 @@ desde la 1.4, los ejercicios, las alturas aplicadas y los códigos QR (eventos `
 `alturas-aplicadas`, `ejercicio-creado`, `ejercicio-iniciado`, `ejercicio-comprobado`,
 `descarga-solucionario-csv`, `ejercicio-cobertura-creado`, `ejercicio-cobertura-iniciado`,
 `ejercicio-cobertura-comprobado`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
-`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación), desde la 1.5.6 `haz-en-mapa` y desde la 1.7.0 `radiolin-abierto` (una vez por sesión), `radiolin-sin-respuesta` y `radiolin-llevame`, **sin el texto de la pregunta**, desde la 1.7.2 `objetivo-disponibilidad` (al cambiar el objetivo de disponibilidad o su tramo de la F.1703) desde la 1.7.3 `capacidad-objetivo-datos` (botón «Usar el objetivo de Datos» de la capacidad) y desde la 1.7.4 `repetidor-activado` (casilla «Con repetidor R»).
+`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación), desde la 1.5.6 `haz-en-mapa` y desde la 1.7.0 `radiolin-abierto` (una vez por sesión), `radiolin-sin-respuesta` y `radiolin-llevame`, **sin el texto de la pregunta**, desde la 1.7.2 `objetivo-disponibilidad` (al cambiar el objetivo de disponibilidad o su tramo de la F.1703) desde la 1.7.3 `capacidad-objetivo-datos` (botón «Usar el objetivo de Datos» de la capacidad) desde la 1.7.4 `repetidor-activado` (casilla «Con repetidor R») y desde la 1.7.5 `proyecto-guardado` y `proyecto-abierto` (sin ningún dato del proyecto).
 Los niveles 10 y 11 de ejercicios (1.5.7) usan los eventos de siempre: `ejercicio-creado`, `-iniciado` y `-comprobado`.
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador
 visible: los datos se consultan en el panel <https://radioenlace.goatcounter.com>.
@@ -510,6 +511,7 @@ node pruebas/prueba-diagramas.mjs
 node pruebas/prueba-radiolin.mjs
 node pruebas/prueba-objetivo.mjs
 node pruebas/prueba-repetidor.mjs
+node pruebas/prueba-proyecto.mjs
 ```
 
 Comprueban el ejercicio de 5 GHz, la curvatura, la detección de obstáculos, la lectura
@@ -701,7 +703,32 @@ calcula el enlace directo A–B).
   antena B girada 90° es la del 2.º salto.
 - **Compartir**: el enlace y el QR llevan R (solo si está activo). Los ejercicios aleatorios y de cobertura no llevan
   repetidor. Por ahora el informe CSV, el perfil y los planos (PDF, DXF y KML) no incluyen R: con el repetidor activo, la
-  app lo avisa (llegarán con las exportaciones del plan). El repetidor pasivo llega en la 1.7.5.
+  app lo avisa (llegarán con las exportaciones del plan, en la 1.7.7). El repetidor pasivo y el repetidor en la vista básica llegan en la 1.7.6.
+
+
+---
+
+## 21. Proyecto en archivo (desde la 1.7.5)
+
+En *Descargas*, tarjeta **Proyecto**:
+
+- **Guardar proyecto** descarga un archivo `NombreA-NombreB_aaaa-mm-dd.radioenlace.json` con **todo** lo que tienes en la app:
+  puntos y nombres, datos, pérdidas de línea y accesorios, diagramas de las antenas (también los de archivo, completos),
+  apuntamiento, repetidor, objetivo, datos climáticos propios, capacidad, opciones del mapa de cobertura y la vista (básica o
+  completa). No lleva el relieve (se vuelve a descargar, o se toma de lo guardado sin conexión) ni el mapa de cobertura
+  calculado (basta pulsar «Calcular»).
+- **Abrir proyecto…** lo carga, en este o en otro dispositivo, también sin conexión. Antes pregunta si quieres guardar lo que
+  tienes ahora. Un archivo de una versión anterior se abre completando lo que falte; uno dañado, de otra app o de una versión
+  más nueva no se abre y no borra nada.
+- **Ejercicios**: un alumno puede guardar un ejercicio a medias (su identificador y sus respuestas; nunca la solución, que se
+  genera en el dispositivo) y continuarlo otro día con «Abrir proyecto…».
+- La app sigue guardando sola el último trabajo en el dispositivo: el archivo sirve para tener varios proyectos, copias o
+  pasarlos a otro equipo. Es texto JSON legible; no se envía a ningún sitio.
+
+**Nombres de los puntos de los ejemplos.** Si mueves A o B más de 500 m del sitio que tiene en el ejemplo (Talavera → Cerro
+Cruces o el teórico), deja de llamarse como en el ejemplo y pasa a «A» o «B»; ponle tu nombre en *Datos* (fila «Nombre»). Un
+nombre que hayas escrito tú no se cambia. Con los puntos movidos, el informe CSV ya no dice que es el ejemplo (muestra el enlace
+con tus nombres) y *Cálculos* deja de mostrar su enunciado.
 
 ---
 

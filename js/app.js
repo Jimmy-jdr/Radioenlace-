@@ -31,6 +31,7 @@ import { atmosferaReferencia } from './p676.js';
 import * as DG from './diagramas.js';
 import { campoLejanoM } from './apuntamiento.js';
 import { antenasEnlace, hazDe } from './antenas.js';
+import { crearProyecto, leerProyecto, nombreProyecto, MAX_BYTES as MAX_PROYECTO } from './proyecto.js';
 import { normalizarRepetidor, repetidorCompartible, saltosDesdeEstado, calcularSalto, combinarActivo, capacidadSaltos, pasosRepetidor } from './repetidor.js';
 import { iniciarDiagramas } from './diagramas-ui.js';
 import { XPD_DEFECTO, dlDesdeGanancia } from './diagramas-norma.js';
@@ -86,7 +87,7 @@ const modeloEf = () => (basica() ? 'espacio-libre' : estado.modelo);
 const p530Ef = () => !basica() && estado.altcrit.criterio === 'p530';
 const conVista = (url, b = basica()) => (b ? `${url}${url.includes('?') ? '&' : '?'}vista=basica` : url);
 // Versión 1.7.4: repetidor activo A–R–B. Se aplica en la vista completa y fuera de los ejercicios aleatorios y de
-// cobertura (sus enunciados son enlaces A–B). En la vista básica queda guardado y no se aplica (llega en la 1.7.5).
+// cobertura (sus enunciados son enlaces A–B). En la vista básica queda guardado y no se aplica (llega en la 1.7.6).
 const repEf = () => !!estado.r?.activo && !basica() && !estado.generado && !estado.ejcob;
 const salto = () => (estado.r?.ver === 2 ? 2 : 1);   // salto que se ve en el perfil y en las tarjetas
 
@@ -420,15 +421,36 @@ function ponerColocar(id) {
 }
 $$('.colocar button').forEach((b) => b.addEventListener('click', () => ponerColocar(b.dataset.id)));
 
-function moverSitio(id, geo, definitivo, origen) {
+// Versión 1.7.5: un punto de un ejemplo que se aleja más de 500 m de su sitio deja de llamarse como en el ejemplo
+// (pasa a «A» o «B»). Un nombre escrito por el usuario no se toca; en los ejercicios no se cambia nada.
+const RADIO_EJEMPLO_KM = 0.5;
+function nombreTrasMover(id) {
+  if ((id !== 'A' && id !== 'B') || estado.ejercicio || estado.generado || estado.ejcob) return null;
+  const s = estado[id.toLowerCase()];
+  for (const e of Object.values(EJEMPLOS)) {
+    const o = e[id.toLowerCase()];
+    if (o && s.nombre === o.nombre && R.distanciaKm(s, o) > RADIO_EJEMPLO_KM) { s.nombre = id; return o.nombre; }
+  }
+  return null;
+}
+// Ejemplo vigente: el elegido, mientras A y B sigan a menos de 500 m de sus puntos (si no, ya no es ese ejemplo)
+function ejemploVigente() {
+  const e = EJEMPLOS[estado.ejemplo];
+  return e && ['a', 'b'].every((s) => R.distanciaKm(estado[s], e[s]) <= RADIO_EJEMPLO_KM) ? e : null;
+}
+
+function moverSitio(id, geo, definitivo, origen, opc = {}) {
   const s = estado[id.toLowerCase()];
   s.lat = +geo.lat.toFixed(6); s.lon = +geo.lon.toFixed(6);
+  const renombrado = definitivo ? nombreTrasMover(id) : null;
   if (id === 'R') pintarMarcadores();
   else { mapa.ponerMarcador(id, s, id); mapa.ponerLinea(estado.a, estado.b, repEf() ? estado.r : null); }
   mapa.ponerPuntoCritico(null);
   escribirFormulario(origen);
   pintarDistancia();
   if (definitivo) pedirPerfil(origen ? 600 : 150);
+  if (renombrado && !opc.silencioso) toast(`${id} está a más de 500 m de «${renombrado}»: ahora se llama ${id}. Puedes ponerle nombre en Datos.`);
+  return renombrado;
 }
 
 function pintarDistancia() {
@@ -1441,7 +1463,7 @@ pintarFuentesBiblio();
 
 function pintarComprobacion() {
   if (estado.generado) { $('#comprobacion').hidden = true; return; }   // lo pinta ejercicios-ui.js
-  const ej = EJEMPLOS[estado.ejemplo];
+  const ej = ejemploVigente();   // versión 1.7.5: con los puntos movidos más de 500 m ya no es el ejemplo
   const caja = $('#comprobacion');
   $('#enunciado').hidden = !ej || repEf();   // versión 1.7.4: con el repetidor ya no es el enunciado del ejemplo
   if (ej) { $('#enunciado-titulo').textContent = ej.titulo; $('#enunciado-texto').textContent = ej.descripcion; }
@@ -1471,7 +1493,7 @@ async function exportar(tipo) {
   const fecha = new Date();
   const filas = tipo === 'perfil'
     ? filasPerfil(c.an, c.perfil)
-    : filasInforme({ ...c, ejemplo: EJEMPLOS[estado.ejemplo]?.titulo, fecha });
+    : filasInforme({ ...c, ejemplo: ejemploVigente()?.titulo, fecha });   // 1.7.5: sin el título si los puntos ya no son los del ejemplo
   const nombre = nombreArchivo(tipo, c.a, c.b, fecha);
   const r = await descargar(aCSV(filas), nombre);
   if (r !== 'cancelado') {
@@ -1639,6 +1661,65 @@ $('#btn-compartir').addEventListener('click', compartir);
 $('#btn-qr').addEventListener('click', async () => ej.abrirQR(await enlaceCompartir(), estado.ejercicio ? 'Este ejercicio' : 'Este enlace'));
 $('#btn-ej-aleatorio').addEventListener('click', () => ej.abrirCrear());
 
+// ---------------------------------------------------------------------
+// Proyecto en archivo (versión 1.7.5): «Guardar proyecto» y «Abrir proyecto…» (proyecto.js)
+// ---------------------------------------------------------------------
+async function guardarProyecto() {
+  const fecha = new Date();
+  const nombre = nombreProyecto(estado, fecha);
+  const r = await descargar(crearProyecto(estado, { app: NOMBRE, version: VERSION, vista, fecha }), nombre, 'application/json;charset=utf-8');
+  if (r === 'cancelado') return false;
+  toast(`Proyecto guardado: ${nombre}`);
+  contar('proyecto-guardado', 'Proyecto guardado en un archivo');
+  return true;
+}
+let proyectoPendiente = null;
+function cerrarHojaProyecto() { $('#hoja-proyecto').hidden = true; proyectoPendiente = null; $('#btn-proyecto-abrir').focus(); }
+function abrirProyecto(p, archivo) {
+  cob?.borrar();                    // el mapa de cobertura era del proyecto anterior
+  estado = validar(p.estado);
+  revelado = false; perfil = null; perfilesR = [null, null];
+  const vistaAntes = vista;
+  vista = p.vista === 'basica' ? 'basica' : 'completa';
+  if (basica() && nivelAvanzado()) vista = 'completa';   // como al arrancar: los niveles 5 a 10 necesitan la vista completa
+  try { localStorage.setItem(CLAVE_VISTA, vista); } catch { /* sin almacenamiento */ }
+  aplicarVista();
+  aplicarEstado();
+  if (vista !== vistaAntes) ej?.alCambiarVista();
+  const ejer = estado.generado ? ' Ejercicio en curso con tus respuestas.' : '';
+  toast(`Proyecto abierto: ${archivo} (${estado.a.nombre || 'A'} – ${estado.b.nombre || 'B'}${vista === 'basica' ? ', vista básica 1.º IT' : ''}).${ejer}`);
+  contar('proyecto-abierto', 'Proyecto abierto desde un archivo');
+}
+$('#btn-proyecto-guardar').addEventListener('click', () => guardarProyecto());
+$('#btn-proyecto-abrir').addEventListener('click', () => $('#proyecto-archivo').click());
+$('#proyecto-archivo').addEventListener('change', async (ev) => {
+  const file = ev.target.files?.[0];
+  ev.target.value = '';
+  if (!file) return;
+  if (file.size > MAX_PROYECTO) { toast(`No se puede abrir «${file.name}»: es demasiado grande para ser un proyecto.`); return; }
+  let p;
+  try { p = leerProyecto(await file.text()); } catch (e) { toast(`No se puede abrir «${file.name}»: ${e.message}`); return; }
+  proyectoPendiente = { p, archivo: file.name };
+  $('#hoja-proyecto-texto').textContent = `Vas a abrir «${file.name}» (${p.estado.a.nombre || 'A'} – ${p.estado.b.nombre || 'B'}${p.version ? `, guardado con la versión ${p.version}` : ''}). `
+    + `Sustituirá a lo que tienes ahora en la app (${estado.a.nombre || 'A'} – ${estado.b.nombre || 'B'}). ¿Quieres guardar antes lo actual en un archivo?`;
+  $('#hoja-proyecto').hidden = false;
+  $('#proyecto-guardar-abrir').focus();
+});
+$('#proyecto-guardar-abrir').addEventListener('click', async () => {
+  const x = proyectoPendiente;
+  if (!x || !(await guardarProyecto())) return;
+  $('#hoja-proyecto').hidden = true; proyectoPendiente = null;
+  abrirProyecto(x.p, x.archivo);
+});
+$('#proyecto-abrir-sin').addEventListener('click', () => {
+  const x = proyectoPendiente;
+  if (!x) return;
+  $('#hoja-proyecto').hidden = true; proyectoPendiente = null;
+  abrirProyecto(x.p, x.archivo);
+});
+$('#proyecto-cancelar').addEventListener('click', cerrarHojaProyecto);
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('#hoja-proyecto').hidden) cerrarHojaProyecto(); });
+
 let avisoToast = 0;
 function toast(texto) {
   const t = $('#toast');
@@ -1798,9 +1879,9 @@ cob = iniciarCobertura({
     const an = params?.antenas;
     if (an) { estado.a.apunt = { ...an.a.apunt }; b.apunt = { modo: 'auto' }; }
     if (conDiag || an || quitaGiro) dia?.pintar();
-    moverSitio('B', geo, true);
+    const renombrado = moverSitio('B', geo, true, undefined, { silencioso: true });
     sincronizarDeslizadores();
-    const extra = [conDiag && 'la antena receptora del mapa no tiene diagrama, así que se quita el de B', quitaGiro && 'B deja de estar girada 90°',
+    const extra = [renombrado && `B deja de llamarse «${renombrado}»`, conDiag && 'la antena receptora del mapa no tiene diagrama, así que se quita el de B', quitaGiro && 'B deja de estar girada 90°',
       an && `A queda apuntada a mano como en el mapa (${f(an.a.apunt.az, 1)}°, ${f(an.a.apunt.el, 2)}°)`].filter(Boolean);
     toast(`B colocado en el centro del píxel${cambiaAntena ? ' con la antena receptora del mapa' : ''}${extra.length ? `; ${extra.join('; ')}` : ''}: el enlace A–B da el mismo resultado que el mapa.`);
   },

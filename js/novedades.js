@@ -13,6 +13,13 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.7.5',
+    puntos: [
+      'Proyecto en archivo (pestaña Descargas): «Guardar proyecto» guarda todo lo que tienes en la app en un archivo .radioenlace.json y «Abrir proyecto…» lo recupera, en este o en otro dispositivo. También un ejercicio a medias, con tus respuestas.',
+      'Si mueves A o B más de 500 m del sitio del ejemplo, el punto deja de llamarse como en el ejemplo (pasa a «A» o «B»): ponle tu nombre en Datos.',
+    ],
+  },
+  {
     version: '1.7.4',
     puntos: [
       'Enlace con repetidor activo A–R–B: marca «Con repetidor R» (pestaña Enlace o Datos), sitúa R con «Mover: R» y escribe sus datos en Datos (alturas, ganancias y pérdidas de sus dos antenas; umbral, potencia y frecuencia del 2.º salto).',

@@ -18,7 +18,7 @@
 // Versión 1.7.4: antenas de R (diagramas de la 1.6.0 y apuntamiento) y apuntamiento de A y B
 // hacia R (antenas.js), L_pol con B girada 90° en el 2.º salto, criterio de despeje de la P.530
 // en la altura mínima, capacidad por salto y pasos explicados de la combinación.
-// El repetidor pasivo y el repetidor en la vista básica llegan en la 1.7.5 (plan R1 y R7).
+// El repetidor pasivo y el repetidor en la vista básica llegan en la 1.7.6 (plan R1 y R7; renumerado el 07-12-2026).
 // =====================================================================
 
 import * as R from './radio.js';

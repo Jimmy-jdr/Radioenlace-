@@ -606,6 +606,18 @@
       </div>
     </article>
 
+    <!-- Versión 1.7.5: proyecto en archivo -->
+    <article id="proyecto" class="tarjeta">
+      <div class="tarjeta-cab"><h2>Proyecto</h2></div>
+      <p class="nota">Guarda en un archivo todo lo que tienes en la app (puntos y nombres, datos, líneas, diagramas de las antenas, repetidor, objetivo…) para seguir otro día o en otro dispositivo, y ábrelo después aquí. La app ya guarda sola en este dispositivo el último trabajo; el archivo sirve para tener varios proyectos, copias o pasarlos a otro equipo. No lleva el relieve ni el mapa de cobertura: se vuelven a descargar y a calcular. Nada sale del dispositivo.</p>
+      <p class="nota solo-ejercicio">En un ejercicio, el archivo guarda tu identificador y tus respuestas (nunca la solución) para continuarlo otro día.</p>
+      <div class="fila-botones">
+        <button type="button" id="btn-proyecto-guardar" class="boton">Guardar proyecto</button>
+        <button type="button" id="btn-proyecto-abrir" class="boton secundario">Abrir proyecto…</button>
+        <input type="file" id="proyecto-archivo" accept=".json,application/json" hidden>
+      </div>
+    </article>
+
     <article class="tarjeta">
       <div class="tarjeta-cab"><h2>Ejercicios para clase</h2></div>
       <p class="nota">Crea un ejercicio aleatorio con comprobación automática: cada alumno escribe su número de lista y recibe datos distintos. Para un ejercicio con el mapa de cobertura, calcula antes el mapa (pestaña <a href="#enlace" class="enlace-vista">Enlace</a>) y pulsa «Crear ejercicio con este mapa».</p>
@@ -679,7 +691,7 @@
     <article class="tarjeta acerca">
       <div class="acerca-cab">
         <img src="iconos/icono-192.png" alt="" width="64" height="64">
-        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.7.4</span> · planificador didáctico de radioenlaces punto a punto</p></div>
+        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.7.5</span> · planificador didáctico de radioenlaces punto a punto</p></div>
       </div>
       <p>Radioenlace PtP sirve para diseñar y comprobar un radioenlace entre dos puntos: se colocan las antenas en el mapa, la app descarga el relieve real del terreno y calcula si la señal llega, con cuánto margen y durante qué parte del año. Funciona en el móvil y en el ordenador, se puede instalar y trabaja sin conexión.</p>
       <h3>Para quién es</h3>
@@ -706,7 +718,7 @@
       <p>Relieve: MDT25/MDT200 © Instituto Geográfico Nacional (IGN) · CNIG, servicio WCS de la IDEE. Mapas: IGN/CNIG y © colaboradores de OpenStreetMap. Respaldo de cotas: Copernicus GLO-90 (ESA) vía Open-Meteo. Mapas climáticos: © UIT (Recomendaciones UIT-R P.530-19, P.836-6, P.837-8, P.839-4 y P.1510-1). Modelo Longley–Rice traducido de la implementación de referencia del NTIA/ITS. Fichas de cables y guías de onda de sus fabricantes. La lista completa está en <a href="#calculos" class="enlace-vista">Cálculos → Fuentes y criterios de cálculo</a>.</p>
       <p>Herramienta inspirada en el flujo de trabajo de Radio Mobile; no comparte código con él.</p>
       <h3>Privacidad</h3>
-      <p>Los enlaces que diseñas se guardan solo en este dispositivo. La app cuenta las visitas y el uso de sus funciones de forma anónima y sin cookies (GoatCounter); nunca envía los datos de los enlaces ni los nombres de los alumnos.</p>
+      <p>Los enlaces que diseñas se guardan solo en este dispositivo y, si quieres, en un archivo de proyecto que guardas tú donde elijas (pestaña Descargas). La app cuenta las visitas y el uso de sus funciones de forma anónima y sin cookies (GoatCounter); nunca envía los datos de los enlaces ni los nombres de los alumnos.</p>
       <h3>Autor, licencia y contacto</h3>
       <p class="autoria">© 2026 Jaime Díaz Rodríguez (<a href="https://github.com/Jimmy-jdr" target="_blank" rel="noopener">Jimmy-jdr</a>). Publicada bajo licencia <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">Creative Commons Reconocimiento-NoComercial-SinObraDerivada 4.0 Internacional (CC BY-NC-ND 4.0)</a>: puedes compartirla citando al autor, sin fines comerciales y sin modificarla. Registrada en Safe Creative con el código <a id="pie-registro" href="https://www.safecreative.org/work/2612047844882" target="_blank" rel="noopener">2612047844882</a>.</p>
       <p>Sugerencias, errores o dudas: <a id="acerca-correo" href="mailto:jimmy.jdr112@gmail.com?subject=Radioenlace%20PtP">jimmy.jdr112@gmail.com</a></p>
@@ -715,7 +727,7 @@
   </main>
 
   <footer class="pie">
-    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.7.4</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
+    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.7.5</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
   </footer>
 </div>
 
@@ -770,6 +782,15 @@
     <button type="button" id="ejcob-crear" class="boton">Crear ejercicio</button>
     <div id="ejcob-creado" class="ej-creado" hidden></div>
     <button type="button" class="boton secundario cerrar-hoja">Cerrar</button>
+  </div>
+</div>
+<div id="hoja-proyecto" class="hoja" hidden>
+  <div role="dialog" aria-modal="true" aria-labelledby="hoja-proyecto-tit">
+    <h3 id="hoja-proyecto-tit">Abrir proyecto</h3>
+    <p id="hoja-proyecto-texto"></p>
+    <button type="button" id="proyecto-guardar-abrir" class="boton">Guardar el actual y abrir</button>
+    <button type="button" id="proyecto-abrir-sin" class="boton secundario">Abrir sin guardar</button>
+    <button type="button" id="proyecto-cancelar" class="boton secundario">Cancelar</button>
   </div>
 </div>
 <div id="hoja-id" class="hoja" hidden>
