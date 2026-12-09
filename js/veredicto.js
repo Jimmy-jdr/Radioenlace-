@@ -3,7 +3,8 @@
 // veredicto.js — Evaluación global y coherente del enlace.
 // El margen en espacio libre solo vale si el trayecto está despejado:
 // con Fresnel invadido o sin visión directa se descuenta la pérdida por
-// difracción del obstáculo principal (UIT-R P.526) antes de opinar.
+// difracción (UIT-R P.526-16: un obstáculo, § 4.1, o dos, § 4.3, desde la
+// 1.7.7; antes, solo el obstáculo principal) antes de opinar.
 // Con Longley–Rice (res.incluyeTerreno) el margen ya incluye el relieve:
 // no se resta la difracción en filo de cuchillo.
 // Textos sin HTML: sirven para la pantalla, el CSV y el PDF.
@@ -13,7 +14,7 @@ const fmt = (x, d = 1) => (x == null || !Number.isFinite(x) ? '—' : x.toFixed(
 /**
  * @param {{margen:number}} pres  presupuesto en espacio libre
  * @param {object|null} an        análisis del perfil (null si aún no hay perfil)
- * @param {object|null} dif       difracción del obstáculo principal
+ * @param {object|null} dif       difracción (difraccion.js: uno o dos obstáculos; o solo {J})
  * @param {Function} f            formato de números
  * @param {object|null} res       resultado del modelo de propagación (Longley–Rice si incluyeTerreno)
  * @returns {{nivel:'bien'|'aviso'|'mal'|'pendiente', clave:string, titulo:string, texto:string, J:number, margenCorregido:number}}
@@ -28,6 +29,8 @@ export function evaluarEnlace(pres, an, dif, f = fmt, res = null) {
   }
   const J = dif?.J ?? 0;
   const Mc = M - J;
+  const qd = queDifraccion(dif);
+  const mas = dif?.fuera > 0 ? ` Hay ${dif.n} obstáculos y la norma combina como máximo dos.` : '';
   const r = { J, margenCorregido: Mc, clave: an.estado };
   if (an.estado === 'despejado') {
     return Mc >= 0
@@ -36,12 +39,20 @@ export function evaluarEnlace(pres, an, dif, f = fmt, res = null) {
   }
   if (an.estado === 'fresnel') {
     return Mc >= 0
-      ? { ...r, nivel: 'aviso', titulo: 'Viable con reservas', texto: `El relieve invade la 1.ª zona de Fresnel: la difracción estimada resta ${f(J, 1)} dB y el margen queda en ${f(Mc, 1)} dB. Conviene subir las antenas.` }
-      : { ...r, nivel: 'mal', titulo: 'Enlace no viable', texto: `El relieve invade la 1.ª zona de Fresnel: con la difracción (${f(J, 1)} dB) faltan ${f(-Mc, 1)} dB.` };
+      ? { ...r, nivel: 'aviso', titulo: 'Viable con reservas', texto: `El relieve invade la 1.ª zona de Fresnel: ${qd} resta ${f(J, 1)} dB y el margen queda en ${f(Mc, 1)} dB. Conviene subir las antenas.${mas}` }
+      : { ...r, nivel: 'mal', titulo: 'Enlace no viable', texto: `El relieve invade la 1.ª zona de Fresnel: con ${qd} (${f(J, 1)} dB) faltan ${f(-Mc, 1)} dB.${mas}` };
   }
+  // Versión 1.7.7: con la pérdida de uno o dos obstáculos de la P.526-16 (antes: «un único filo de cuchillo suele ser optimista»)
   return Mc >= 0
-    ? { ...r, nivel: 'aviso', titulo: 'Dudoso: sin visión directa', texto: `El relieve corta la línea de visión. Con la difracción estimada (${f(J, 1)} dB) el margen sería ${f(Mc, 1)} dB, pero un único filo de cuchillo suele ser optimista: no se recomienda.` }
-    : { ...r, nivel: 'mal', titulo: 'Enlace no viable', texto: `El relieve corta la línea de visión: con la difracción (${f(J, 1)} dB) faltan ${f(-Mc, 1)} dB.` };
+    ? { ...r, nivel: 'aviso', titulo: 'Dudoso: sin visión directa', texto: `El relieve corta la línea de visión. Con ${qd} (${f(J, 1)} dB) el margen sería ${f(Mc, 1)} dB, pero los filos de cuchillo no tienen en cuenta la forma redondeada del relieve, que añade pérdida, y un enlace fijo sin visión directa es poco estable: no se recomienda.${mas}` }
+    : { ...r, nivel: 'mal', titulo: 'Enlace no viable', texto: `El relieve corta la línea de visión: con ${qd} (${f(J, 1)} dB) faltan ${f(-Mc, 1)} dB.${mas}` };
+}
+
+// Versión 1.7.7: qué difracción se ha restado, para el texto del veredicto
+function queDifraccion(dif) {
+  if (!dif || dif.n == null) return 'la difracción estimada';            // pasivo (suma de tramos) o datos antiguos
+  if (dif.metodo === 'dos-filos') return 'la difracción de dos obstáculos según la UIT-R P.526-16 § 4.3';
+  return 'la difracción del obstáculo principal según la UIT-R P.526-16 § 4.1';
 }
 
 // Evaluación con Longley–Rice: el margen ya tiene en cuenta el relieve

@@ -13,10 +13,34 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.7.9',
+    puntos: [
+      'Ejercicios con repetidor: el nivel 12 (también en la vista básica) plantea un enlace que la curvatura de la Tierra tapa y pide el presupuesto de los dos saltos de un repetidor activo; el nivel 13 (vista completa) pide la disponibilidad de los dos saltos y si se cumple el 99,999 %.',
+      'En los ejercicios del nivel 12 puedes desmarcar «Con repetidor R» para ver el enlace directo sin que cuente como datos cambiados.',
+      'Radiolín responde sobre el repetidor (cómo ponerlo, activo o pasivo, peor salto, suma de indisponibilidades, búsqueda de R y desvío), los «cinco nueves» y cómo pasar porcentajes a minutos.',
+    ],
+  },
+  {
+    version: '1.7.8',
+    puntos: [
+      'Búsqueda automática del repetidor: en Datos › Repetidor R, «Buscar la mejor posición de R» estudia unas 600 posiciones entre A y B con el relieve del IGN y propone las 5 mejores, numeradas en el mapa, con la altura mínima de cada antena de R. «Aplicar» pone R en una de ellas y «Deshacer» la devuelve a donde estaba.',
+      'Se ordenan por la indisponibilidad total frente al objetivo (o por el margen, o por el mástil más bajo). En la vista básica, por el mástil más bajo con visión directa. Antes de decidir, comprueba en el terreno los accesos, los permisos y la vegetación, que el modelo del terreno no ve.',
+    ],
+  },
+  {
+    version: '1.7.7',
+    puntos: [
+      'Difracción de varios obstáculos: la app busca en el perfil todos los obstáculos y combina los dos que manda la UIT-R P.526-16 (§ 4.3: principal y secundario, con su corrección). Con un solo obstáculo, el resultado es el de siempre.',
+      'El perfil y los planos marcan el obstáculo secundario, y Cálculos da cada obstáculo paso a paso y una tabla con lo que dan otros métodos (Epstein–Peterson, Deygout y Bullington), para ver la horquilla.',
+      'Con el repetidor ya se descargan el informe CSV, el perfil CSV de los dos saltos, el plano PDF (una lámina por salto), los DXF y el KML, con R incluido.',
+      'La vista básica se llama ahora así, «Vista básica» («Básica» en el móvil), y está pensada para el nivel de Grado Medio de FP.',
+    ],
+  },
+  {
     version: '1.7.6',
     puntos: [
       'Repetidor pasivo: en Datos, con «Con repetidor R» marcado, elige «Pasivo» (dos antenas espalda con espalda unidas por un latiguillo, sin equipos). Es un solo enlace de A a B: un presupuesto, un margen y una indisponibilidad en B, con cada criterio explicado en Cálculos (UIT-R P.530-19 § 2.4.6.4 para la lluvia).',
-      'Vista básica 1.º IT: ya se puede calcular el enlace con repetidor activo (con la potencia de A, la frecuencia del enlace y la sensibilidad de Datos).',
+      'Vista básica: ya se puede calcular el enlace con repetidor activo (con la potencia de A, la frecuencia del enlace y la sensibilidad de Datos).',
     ],
   },
   {
@@ -47,7 +71,7 @@ export const NOVEDADES = [
     puntos: [
       'Objetivo de disponibilidad en Datos: 99,9 %, 99,99 %, 99,995 %, 99,999 % («cinco nueves», por defecto), según la UIT-R F.1703 o un valor a mano, con su tiempo de corte admitido al año.',
       'Veredicto «Cumple / No cumple» frente a la indisponibilidad por lluvia y multitrayecto de la UIT-R P.530, con el margen necesario y los dB que faltan o sobran (resumen de Enlace y tarjeta de disponibilidad).',
-      'En la vista básica 1.º IT, solo el veredicto y los minutos al año, como dato informativo.',
+      'En la vista básica, solo el veredicto y los minutos al año, como dato informativo.',
     ],
   },
   {

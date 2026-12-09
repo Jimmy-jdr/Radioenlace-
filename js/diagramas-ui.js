@@ -8,7 +8,7 @@
 // · Cada antena: «Sin diagrama» (como hasta ahora), «De norma» o «De archivo».
 // · Apuntamiento: «Al otro extremo» (por defecto) o acimut y elevación a mano.
 // · Común: «Antena B girada 90°» y XPD (27 dB por defecto, editable).
-// · Versión 1.5.4, vista básica 1.º IT: «Antenas: orientación y polarización». Cada antena es
+// · Versión 1.5.4, vista básica: «Antenas: orientación y polarización». Cada antena es
 //   «la misma ganancia en todas las direcciones» (sin diagrama) o «directiva típica» (UIT-R F.1245-3
 //   con la ganancia de la tabla); un diagrama elegido en la vista completa se conserva y se usa.
 //   Orientación hacia el otro extremo o a mano, pérdida por desorientación y antena B girada 90°.

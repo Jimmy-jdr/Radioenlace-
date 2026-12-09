@@ -19,7 +19,7 @@ import { puntosPerfil } from './terreno.js';
 import { bandaDe, BANDAS, PIXEL } from './cobertura.js';
 import { num } from './informe.js';
 import { perdidasLinea, coaxial, rectangular, C0 } from './lineas.js';
-import { ke999, alturasMinimasP530 } from './p530.js';
+import { ke999, alturasMinimasP530, coeficientesC } from './p530.js';
 import { calcularDisponibilidad, datosClima } from './disponibilidad.js';
 import { coeficientesLluvia } from './p838.js';
 import { CLASES, valoresETSI } from './etsi.js';
@@ -27,6 +27,8 @@ import { calcularCapacidad, normalizarCapacidad, velocidadBinaria } from './capa
 import { crearDiagramaNorma, gananciaHacia, sumaGanancias } from './diagramas.js';
 import { dlDesdeGanancia, XPD_DEFECTO } from './diagramas-norma.js';
 import { geometriaEnlace } from './apuntamiento.js';
+import { saltosDesdeEstado, calcularSalto, combinarActivo, normalizarRepetidor } from './repetidor.js';
+import { normalizarDisponibilidad } from './disponibilidad.js';
 
 // Emplazamiento de referencia de los ejercicios teóricos (como el ejemplo teórico)
 export const A_EJ = { lat: 39.96, lon: -4.832 };
@@ -45,9 +47,12 @@ export const NIVELES = {
   // Versión 1.5.7: orientación de las antenas (diagrama UIT-R F.1245-3)
   10: { titulo: 'Nivel 10 · Orientación de antenas', corto: 'orientación de antenas', texto: 'Elevación de A hacia B con k = 4/3, ángulo fuera del eje de la antena B mal orientada, su ganancia hacia A con el diagrama de la UIT-R F.1245-3, pérdida por desorientación, potencia recibida y margen.' },
   11: { titulo: 'Nivel 11 · Orientar una antena', corto: 'orientar una antena', texto: 'Enlace de 5,8 GHz: pérdidas en espacio libre, rumbo de B hacia A, grados de desorientación de B, pérdida por desorientación leída en una tabla, potencia recibida y margen.' },
+  // ---- Versión 1.7.9 (R9): enlace con repetidor activo ----
+  12: { titulo: 'Nivel 12 · Enlace con repetidor', corto: 'repetidor', texto: 'La curvatura de la Tierra tapa el enlace directo: flecha y línea de visión en el punto medio, y presupuesto de los dos saltos de un repetidor activo (pérdidas, potencia recibida y margen de cada salto y del enlace).' },
+  13: { titulo: 'Nivel 13 · Cinco nueves con repetidor', corto: 'cinco nueves', texto: 'Repetidor activo: margen e indisponibilidad (UIT-R P.530) de cada salto, suma de las indisponibilidades, minutos de corte al año y si se cumple el objetivo del 99,999 %.' },
 };
-// Niveles de la vista básica 1.º IT (versión 1.5.7: también el 11)
-export const NIVELES_BASICA = [1, 2, 3, 4, 11];
+// Niveles de la vista básica (versión 1.5.7: también el 11)
+export const NIVELES_BASICA = [1, 2, 3, 4, 11, 12];
 
 // Preguntas: tolerancia absoluta (abs) o relativa (rel, con mínimo abs)
 // Se aceptan c = 3·10⁸ m/s, la constante 32,44 dB, R = 6370 km y redondeos intermedios.
@@ -119,12 +124,35 @@ export const PREGUNTAS = [
   { clave: 'prx', nivel: 11, texto: 'Potencia recibida (Prx)', unidad: 'dBm', dec: 2, abs: 0.3 },
   { clave: 'margen', nivel: 11, texto: 'Margen sobre la sensibilidad (M)', unidad: 'dB', dec: 2, abs: 0.3 },
   { clave: 'funciona', nivel: 11, texto: '¿Funciona el enlace?', unidad: '', dec: 0, sino: true },
+  // ---- Versión 1.7.9 ----
+  { clave: 'flechaMedio', nivel: 12, texto: 'Flecha de la Tierra en el punto medio de A–B (k = 4/3)', unidad: 'm', dec: 2, rel: 0.01, abs: 0.05 },
+  { clave: 'losMedio', nivel: 12, texto: 'Altura de la línea de visión A–B en el punto medio', unidad: 'm', dec: 2, abs: 0.05 },
+  { clave: 'vision', nivel: 12, texto: '¿Hay visión directa entre A y B?', unidad: '', dec: 0, sino: true },
+  { clave: 'perdida1', nivel: 12, texto: 'Pérdidas en espacio libre del salto 1 (A → R)', unidad: 'dB', dec: 2, abs: 0.2 },
+  { clave: 'prx1', nivel: 12, texto: 'Potencia recibida en R', unidad: 'dBm', dec: 2, abs: 0.3 },
+  { clave: 'margen1', nivel: 12, texto: 'Margen del salto 1', unidad: 'dB', dec: 2, abs: 0.3 },
+  { clave: 'perdida2', nivel: 12, texto: 'Pérdidas en espacio libre del salto 2 (R → B)', unidad: 'dB', dec: 2, abs: 0.2 },
+  { clave: 'prx2', nivel: 12, texto: 'Potencia recibida en B', unidad: 'dBm', dec: 2, abs: 0.3 },
+  { clave: 'margen2', nivel: 12, texto: 'Margen del salto 2', unidad: 'dB', dec: 2, abs: 0.3 },
+  { clave: 'margen', nivel: 12, texto: 'Margen del enlace con repetidor (el del peor salto)', unidad: 'dB', dec: 2, abs: 0.3 },
+  { clave: 'funciona', nivel: 12, texto: '¿Funciona el enlace con el repetidor?', unidad: '', dec: 0, sino: true },
+  { clave: 'F1', nivel: 13, texto: 'Margen del salto 1 (F₁)', unidad: 'dB', dec: 2, abs: 0.3 },
+  { clave: 'F2', nivel: 13, texto: 'Margen del salto 2 (F₂)', unidad: 'dB', dec: 2, abs: 0.3 },
+  { clave: 'U1', nivel: 13, texto: 'Indisponibilidad del salto 1 (U₁)', unidad: '%', dec: 4, sig: 4, rel: 0.05 },
+  { clave: 'U2', nivel: 13, texto: 'Indisponibilidad del salto 2 (U₂)', unidad: '%', dec: 4, sig: 4, rel: 0.05 },
+  { clave: 'U', nivel: 13, texto: 'Indisponibilidad del enlace (U = U₁ + U₂)', unidad: '%', dec: 4, sig: 4, rel: 0.05 },
+  { clave: 'minAno', nivel: 13, texto: 'Tiempo fuera de servicio del enlace', unidad: 'min/año', dec: 2, rel: 0.05 },
+  { clave: 'cumple', nivel: 13, texto: '¿Cumple el objetivo del 99,999 %?', unidad: '', dec: 0, sino: true },
+  // Tolerancia relativa al tiempo de corte (la diferencia puede ser casi 0)
+  { clave: 'sobran', nivel: 13, texto: 'Minutos al año que sobran (+) o faltan (−) frente al objetivo', unidad: 'min/año', dec: 2, rel: 0.05, relDe: 'minAno', abs: 0.02 },
 ];
 // Niveles 1–4: acumulativos (como en la 1.4). Niveles 5–11: solo sus preguntas.
 export const preguntasDe = (nivel) => (nivel <= 4 ? PREGUNTAS.filter((p) => p.nivel <= nivel) : PREGUNTAS.filter((p) => p.nivel === nivel));
 // Decimales con que se muestra un valor: los porcentajes pequeños, con 4 cifras significativas
 export const decimales = (p, v) => (p.sig && Number.isFinite(v) && v !== 0 ? Math.max(p.dec ?? 0, p.sig - 1 - Math.floor(Math.log10(Math.abs(v)))) : p.dec);
 export const tolerancia = (p, sol) => (p.sino ? 0 : Math.max(p.abs ?? 0, (p.rel ?? 0) * Math.abs(sol)));
+// Versión 1.7.9: tolerancia de una pregunta con la solución completa (relDe: relativa a otra respuesta)
+export const toleranciaDe = (p, sol) => tolerancia(p, p.relDe ? sol[p.relDe] : sol[p.clave]);
 // Versión 1.5.7: respuestas de sí/no (1 = sí, 0 = no) y diferencia de ángulos de rumbo (módulo 360°)
 export function leerSiNo(t) {
   const s = String(t ?? '').trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -194,7 +222,7 @@ export const codigoValido = (c) => typeof c === 'string' && /^[A-HJ-NP-Z2-9]{6}$
 // Configuración que viaja en el enlace (?g=…)
 export function normalizarConfig(x) {
   if (!x || !codigoValido(x.c)) return null;
-  const n = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(+x.n) ? +x.n : 1;
+  const n = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(+x.n) ? +x.n : 1;
   return { v: 1, c: x.c, n, s: x.s === 0 || x.s === false ? 0 : 1 };
 }
 export const configAParam = (cfg) => btoa(JSON.stringify({ v: 1, c: cfg.c, n: cfg.n, s: cfg.s ? 1 : 0 })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -250,6 +278,7 @@ export function resolver(datos) {
 export function generarDatos(cfg, id) {
   const nivel = cfg.n;
   const rand = aleatorio(`${cfg.c}|${nivel}|${normalizarId(id)}`);
+  if (nivel >= 12) return generarDatosRep(nivel, rand);  // versión 1.7.9 (los niveles 1–11 no cambian)
   if (nivel >= 10) return generarDatosAnt(nivel, rand);  // versión 1.5.7 (los niveles 1–9 no cambian)
   if (nivel >= 5) return generarDatos15(nivel, rand);   // versión 1.5 (los niveles 1–4 no cambian)
   const ent = (a, b) => a + Math.floor(rand() * (b - a + 1));
@@ -309,6 +338,7 @@ export function generarDatos(cfg, id) {
 
 // Pasa los datos del enunciado al estado de la app
 export function datosAEstado(datos) {
+  if (datos.nivel >= 12) return datosAEstadoRep(datos);
   if (datos.nivel >= 10) return datosAEstadoAnt(datos);
   if (datos.nivel >= 5) return datosAEstado15(datos);
   const { a, b } = montarEnlace(datos);
@@ -323,6 +353,7 @@ export function datosAEstado(datos) {
 
 // ¿El estado sigue teniendo los datos del enunciado? (si el alumno los cambia)
 export function estadoCoincide(estado, datos) {
+  if (datos.nivel >= 12) return estadoCoincideRep(estado, datos);
   if (datos.nivel >= 10) return estadoCoincideAnt(estado, datos);
   if (datos.nivel >= 5) return estadoCoincide15(estado, datos);
   const e = datosAEstado(datos);
@@ -344,6 +375,7 @@ export function enunciado(datos, nivel) { return partesEnunciado(datos, nivel).m
 
 // Párrafos del enunciado (la interfaz los muestra por separado)
 export function partesEnunciado(datos, nivel) {
+  if (nivel >= 12) return partesEnunciadoRep(datos, nivel);
   if (nivel >= 10) return partesEnunciadoAnt(datos, nivel);
   if (nivel >= 5) return partesEnunciado15(datos, nivel);
   const p = datos.p.u === 'W' ? `${n(datos.p.v)} W` : `${n(datos.p.v)} dBm`;
@@ -365,7 +397,7 @@ export function corregir(respuestas, sol, nivel) {
   return preguntasDe(nivel).map((p) => {
     const v = p.sino ? leerSiNo(respuestas?.[p.clave]) : R.leerNumero(respuestas?.[p.clave]);
     const s = sol[p.clave];
-    const tol = tolerancia(p, s);
+    const tol = toleranciaDe(p, sol);
     const vacia = !Number.isFinite(v);
     // ang: rumbos (módulo 360°); modulo: ángulos fuera del eje, que se aceptan también con signo
     const dif = vacia ? Infinity : p.ang ? difAngulo(v, s) : p.modulo ? Math.abs(Math.abs(v) - s) : Math.abs(v - s);
@@ -375,6 +407,7 @@ export function corregir(respuestas, sol, nivel) {
 
 // Solucionario para el profesor: una fila por alumno (CSV del formato de la app)
 export function filasSolucionario(cfg, ids) {
+  if (cfg.n >= 12) return filasSolucionarioRep(cfg, ids);
   if (cfg.n >= 10) return filasSolucionarioAnt(cfg, ids);
   if (cfg.n >= 5) return filasSolucionario15(cfg, ids);
   const preg = preguntasDe(cfg.n);
@@ -885,7 +918,7 @@ function filasSolucionario15(cfg, ids) {
 // Cada enunciado se resuelve además «a mano» (fórmulas del enunciado y datos tal como se
 // escriben) y solo se acepta si esa resolución cae dentro de la mitad de cada tolerancia.
 //  · Nivel 10 (vista completa): relieve «pendiente uniforme» entre las cotas de A y B.
-//  · Nivel 11 (vista básica 1.º IT): 5,8 GHz, terreno plano, antenas a la misma altura y una
+//  · Nivel 11 (vista básica): 5,8 GHz, terreno plano, antenas a la misma altura y una
 //    tabla de pérdida según los grados fuera del eje, redondeada a 0,1 dB.
 // =====================================================================
 const BANDAS_10 = [5.8, 7, 11, 13, 18, 23];
@@ -1130,6 +1163,252 @@ function filasSolucionarioAnt(cfg, ids) {
   for (const id of ids) {
     const { datos, sol } = generarDatos(cfg, id);
     const r = [id, normalizarId(id), ...cols.map((c) => c[1](datos, sol)), ...preg.map((p) => (p.sino ? textoSiNo(sol[p.clave]) : num(sol[p.clave], decimales(p, sol[p.clave]))))];
+    r.numericas = numericas;
+    filas.push(r);
+  }
+  return filas;
+}
+
+// =====================================================================
+// Versión 1.7.9 (R9): niveles 12 y 13, enlace con repetidor activo A–R–B.
+// Terreno plano y R en la recta A–B (a d₁ km de A y d₂ de B), con un mástil para sus dos antenas. R transmite con la
+// potencia de A, a la misma frecuencia, y recibe con la sensibilidad del enunciado (como el repetidor de la vista básica).
+// Nivel 12 (vistas básica y completa): la curvatura de la Tierra tapa el enlace directo (o invade el 60 % de r₁) y se
+// calcula el presupuesto de los dos saltos. Nivel 13 (vista completa): margen e indisponibilidad de la P.530 de cada
+// salto (como el nivel 8), U = U₁ + U₂, minutos al año y el objetivo del 99,999 %.
+// Las soluciones salen por el camino de la app (saltosDesdeEstado, calcularSalto y combinarActivo).
+// =====================================================================
+export const OBJETIVO_13 = 99.999;
+export const MARGEN_13 = [30, 55];
+const K_EJ = 4 / 3;
+const fmtEj = (x, d = 1) => Number(x).toFixed(d).replace('.', ',');
+
+function posicionR(datos) { return R.destino(A_EJ, 90, datos.d1); }
+
+function datosAEstadoRep(datos) {
+  const { a, b } = montarEnlace(datos), r = posicionR(datos);
+  const e = {
+    terreno: 'plano',
+    a: { nombre: 'Extremo A', lat: a.lat, lon: a.lon, h: datos.a.h, g: datos.a.g, l: datos.a.l },
+    b: { nombre: 'Extremo B', lat: b.lat, lon: b.lon, h: datos.b.h, g: datos.b.g, l: datos.b.l },
+    f: { ...datos.f }, p: { ...datos.p }, sens: datos.sens, k: '4/3', modelo: 'espacio-libre', gases: false,
+    r: { activo: true, tipo: 'activo', nombre: 'Repetidor R', lat: r.lat, lon: r.lon, hA: datos.r.h, hB: datos.r.h,
+      gA: datos.r.gA, gB: datos.r.gB, lA: datos.r.lA, lB: datos.r.lB, p: null, sens: null, f2: null, ver: 1 },
+  };
+  if (datos.clima) {
+    e.disp = { nieve: false, propios: { ...datos.clima }, objetivo: OBJETIVO_13 };
+    e.itm = { pol: datos.pol };
+  }
+  return e;
+}
+
+// La casilla «Con repetidor R» se puede desmarcar para ver el enlace directo: no cuenta como cambio de datos
+function estadoCoincideRep(estado, datos) {
+  const e = datosAEstadoRep(datos);
+  const igual = (x, y) => Math.abs(Number(x) - Number(y)) < 1e-9;
+  const r = estado.r || {};
+  let ok = estado.terreno === 'plano' && estado.modelo === 'espacio-libre' && String(estado.k) === '4/3' && !estado.gases &&
+    ['a', 'b'].every((s) => ['lat', 'lon', 'h', 'g', 'l'].every((c) => igual(estado[s][c], e[s][c])) && !estado[s].diag && estado[s].linea?.modo !== 'calculada') &&
+    !estado.girada &&
+    igual(estado.f.v, e.f.v) && estado.f.u === e.f.u && igual(estado.p.v, e.p.v) && estado.p.u === e.p.u && igual(estado.sens, e.sens) &&
+    r.tipo !== 'pasivo' && ['lat', 'lon', 'hA', 'hB', 'gA', 'gB', 'lA', 'lB'].every((c) => igual(r[c], e.r[c])) &&
+    r.p == null && r.sens == null && r.f2 == null && !r.dA && !r.dB;
+  if (ok && e.disp) {
+    const o = estado.disp?.objetivo;
+    ok = estado.disp?.nieve === false && estado.itm?.pol === e.itm.pol && (o == null || igual(o, OBJETIVO_13)) &&
+      Object.keys(e.disp.propios).every((k) => igual(estado.disp.propios?.[k], e.disp.propios[k]));
+  }
+  return ok;
+}
+
+// Soluciones por el camino de app.js (recalcularRep): mismos saltos, mismas opciones y el mismo objetivo
+export function resolverRep(datos) {
+  const est = datosAEstadoRep(datos);
+  const rep = normalizarRepetidor(est.r);
+  const saltos = saltosDesdeEstado(est, rep);
+  const puntos = saltos.map((s) => puntosPerfil(s.a, s.b, 'plano').puntos);
+  const opc = { k: K_EJ, modelo: 'espacio-libre', itm: { pol: est.itm?.pol ?? 'V' }, gases: false, datos: null,
+    disp: normalizarDisponibilidad(est.disp), antenas: true, p530: null, f: fmtEj };
+  const h = saltos.map((s, i) => calcularSalto(s, { ...opc, puntos: puntos[i] }));
+  const c = combinarActivo(h[0], h[1], { objetivo: OBJETIVO_13 });
+  // Enlace directo A–B (sin repetidor), para la flecha y la visión directa
+  const fMHz = R.aMHz(est.f.v, est.f.u);
+  const base = puntosPerfil(est.a, est.b, 'plano');
+  const an = R.analizarPerfil({ perfil: base.puntos, hA: est.a.h, hB: est.b.h, fMHz, k: K_EJ });
+  const dm = (datos.d * 1000) / 2;
+  const flechaMedio = R.flechaTierra(dm, dm, K_EJ), losMedio = (datos.a.h + datos.b.h) / 2;
+  const sol = {
+    est, saltos: h, rep: c, directo: an,
+    flechaMedio, losMedio, vision: losMedio > flechaMedio ? 1 : 0,
+    perdida1: h[0].resModelo.perdida, prx1: h[0].pres.prx, margen1: h[0].margen,
+    perdida2: h[1].resModelo.perdida, prx2: h[1].pres.prx, margen2: h[1].margen,
+    margen: c.margen, funciona: c.margen > 0 ? 1 : 0,
+    estados: h.map((x) => x.an.estado), J: Math.max(h[0].dif?.J ?? 0, h[1].dif?.J ?? 0),
+  };
+  if (datos.clima) {
+    const o = c.objetivo;
+    Object.assign(sol, {
+      F1: h[0].ent.F, F2: h[1].ent.F, U1: h[0].disp.indisp, U2: h[1].disp.indisp, U: c.U, minAno: c.min,
+      cumple: o.cumple ? 1 : 0, minObj: o.minObj, sobran: o.minObj - c.min, objetivo: o,
+      disp: h.map((x) => x.disp), k838: h.map((x) => x.disp.ll.k), alfa838: h.map((x) => x.disp.ll.alfa),
+    });
+  }
+  return sol;
+}
+
+// Zona de validez del nivel 13: la del nivel 8, salvo la lluvia por debajo del 0,001 % (extrapolación de la ec. 34,
+// inevitable con el 99,999 %: se dice en el enunciado y la app lo avisa)
+// y que la ecuación de 2.º grado de la lluvia tenga raíz (con márgenes muy grandes Ap no llega a F: la app toma el vértice)
+function dispValida13(d, fGHz) {
+  if (!(d && !d.error && d.mp.aplica && d.mp.profundo && d.mp.pAnual > P841_LIM * 1.01 && d.mp.pAnual < 3 &&
+    d.ll.p > 0 && d.ll.p <= 1 && d.ll.fuera !== 'alto' && d.ll.fuera !== 'margen' &&
+    d.avisos.every((t) => t.startsWith('El margen es tan amplio que la lluvia')))) return false;
+  const { C1, C2, C3 } = coeficientesC(fGHz);
+  return C2 * C2 - 4 * C3 * Math.log10(d.F / (d.ll.A001 * C1)) > 1e-6;
+}
+
+function generarDatosRep(nivel, rand) {
+  const ent = (a, b) => a + Math.floor(rand() * (b - a + 1));
+  const elegir = (arr) => arr[Math.floor(rand() * arr.length)];
+  const paso = (a, b, s) => +(a + s * ent(0, Math.round((b - a) / s))).toFixed(6);
+  const unif = (a, b) => a + (b - a) * rand();
+  // Nivel 12: enlace directo tapado por la Tierra en el punto medio (3 de cada 4) o con visión directa en todo el
+  // trayecto pero sin el 60 % de r₁ libre (1 de cada 4, con antenas más altas). Se decide antes de los intentos.
+  const sinVision = nivel === 12 && rand() < 0.75;
+  // Nivel 13: la banda y si cumple el objetivo se deciden antes de los intentos, para que salgan unas y otras por igual
+  // (con 23 GHz y saltos de 7,5 a 10 km no se puede cumplir sin salir de la rama central de la P.841: no se usa)
+  const banda13 = nivel === 13 ? elegir([11, 13, 18]) : null, cumple13 = nivel === 13 && rand() < 0.5;
+  for (let intento = 0; intento < 5000; intento++) {
+    const fb = banda13 ?? elegir([5.8, 7, 11, 13]), banda = BANDAS_EJ.find((b) => b.f === fb);
+    const ant = (h0, h1) => ({ h: paso(h0, h1, 5), g: paso(banda.g[0], banda.g[1], 0.5), l: paso(0.5, 3, 0.5) });
+    const [h0, h1] = nivel === 13 ? [20, 80] : sinVision ? [10, 40] : [25, 60];
+    let d, d1;
+    if (nivel === 12) {
+      d = paso(35, 70, 0.1);
+      d1 = paso(Math.ceil(0.35 * d * 10) / 10, Math.floor(0.65 * d * 10) / 10, 0.1);
+    } else {
+      const dmin = Math.max(7.5, banda.d[0]), dmax = Math.min(30, banda.d[1]);
+      d1 = paso(dmin, dmax, 0.1);
+      d = +(d1 + paso(dmin, dmax, 0.1)).toFixed(1);
+    }
+    const datos = {
+      nivel, f: { v: fb, u: 'GHz' },
+      p: rand() < 0.5 ? { v: elegir(POTENCIAS_W), u: 'W' } : { v: ent(10, 30), u: 'dBm' },
+      d, d1, d2: +(d - d1).toFixed(1),
+      a: ant(h0, h1), b: ant(h0, h1),
+      r: { h: 0, gA: paso(banda.g[0], banda.g[1], 0.5), gB: paso(banda.g[0], banda.g[1], 0.5), lA: paso(0.5, 3, 0.5), lB: paso(0.5, 3, 0.5) },
+      sens: 0,
+    };
+    if (nivel === 12) {
+      // Lejos del límite, para que la respuesta no dependa de redondeos
+      const s0 = resolverRep({ ...datos, r: { ...datos.r, h: 100 } });
+      const libre = Math.min(...s0.directo.puntos.slice(1, -1).map((p) => p.despeje));   // línea de visión − (cota + flecha)
+      if (sinVision ? !(s0.losMedio - s0.flechaMedio <= -3) : !(libre >= 3 && s0.directo.estado === 'fresnel')) continue;
+      datos.r.h = paso(0, 10, 5);   // margen sobre la altura mínima de R (se suma abajo)
+    } else {
+      datos.pol = elegir(['V', 'H']);
+      datos.logK = paso(-5, -3.8, 0.05);
+      datos.clima = { K: 10 ** datos.logK, dN75: ent(20, 60), R001: ent(20, 60), P0: paso(2, 8, 0.01), h0: paso(2.5, 3.5, 0.001) };
+      datos.r.h = paso(20, 80, 5);
+    }
+    // Mástil de R: el que despeja el 60 % de r₁ en los dos saltos (redondeado a 5 m), más lo elegido
+    const sR = resolverRep({ ...datos, r: { ...datos.r, h: 0 } });
+    const hMin = Math.max(R.alturasMinimas(sR.saltos[0].an).b.h, R.alturasMinimas(sR.saltos[1].an).a.h);
+    if (nivel === 12) datos.r.h = Math.max(10, Math.ceil((hMin + 1) / 5) * 5) + datos.r.h;
+    else if (datos.r.h < hMin + 1) datos.r.h = Math.ceil((hMin + 1) / 5) * 5;
+    if (!(datos.r.h <= 100)) continue;
+    let s = resolverRep(datos);
+    if (s.estados.some((x) => x !== 'despejado')) {
+      if (nivel === 12) continue;
+      // Nivel 13: se suben los mástiles de A y B (como el nivel 8)
+      const h = Math.ceil((Math.max(...s.saltos.map((x) => R.alturasMinimas(x.an).igual.h)) + 1) / 5) * 5;
+      if (!(h <= 100)) continue;
+      datos.a.h = Math.max(datos.a.h, h); datos.b.h = Math.max(datos.b.h, h); datos.r.h = Math.max(datos.r.h, h);
+      s = resolverRep(datos);
+      if (s.estados.some((x) => x !== 'despejado')) continue;
+    }
+    if (s.J !== 0) continue;
+    // Sensibilidad: margen del peor salto entre −8 y 25 dB (nivel 12) o entre 25 y 55 dB (nivel 13)
+    const prx = Math.min(s.prx1, s.prx2);
+    datos.sens = Math.round(prx - (nivel === 12 ? unif(-12, 18) : unif(MARGEN_13[0], MARGEN_13[1])));
+    if (datos.sens < -95 || datos.sens > -50) continue;
+    s = resolverRep(datos);
+    if (nivel === 12) {
+      if (Math.abs(s.margen) < 1 || s.vision !== (sinVision ? 0 : 1)) continue;
+      return { datos, sol: s };
+    }
+    if (!s.disp.every((x) => dispValida13(x, fb))) continue;
+    // Lejos del límite del objetivo (las U se aceptan con un 5 %)
+    if (Math.abs(s.sobran) < 0.15 * s.minAno + 0.1 || !!s.cumple !== cumple13) continue;
+    return { datos, sol: s };
+  }
+  throw new Error('No se pudo generar el ejercicio');
+}
+
+// ---------- Enunciados de los niveles 12 y 13 ----------
+function partesEnunciadoRep(datos, nivel) {
+  const s = resolverRep(datos);
+  const p = datos.p.u === 'W' ? `${n(datos.p.v)} W` : `${n(datos.p.v)} dBm`;
+  const ant = (x) => `antena de ${n(x.g, 1)} dBi a ${n(x.h, 0)} m sobre el suelo`;
+  const r = datos.r;
+  const partes = [
+    `Radioenlace de ${n(datos.f.v)} GHz entre A y B, separados ${n(datos.d, 1)} km, sobre terreno plano (cota 0 m)${datos.pol ? `, con polarización ${POL_TXT[datos.pol]}` : ''}.`,
+    `Lado A (transmisor): potencia de ${p}, ${n(datos.a.l)} dB de pérdidas en cables y conectores y ${ant(datos.a)}.`,
+    `Lado B (receptor): ${ant(datos.b)}, ${n(datos.b.l)} dB de pérdidas y sensibilidad de ${n(datos.sens, 0)} dBm.`,
+    `${nivel === 12 ? 'El enlace directo A–B no cumple el despeje (el 60 % de r₁ libre): se' : 'Se'} pone un repetidor activo R en la recta A–B, a ${n(datos.d1, 1)} km de A y ${n(datos.d2, 1)} km de B. ` +
+      `R tiene dos antenas en un mástil de ${n(r.h, 0)} m: la que mira a A, de ${n(r.gA, 1)} dBi con ${n(r.lA)} dB de pérdidas, y la que mira a B, de ${n(r.gB, 1)} dBi con ${n(r.lB)} dB de pérdidas. ` +
+      'R recibe con la misma sensibilidad que B, regenera la señal y la vuelve a transmitir con la misma potencia que A y a la misma frecuencia.',
+  ];
+  if (nivel === 12) {
+    partes.push(
+      'Factor de radio terrestre equivalente k = 4/3; radio de la Tierra 6371 km. Flecha de la Tierra en un punto a d₁ y d₂ de los extremos: f = d₁·d₂/(2·k·Rₜ). ' +
+        'En el punto medio, la línea de visión entre las antenas está a la media de sus dos alturas. Hay visión directa si la línea de visión pasa por encima de la Tierra (compruébalo en el punto medio).',
+      'Los dos saltos del repetidor (A → R y R → B) están despejados (60 % de r₁ libre con k = 4/3): solo tienen pérdidas en espacio libre, L = 32,45 + 20·log f(MHz) + 20·log d(km).',
+      'Margen de cada salto = potencia recibida − sensibilidad. El enlace con repetidor funciona si funcionan los dos saltos: su margen es el menor de los dos.',
+      'Toma c = 299 792 458 m/s (con 3·10⁸ m/s el resultado también se acepta).');
+    return partes;
+  }
+  const c = datos.clima;
+  const k838 = s.k838.map((x) => n(x, 5)), a838 = s.alfa838.map((x) => n(x, 4));
+  const coef = k838[0] === k838[1] && a838[0] === a838[1]
+    ? `k = ${k838[0]} y α = ${a838[0]}`
+    : `salto 1, k = ${k838[0]} y α = ${a838[0]}; salto 2, k = ${k838[1]} y α = ${a838[1]}`;
+  partes.push(
+    `Clima de la zona (valores locales, los mismos en los dos saltos): factor geoclimático K = 10^(${n(datos.logK, 2)}), dN₇₅ = ${n(c.dN75, 0)} N e intensidad de lluvia R₀,₀₁ = ${n(c.R001, 0)} mm/h. ` +
+      `(P₀ = ${n(c.P0, 2)} % e isoterma de 0 °C h₀ = ${n(c.h0, 3)} km solo intervienen en el método de lluvia y nieve húmeda del § 2.4.2, que no se aplica en este ejercicio.)`,
+    `Coeficientes de la UIT-R P.838-3 para ${n(datos.f.v)} GHz y polarización ${POL_TXT[datos.pol]}: ${coef}.`,
+    'Margen de cada salto: Fᵢ = Prx − sensibilidad, con pérdidas en espacio libre (los dos saltos están despejados con k = 4/3: J = 0).',
+    'Multitrayecto de cada salto (UIT-R P.530-19, § 2.3.1, con d, he y hr las de ese salto: he y hr son las cotas de sus antenas, y ht = 0): εp = |hr − he|/d (mrad); hc = (hr + he)/2 − d²/102 − ht (m); hL = mín(he, hr); ' +
+      'vsr = mín[(dN₇₅/50)^1,8·e^(−hc/(2,5·√d)); dN₇₅·d^1,5·f^0,5/24730]; ' +
+      'pw = K·d^3,51·(f² + 13)^0,447·10^(−0,376·tanh((hc − 147)/125) − 0,334·εp^0,39 − 0,00027·hL + 17,85·vsr − F/10) % del peor mes (ec. 7; F supera At = 25 + 1,2·log p₀, ec. 12, donde p₀ es pw con F = 0).',
+    'Paso al año medio (P.530-19, ec. 24, con la P.841-7, ec. 4: Q₁ = 2,85 y β = 0,13): p = pw/Q con Q = 2,85·p^(−0,13), es decir, p = (pw/2,85)^(1/0,87) %.',
+    'Lluvia de cada salto (P.530-19, § 2.4.1): γR = k·R₀,₀₁^α; r = 1/(0,477·d^0,633·R₀,₀₁^(0,073·α)·f^0,123 − 10,579·(1 − e^(−0,024·d))); A₀,₀₁ = γR·d·r; ' +
+      'Ap = A₀,₀₁·C₁·p^(−(C₂ + C₃·log p)), con C₀ = 0,12 + 0,4·[log(f/10)]^0,8 (f ≥ 10 GHz), C₁ = 0,07^C₀·0,12^(1 − C₀), C₂ = 0,855·C₀ + 0,546·(1 − C₀) y C₃ = 0,139·C₀ + 0,043·(1 − C₀). ' +
+      'El porcentaje de lluvia es el p para el que Ap = F (raíz de una ecuación de 2.º grado en log p). Si sale por debajo del 0,001 %, usa la misma fórmula: la ec. (34) solo está validada hasta el 0,001 %, así que es una extrapolación (la app también lo avisa).',
+    'Indisponibilidad de cada salto: Uᵢ = p(multitrayecto) + p(lluvia) (§ 7). El enlace con repetidor se corta si se corta cualquiera de los dos saltos: U = U₁ + U₂. ' +
+      `Año medio de 365,25 días (525 960 min). Objetivo: disponibilidad del ${n(OBJETIVO_13, 3)} % («cinco nueves»), es decir, ${n(s.minObj, 2)} min de corte al año como mucho.`);
+  return partes;
+}
+
+// ---------- Solucionario de los niveles 12 y 13 ----------
+function filasSolucionarioRep(cfg, ids) {
+  const preg = preguntasDe(cfg.n);
+  const cols = [['frecuencia (GHz)', (d) => num(d.f.v, 1)], ['potencia', (d) => num(d.p.v, 2)], ['unidad de potencia', (d) => d.p.u, false],
+    ['distancia A–B (km)', (d) => num(d.d, 1)], ['R: distancia a A (km)', (d) => num(d.d1, 1)], ['R: distancia a B (km)', (d) => num(d.d2, 1)],
+    ['altura A (m)', (d) => num(d.a.h, 0)], ['ganancia A (dBi)', (d) => num(d.a.g, 1)], ['pérdidas A (dB)', (d) => num(d.a.l, 1)],
+    ['altura B (m)', (d) => num(d.b.h, 0)], ['ganancia B (dBi)', (d) => num(d.b.g, 1)], ['pérdidas B (dB)', (d) => num(d.b.l, 1)],
+    ['sensibilidad (dBm)', (d) => num(d.sens, 0)], ['mástil de R (m)', (d) => num(d.r.h, 0)],
+    ['R hacia A: ganancia (dBi)', (d) => num(d.r.gA, 1)], ['R hacia A: pérdidas (dB)', (d) => num(d.r.lA, 1)],
+    ['R hacia B: ganancia (dBi)', (d) => num(d.r.gB, 1)], ['R hacia B: pérdidas (dB)', (d) => num(d.r.lB, 1)]];
+  if (cfg.n === 13) cols.push(['polarización', (d) => d.pol, false], ['log K', (d) => num(d.logK, 2)], ['dN75 (N)', (d) => num(d.clima.dN75, 0)], ['R0,01 (mm/h)', (d) => num(d.clima.R001, 0)]);
+  const cab = ['identificador', 'identificador normalizado', ...cols.map((c) => c[0]), ...preg.map((p) => `${p.texto}${p.unidad ? ` (${p.unidad})` : ''}`)];
+  cab.numericas = [];
+  const numericas = [...cols.map((c, i) => (c[2] === false ? -1 : 2 + i)).filter((i) => i >= 0),
+    ...preg.map((p, i) => (p.sino ? -1 : 2 + cols.length + i)).filter((i) => i >= 0)];
+  const filas = [cab];
+  for (const id of ids) {
+    const { datos, sol } = generarDatos(cfg, id);
+    const r = [id, normalizarId(id), ...cols.map((c) => c[1](datos)), ...preg.map((p) => (p.sino ? textoSiNo(sol[p.clave]) : num(sol[p.clave], decimales(p, sol[p.clave]))))];
     r.numericas = numericas;
     filas.push(r);
   }

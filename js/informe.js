@@ -75,23 +75,33 @@ function fila(apartado, magnitud, formula, sustitucion, valor, unidad, esNumero 
 // Informe del radioenlace
 // ctx = { e, a, b, dKm, modelo, resModelo, pres, an, perfil, pasos, ejemplo, fecha }
 // ---------------------------------------------------------------------
-export function filasInforme(ctx) {
+export function filasInforme(ctx, opc = {}) {
   const { e, a, b, dKm, modelo, resModelo, pres, an, perfil, pasos = [], ejemplo, fecha = new Date() } = ctx;
+  // Versión 1.7.7 (R8): con el repetidor, cada salto o tramo pasa por aquí con opc.salto (sin la cabecera general,
+  // ni las fuentes, ni el objetivo y la capacidad, que son del enlace) y su nombre delante de cada apartado.
+  const sal = opc.salto || null;
   const paso = (id) => pasos.find((p) => p.id === id) || {};
   const F = (id) => textoPlano(paso(id).formula);
   const S = (id) => textoPlano(paso(id).sustitucion);
   const filas = [];
-  const cab = ['apartado', 'magnitud', 'fórmula', 'sustitución numérica', 'valor', 'unidad'];
-  cab.numericas = [];
-  filas.push(cab);
+  if (!sal) {
+    const cab = ['apartado', 'magnitud', 'fórmula', 'sustitución numérica', 'valor', 'unidad'];
+    cab.numericas = [];
+    filas.push(cab);
+  }
 
   // 1. Datos del informe
   const T = 'Informe';
-  filas.push(fila(T, 'Aplicación', '', '', `${NOMBRE} ${VERSION}`, '', false));
-  filas.push(fila(T, 'Autor de la aplicación', '', '', `${AUTOR} · ${LICENCIA} · Safe Creative ${REGISTRO}`, '', false));
-  filas.push(fila(T, 'Fecha y hora de exportación', '', '', fecha.toLocaleString('es-ES'), '', false));
-  if (ejemplo) filas.push(fila(T, 'Ejemplo o ejercicio', '', '', ejemplo, '', false));
-  filas.push(fila(T, 'Enlace', '', '', `${a.nombre || 'A'} → ${b.nombre || 'B'}`, '', false));
+  if (!sal) {
+    filas.push(fila(T, 'Aplicación', '', '', `${NOMBRE} ${VERSION}`, '', false));
+    filas.push(fila(T, 'Autor de la aplicación', '', '', `${AUTOR} · ${LICENCIA} · Safe Creative ${REGISTRO}`, '', false));
+    filas.push(fila(T, 'Fecha y hora de exportación', '', '', fecha.toLocaleString('es-ES'), '', false));
+    if (ejemplo) filas.push(fila(T, 'Ejemplo o ejercicio', '', '', ejemplo, '', false));
+    filas.push(fila(T, 'Enlace', '', '', `${a.nombre || 'A'} → ${b.nombre || 'B'}`, '', false));
+  } else {
+    filas.push(fila(T, `${sal.tipo === 'pasivo' ? 'Tramo' : 'Salto'} ${sal.n}`, '', '', `${a.nombre || sal.nombres[0]} → ${b.nombre || sal.nombres[1]}`, '', false));
+    filas.push(fila(T, 'Letras de este bloque', '', '', `En este bloque, «A» es ${sal.nombres[0]} (${a.nombre || sal.nombres[0]}) y «B» es ${sal.nombres[1]} (${b.nombre || sal.nombres[1]}): los extremos del ${sal.tipo === 'pasivo' ? 'tramo' : 'salto'}`, '', false));
+  }
   filas.push(fila(T, 'Modelo de propagación', '', '', modelo.nombre, '', false));
   if (perfil) {
     filas.push(fila(T, 'Fuente del relieve', '', '', perfil.fuente.nombre, '', false));
@@ -279,26 +289,96 @@ export function filasInforme(ctx) {
     filas.push(fila(H, 'Misma altura en A y en B (h_mín)', 'h_mín = máx [z + h + 0,6·r1 − z_A·(1 − t) − z_B·t]', '', txt(alt.igual.h), 'm', alt.igual.h > 0));
     filas.push(fila(H, 'Punto que limita la misma altura en A y B', '', '', donde(alt.igual.punto), '', false));
   }
-  // 8. Difracción en el obstáculo principal (solo sin Longley–Rice) y evaluación global
+  // 8. Difracción (solo sin Longley–Rice) y evaluación global. Versión 1.7.7: uno o dos obstáculos
+  //    (UIT-R P.526-16 § 4.1 y § 4.3), con la lista de obstáculos y la comparación de métodos.
   const dif = ctx.dif;
   if (an && an.peor && dif) {
-    const G = 'Difracción (filo de cuchillo)';
-    filas.push(fila(G, 'Altura del obstáculo sobre la línea de visión (h = −c)', 'h = −c', `h = −(${numT(an.peor.despeje, 2)})`, num(dif.h, 2), 'm'));
-    filas.push(fila(G, 'Parámetro de difracción (ν)', F('nu'), S('nu'), num(dif.nu, 4), ''));
-    filas.push(fila(G, 'Pérdida por difracción (J)', F('difraccion'), S('difraccion'), num(dif.J, 2), 'dB'));
+    const G = 'Difracción (UIT-R P.526-16)';
+    const sec = dif.secundario;
+    if (dif.obstaculos) {
+      filas.push(fila(G, 'Obstáculos con ν > −0,78 (criterio de la app)', '', '', String(dif.n), ''));
+      dif.obstaculos.forEach((o, k) => {
+        const c = o.cima;
+        const papel = an.peor.i >= o.desde && an.peor.i <= o.hasta ? 'principal' : sec && sec.k >= o.desde && sec.k <= o.hasta ? 'secundario' : 'no entra en el cálculo';
+        filas.push(fila(G, `Obstáculo O${k + 1} (${papel}): d1 = ${numT(c.d1 / 1000, 3)} km, d2 = ${numT(c.d2 / 1000, 3)} km, h = ${numT(c.h, 2)} m, ν = ${numT(c.nu, 3)}`, 'J(ν) (ec. 31)', '', num(c.J, 2), 'dB'));
+      });
+    }
+    filas.push(fila(G, 'Altura del obstáculo principal sobre la línea de visión (h = −c)', 'h = −c', `h = −(${numT(an.peor.despeje, 2)})`, num(dif.h, 2), 'm'));
+    filas.push(fila(G, 'Parámetro de difracción del principal (ν)', F('nu'), S('nu'), num(dif.nu, 4), ''));
+    if (sec) {
+      filas.push(fila(G, 'Pérdida del obstáculo principal (L1)', F('difraccion'), S('difraccion'), num(dif.L1, 2), 'dB'));
+      filas.push(fila(G, `Obstáculo secundario: h'2 = ${numT(sec.hPrima, 2)} m sobre el subtrayecto, ν' = ${numT(sec.nu, 3)} (L2)`, F('dif-sec'), S('dif-sec'), num(sec.L2, 2), 'dB'));
+      filas.push(fila(G, 'Corrección por la separación de los filos (Tc)', F('dif-tc'), S('dif-tc'), num(sec.Tc, 2), 'dB'));
+      filas.push(fila(G, 'Pérdida por difracción de los dos obstáculos (J)', F('dif-total'), S('dif-total'), num(dif.J, 2), 'dB'));
+    } else {
+      filas.push(fila(G, 'Pérdida por difracción (J)', F('difraccion'), S('difraccion'), num(dif.J, 2), 'dB'));
+    }
     filas.push(fila(G, 'Potencia recibida con difracción (P_rx,d)', 'P_rx,d = P_rx − J', `P_rx,d = ${numT(pres.prx, 2)} − ${numT(dif.J, 2)}`, num(pres.prx - dif.J, 2), 'dBm'));
     filas.push(fila(G, 'Margen con difracción (M_d)', 'M_d = M − J', `M_d = ${numT(pres.margen, 2)} − ${numT(dif.J, 2)}`, num(pres.margen - dif.J, 2), 'dB'));
+    // Comparación didáctica de métodos (no entra en el margen)
+    const cmp = dif.comparacion;
+    if (cmp && dif.L1 > 0) {
+      const C = 'Difracción: comparación de métodos (no entra en el margen)';
+      if (cmp.epstein) filas.push(fila(C, `Epstein–Peterson con Lc (P.526-16 ec. 39–40)${cmp.epstein.valida ? '' : '; fuera de su validez (L1 o L2 < 15 dB)'}`, 'L = L1 + L2 + Lc; Lc = 10·log[(a+b)(b+c) / (b(a+b+c))]', `L = ${numT(cmp.epstein.L1, 2)} + ${numT(cmp.epstein.L2, 2)} + ${numT(cmp.epstein.Lc, 2)}`, num(cmp.epstein.L, 2), 'dB'));
+      if (cmp.deygout) filas.push(fila(C, 'Deygout sin corrección (pesimista)', 'L = L1 + L2', `L = ${numT(cmp.deygout.L1, 2)} + ${numT(cmp.deygout.L2, 2)}`, num(cmp.deygout.L, 2), 'dB'));
+      if (cmp.bullington) {
+        filas.push(fila(C, 'Bullington (P.526-16 § 4.5.1, ec. 57)', 'Lb = Luc + [1 − exp(−Luc/6)]·(10 + 0,02·d)', `Luc = ${numT(cmp.bullington.Luc, 2)}; d = ${numT(an.D / 1000, 3)} km`, num(cmp.bullington.Lb, 2), 'dB'));
+        filas.push(fila(C, 'Bullington sin corrección (el más optimista)', `Luc = J(νb) (ec. ${cmp.bullington.caso === 1 ? '52' : '56'})`, `νb = ${numT(cmp.bullington.nub, 3)}`, num(cmp.bullington.Luc, 2), 'dB'));
+      }
+    }
   }
   const ev = evaluarEnlace(pres, an, dif, undefined, resModelo);
   filas.push(fila('Evaluación global', ev.titulo, '', '', ev.texto, '', false));
 
   // 8 bis. Disponibilidad (UIT-R P.530-19, versión 1.5) y objetivo de disponibilidad (1.7.2)
-  const sig = (x) => (x !== 0 && Math.abs(x) < 0.001 ? x.toExponential(4).replace('.', ',') : num(x, 4));
-  for (const [ap, mag, fo, su, v, u, esNum = true] of [...filasDisponibilidad(ctx.disp), ...filasObjetivo(ctx.obj), ...filasCapacidad(ctx.cap)]) {
+  const otras = sal ? filasDisponibilidad(ctx.disp) : [...filasDisponibilidad(ctx.disp), ...filasObjetivo(ctx.obj), ...filasCapacidad(ctx.cap)];
+  for (const [ap, mag, fo, su, v, u, esNum = true] of otras) {
     filas.push(fila(ap, mag, fo, su, typeof v === 'number' ? sig(v) : v, u, esNum && typeof v === 'number'));
   }
+  if (!sal) {
+    // 9. Fuentes
+    for (const x of FUENTES_BIBLIO) filas.push(fila('Fuentes', `${x.ref}. ${x.titulo}`, x.uso, '', x.url, '', false));
+    return filas;
+  }
+  // En el pasivo, cada tramo sin su potencia emitida (la del tramo 2 viene del 1), su PIRE, su potencia recibida, su
+  // margen ni su evaluación: están en el presupuesto único del enlace (como en Cálculos, QUITAR_PAS de app.js)
+  const fuera = sal.tipo === 'pasivo' ? (r) => /^(PIRE|Potencia recibida|Margen|Evaluación del presupuesto|Evaluación global)/.test(r[1]) || r[0] === 'Evaluación global' || (sal.n === 2 && r[0] === 'Potencia') : () => false;
+  const pre = `${sal.tipo === 'pasivo' ? 'Tramo' : 'Salto'} ${sal.n} (${sal.nombres[0]} → ${sal.nombres[1]}) · `;
+  return filas.filter((r) => !fuera(r)).map((r) => { const x = [pre + r[0], ...r.slice(1)]; x.numericas = r.numericas; return x; });
+}
+const sig = (x) => (x !== 0 && Math.abs(x) < 0.001 ? x.toExponential(4).replace('.', ',') : num(x, 4));
 
-  // 9. Fuentes
+// ---------------------------------------------------------------------
+// Versión 1.7.7 (R8): informe con el repetidor A–R–B. Cabecera del enlace, cada salto (activo) o tramo
+// (pasivo) con sus apartados de siempre y, al final, el enlace: los pasos de la combinación (repetidor.js),
+// el objetivo de disponibilidad, la capacidad, la evaluación y las fuentes.
+// ctxR = { a, b, r, tipo, saltos: [ctx del salto 1, ctx del salto 2], rep, pasos, obj, cap, ejemplo, fecha }
+// ---------------------------------------------------------------------
+export function filasInformeRepetidor(ctxR) {
+  const { a, b, r, tipo, saltos, rep, pasos = [], ejemplo, fecha = new Date() } = ctxR;
+  const cab = ['apartado', 'magnitud', 'fórmula', 'sustitución numérica', 'valor', 'unidad'];
+  cab.numericas = [];
+  const filas = [cab];
+  const T = 'Informe';
+  filas.push(fila(T, 'Aplicación', '', '', `${NOMBRE} ${VERSION}`, '', false));
+  filas.push(fila(T, 'Autor de la aplicación', '', '', `${AUTOR} · ${LICENCIA} · Safe Creative ${REGISTRO}`, '', false));
+  filas.push(fila(T, 'Fecha y hora de exportación', '', '', fecha.toLocaleString('es-ES'), '', false));
+  if (ejemplo) filas.push(fila(T, 'Ejemplo o ejercicio', '', '', ejemplo, '', false));
+  filas.push(fila(T, 'Enlace', '', '', `${a.nombre || 'A'} → ${r.nombre || 'R'} → ${b.nombre || 'B'}`, '', false));
+  filas.push(fila(T, 'Repetidor', '', '', tipo === 'pasivo' ? 'Pasivo (dos antenas unidas por un latiguillo): un solo receptor, en B' : 'Activo: dos saltos con receptor en R y en B', '', false));
+  filas.push(fila(T, 'Longitud del recorrido A–R–B (d₁ + d₂)', '', '', num(rep.dKm, 4), 'km'));
+  filas.push(fila(T, 'Latitud de R', '', '', num(r.lat, 6), '° (ETRS89/WGS84)'));
+  filas.push(fila(T, 'Longitud de R', '', '', num(r.lon, 6), '° (ETRS89/WGS84)'));
+  saltos.forEach((x, i) => filas.push(...filasInforme(x, { salto: { n: i + 1, tipo, nombres: x.nombres } })));
+  // El enlace: pasos de la combinación, con su resultado en la columna «valor»
+  const E = tipo === 'pasivo' ? 'Enlace con repetidor pasivo A–R–B' : 'Enlace con repetidor activo A–R–B';
+  for (const p of pasos.filter((q) => /^(rep|pas)-/.test(q.id))) {
+    filas.push(fila(E, textoPlano(p.titulo), textoPlano(p.formula || ''), textoPlano(p.sustitucion || ''), textoPlano(p.resultado || ''), '', false));
+  }
+  for (const [ap, mag, fo, su, v, u, esNum = true] of [...filasObjetivo(ctxR.obj), ...filasCapacidad(ctxR.cap)]) {
+    filas.push(fila(ap, mag, fo, su, typeof v === 'number' ? sig(v) : v, u, esNum && typeof v === 'number'));
+  }
+  if (rep.ev) filas.push(fila('Evaluación global del enlace', rep.ev.titulo, '', '', rep.ev.texto, '', false));
   for (const x of FUENTES_BIBLIO) filas.push(fila('Fuentes', `${x.ref}. ${x.titulo}`, x.uso, '', x.url, '', false));
   return filas;
 }
@@ -326,6 +406,30 @@ export function filasPerfil(an, perfil) {
     r.numericas = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12];
     filas.push(r);
   }
+  return filas;
+}
+
+// Versión 1.7.7 (R8): perfil de los dos saltos o tramos, uno detrás de otro. Dos columnas más al principio:
+// el salto y la distancia desde A por el recorrido A–R–B; «distancia desde A» pasa a ser desde el inicio del salto.
+export function filasPerfilRepetidor(saltos, tipo = 'activo') {
+  const filas = [];
+  let base = 0;
+  saltos.forEach((x, i) => {
+    const sub = filasPerfil(x.an, x.perfil);
+    if (i === 0) {
+      const cab = [tipo === 'pasivo' ? 'tramo' : 'salto', 'distancia desde A por A–R–B (km)', ...sub[0].map((c) => (c === 'distancia desde A (km)' ? 'distancia desde el inicio del salto (km)' : c))];
+      cab.numericas = [];
+      filas.push(cab);
+    }
+    const nombre = `${i + 1} · ${x.nombres[0]}–${x.nombres[1]}`;
+    for (let k = 1; k < sub.length; k++) {
+      const p = x.an.puntos[k - 1];
+      const r = [nombre, num((base + p.d) / 1000, 4), ...sub[k]];
+      r.numericas = [1, ...sub[k].numericas.map((c) => c + 2)];
+      filas.push(r);
+    }
+    base += x.an.D;
+  });
   return filas;
 }
 

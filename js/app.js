@@ -11,8 +11,8 @@ import { Mapa } from './mapa.js';
 import { GraficoPerfil } from './perfil.js';
 import { construirPasos } from './explicacion.js';
 import { EJEMPLOS } from './ejemplos.js';
-import { filasInforme, filasPerfil, aCSV, nombreArchivo, descargar } from './informe.js';
-import { generarPDF, generarDXFPerfil, generarDXFPlanta, generarKML, nombrePlano } from './planos.js';
+import { filasInforme, filasPerfil, filasInformeRepetidor, filasPerfilRepetidor, aCSV, nombreArchivo, descargar } from './informe.js';
+import { generarPDF, generarDXFPerfil, generarDXFPlanta, generarKML, nombrePlano, generarPDFRepetidor, generarDXFPerfilRepetidor, generarDXFPlantaRepetidor, generarKMLRepetidor } from './planos.js';
 import { evaluarEnlace } from './veredicto.js';
 import { FUENTES_BIBLIO } from './fuentes.js';
 import { iniciarCobertura } from './cobertura-ui.js';
@@ -31,9 +31,11 @@ import { atmosferaReferencia } from './p676.js';
 import * as DG from './diagramas.js';
 import { campoLejanoM } from './apuntamiento.js';
 import { antenasEnlace, hazDe } from './antenas.js';
+import { difraccionMultiobstaculo } from './difraccion.js';
 import { crearProyecto, leerProyecto, nombreProyecto, MAX_BYTES as MAX_PROYECTO } from './proyecto.js';
 import { normalizarRepetidor, repetidorCompartible, saltosDesdeEstado, calcularSalto, combinarActivo, capacidadSaltos, pasosRepetidor, calcularPasivo, capacidadPasivo, pasosPasivo } from './repetidor.js';
 import { iniciarDiagramas } from './diagramas-ui.js';
+import { iniciarBusquedaR } from './busqueda-r-ui.js';
 import { XPD_DEFECTO, dlDesdeGanancia } from './diagramas-norma.js';
 import { OBJETIVOS, OBJETIVO_DEFECTO, OBJETIVO_MIN, OBJETIVO_MAX, normalizarObjetivo, tiempoAdmitido, evaluarObjetivo, pasosObjetivo, textoTiempo, textoPorcentaje, textoObjetivo, nombreObjetivo, normalizarF1703, objetivoF1703 } from './objetivo.js';
 
@@ -68,11 +70,13 @@ let dia = null;             // diagramas de radiación y apuntamiento (diagramas
 let ultimoAntenas = null;   // ganancias hacia el otro extremo del último recálculo (versión 1.5.3)
 let perfilesR = [null, null]; // versión 1.7.4: perfiles de los dos saltos del repetidor (A–R y R–B)
 let ultimoRep = null;       // versión 1.7.4: resultado del enlace con repetidor del último recálculo
+let busq = null;            // versión 1.7.8 (R6): búsqueda automática de la posición de R (busqueda-r-ui.js)
+let ultimoHacesR = [];   // versión 1.7.7 (R8): haces de A, R y B para los planos con el repetidor
 let configPendiente = null; // ?g=…: ejercicio aleatorio que espera el identificador del alumno
 let avisoInicial = '';
 
 // ---------------------------------------------------------------------
-// Vista básica 1.º IT (versión 1.5.4): 1.º del CFGM Instalaciones de Telecomunicaciones, módulo 0365.
+// Vista básica (versión 1.5.4; desde la 1.7.7, «para el nivel de Grado Medio de FP», sin «1.º IT»).
 // Es una preferencia del dispositivo (no forma parte de los datos del enlace). Oculta sin borrar lo
 // avanzado: con ella se calcula en espacio libre + difracción P.526, sin gases, con el criterio del 60 %
 // y sin disponibilidad ni capacidad; lo elegido en la vista completa se conserva y vuelve al salir.
@@ -89,7 +93,9 @@ const conVista = (url, b = basica()) => (b ? `${url}${url.includes('?') ? '&' : 
 // Versión 1.7.4: repetidor activo A–R–B. Se aplica fuera de los ejercicios aleatorios y de cobertura (sus enunciados
 // son enlaces A–B). Versión 1.7.6: el pasivo (vista completa) y el activo también en la vista básica (R7: con la potencia
 // de A, la frecuencia del enlace y la sensibilidad de Datos); un pasivo guardado no se aplica en la básica (lo dice su nota).
-const repEf = () => !!estado.r?.activo && !(basica() && estado.r.tipo === 'pasivo') && !estado.generado && !estado.ejcob;
+// Versión 1.7.9 (R9): los ejercicios aleatorios de los niveles 12 y 13 son enlaces con repetidor activo.
+const ejRep = () => estado.generado?.n >= 12;
+const repEf = () => !!estado.r?.activo && !(basica() && estado.r.tipo === 'pasivo') && (!estado.generado || ejRep()) && !estado.ejcob;
 const pasivoEf = () => repEf() && estado.r.tipo === 'pasivo';
 const salto = () => (estado.r?.ver === 2 ? 2 : 1);   // salto que se ve en el perfil y en las tarjetas
 
@@ -595,8 +601,9 @@ const REP_CAMPOS = [
 function escribirRepetidor(excepto) {
   const r = estado?.r;
   if (!r) return;
-  // En los ejercicios aleatorios y de cobertura no hay repetidor (sus enunciados son enlaces A–B)
-  const sinRep = !!estado.generado || !!estado.ejcob;
+  // En los ejercicios aleatorios y de cobertura no hay repetidor (sus enunciados son enlaces A–B), salvo en los
+  // niveles 12 y 13 (1.7.9): allí se puede desmarcar la casilla para ver el enlace directo
+  const sinRep = (!!estado.generado && !ejRep()) || !!estado.ejcob;
   $$('.rep-casilla').forEach((x) => { x.hidden = sinRep; });
   $$('.rep-activo').forEach((x) => { x.checked = !!r.activo; });
   // Versión 1.7.6: tipo de repetidor (el pasivo solo en la vista completa: en la básica se avisa y no se aplica)
@@ -726,7 +733,7 @@ function entradaDisponibilidad(ctx, vigente) {
   if (!datos && Object.keys(estado.disp.propios).length < 5) { disp.necesitaDatos(); return { pendiente: 'Cargando los mapas climáticos de la UIT…' }; }
   const { e, dKm, modelo, resModelo, an, dif, gases } = ctx;
   const Ag = gases?.A || 0;
-  // Margen con la pérdida mediana (50 % del tiempo) y la difracción del obstáculo principal
+  // Margen con la pérdida mediana (50 % del tiempo) y la difracción (1.7.7: de uno o dos obstáculos)
   let L = resModelo.perdida, nota = '';
   if (resModelo.incluyeTerreno && resModelo.parametros.tiempo !== 50) {
     L = modelo.calcular({ dKm, fMHz: e.fMHz, perfil: perfil.puntos, hA: e.hA, hB: e.hB, itm: { ...estado.itm, tiempo: 50 } }).perdida;
@@ -815,7 +822,7 @@ function aplicarDiagramas() {
   }
 }
 // Versión 1.5.7: los ejercicios de los niveles 10 y 11 (orientación de antenas) sí usan los diagramas
-const antenasEnEjercicio = () => !!estado.ejercicio && estado.generado?.n >= 10;
+const antenasEnEjercicio = () => !!estado.ejercicio && estado.generado?.n >= 10;   // también 12 y 13: sin diagramas, las mismas ganancias
 // Ganancia de cada antena hacia el otro extremo (null en modo ejercicio: los ejercicios no usan diagramas,
 // salvo los de los niveles 10 y 11)
 function antenasActuales(e, dKm, vigente) {
@@ -871,6 +878,7 @@ function recalcular() {
   pintarDistancia();
   mostrarOpcionesModelo();
   pintarModoRep(repEf());
+  busq?.alRecalcular();
   if (repEf()) { recalcularRep(); return; }   // versión 1.7.4: enlace con repetidor activo A–R–B
   ultimoRep = null;
   const e = entradas();
@@ -917,10 +925,11 @@ function recalcular() {
   }
 
   analisis = R.analizarPerfil({ perfil: perfil.puntos, hA: e.hA, hB: e.hB, fMHz: e.fMHz, k: e.k });
-  // Con Longley–Rice el relieve ya está en la pérdida: no se suma la difracción P.526
-  const dif = resModelo.incluyeTerreno ? null : R.difraccionObstaculoPrincipal(analisis, e.fMHz);
+  // Con Longley–Rice el relieve ya está en la pérdida: no se suma la difracción P.526.
+  // Versión 1.7.7: difracción de uno o dos obstáculos (UIT-R P.526-16 § 4.3); con uno, como antes.
+  const dif = resModelo.incluyeTerreno ? null : difraccionMultiobstaculo(analisis, e.fMHz);
   const alt = alturasSegunCriterio(e, dKm);
-  grafico.pintar(analisis, { ocultar: ocultando(), altura: dibujoAltura(analisis, alt) });
+  grafico.pintar(analisis, { ocultar: ocultando(), altura: dibujoAltura(analisis, alt), dif });
   pintarAlturas(alt);
   pintarPresupuesto(e, resModelo, pres, analisis);
   pintarFresnel(analisis);
@@ -993,6 +1002,7 @@ function recalcularRep() {
   const ua = ultimoAntenas;
   const haces = !ua ? [] : [['A', estado.a, estado.a.diag, estado.a.g, ua.a, h[0]], ['RA', rep, rep.dA, rep.gA, ua.ra, h[0]], ['RB', rep, rep.dB, rep.gB, ua.rb, h[1]], ['B', estado.b, estado.b.diag, estado.b.g, ua.b, h[1]]]
     .map(([id, pos, diag, g, x, hs]) => hazDe({ id, pos, diag, g, pol: x.pol, xpd: estado.xpd, fMHz: hs.s.fMHz, apunt: x.apunt, dKm: hs.dKm })).filter(Boolean);
+  ultimoHacesR = haces;
   pintarHaces(haces);
   cob?.alRecalcular();
   pintarNotaBasica();
@@ -1012,7 +1022,7 @@ function recalcularRep() {
     pintarAlturas(null);
     mapa.ponerPuntoCritico(null);
   } else {
-    grafico.pintar(hs.an, { ocultar: ocultando(), altura: dibujoAltura(hs.an, hs.alt), etiquetas: sv.nombres });
+    grafico.pintar(hs.an, { ocultar: ocultando(), altura: dibujoAltura(hs.an, hs.alt), etiquetas: sv.nombres, dif: hs.dif });
     pintarAlturas(hs.alt);
     pintarPresupuesto(hs.e, hs.resModelo, hs.pres, hs.an, pasV);
     pintarFresnel(hs.an);
@@ -1057,7 +1067,8 @@ function recalcularRep() {
   ultimoCalculo = null;
   pintarComprobacion();
   ultimoContexto = { e: hs.e, a: ext.a, b: ext.b, dKm: hs.dKm, modelo: hs.modelo, resModelo: hs.resModelo, pres: hs.pres, gases: hs.gases, ant: hs.ant,
-    an: hs.an, dif: hs.dif, alt: hs.alt, disp: hs.disp, obj: c.objetivo, cap: capR, perfil: perfilesR[v - 1], rep: c, saltos: h, pasos };
+    an: hs.an, dif: hs.dif, alt: hs.alt, disp: hs.disp, obj: c.objetivo, cap: capR, perfil: perfilesR[v - 1], rep: c, saltos: h, pasos,
+    pasosEnlace: comb };   // versión 1.7.7 (R8): los pasos de la combinación, para el informe CSV
   ej?.alRecalcular();
 }
 
@@ -1195,7 +1206,9 @@ function pintarTablaPasivo(c) {
 }
 
 // Vista básica: sin el desglose de la línea y los accesorios (el total L_A, L_B sí se usa y se ve)
-const pasosVista = (pasos) => (basica() ? pasos.filter((p) => !/(^|-)linea-/.test(p.id)) : pasos);
+// Versión 1.7.7: en la básica, de la difracción solo ν, J y el total (sin la lista de obstáculos, el secundario ni T_c)
+const PASOS_DIF_COMPLETA = new Set(['dif-obst', 'dif-sec', 'dif-tc']);
+const pasosVista = (pasos) => (basica() ? pasos.filter((p) => !/(^|-)linea-/.test(p.id) && !PASOS_DIF_COMPLETA.has(p.id.replace(/^s[12]-/, ''))) : pasos);
 
 // Nota de la vista básica (pestaña Datos): lo de la vista completa que sigue guardado
 function pintarNotaBasica() {
@@ -1347,6 +1360,9 @@ function pintarDifraccion(pres, an, dif, res, pas = null) {
   // Con Longley–Rice aplicado, la tarjeta de filo de cuchillo se sustituye por la del ITM
   $('#tarjeta-dif').hidden = !!res?.incluyeTerreno;
   const hay = an && dif;
+  // Versión 1.7.7: número de obstáculos, método de la P.526-16 y comparación de métodos
+  $('#res-dif-n').textContent = hay && dif.n != null ? (dif.metodo === 'dos-filos' ? `${dif.n} (se combinan 2)` : `${dif.n}`) : '—';
+  pintarMetodoDif(hay ? dif : null);
   $('#res-dif-h').textContent = hay ? `${f(dif.h, 1)} m` : '—';
   $('#res-dif-nu').textContent = hay ? f(dif.nu, 2) : '—';
   $('#res-dif-j').textContent = hay ? `${f(dif.J, 1)} dB` : '—';
@@ -1357,6 +1373,31 @@ function pintarDifraccion(pres, an, dif, res, pas = null) {
   $(res?.incluyeTerreno ? '#veredicto-global' : '#veredicto-itm').innerHTML = '';
   v.className = `veredicto solo-revelado ${ev.nivel === 'pendiente' ? '' : ev.nivel}`;
   v.innerHTML = `<b>${esc(ev.titulo)}.</b> ${esc(ev.texto)}`;
+}
+
+// Versión 1.7.7: qué método de difracción se aplica y tabla de comparación (vista completa)
+function pintarMetodoDif(dif) {
+  const nota = $('#dif-metodo'), det = $('#dif-comp');
+  const hayPerdida = dif && dif.L1 > 0;
+  nota.hidden = !hayPerdida;
+  det.hidden = !hayPerdida;
+  if (!hayPerdida) { $('#dif-comp-tabla').innerHTML = ''; return; }
+  const s = dif.secundario;
+  const fuera = dif.fuera > 0 ? ` Hay ${dif.n} obstáculos; ${dif.fuera === 1 ? 'uno no entra' : `${dif.fuera} no entran`} en el cálculo (en gris en el perfil): la norma combina como máximo dos.` : '';
+  nota.innerHTML = s
+    ? `<b>Dos obstáculos</b> (UIT-R P.526-16 § 4.3, filo predominante, ec. 41–43): J = L<sub>1</sub> + L<sub>2</sub> − T<sub>c</sub> = ${f(dif.L1, 1)} + ${f(s.L2, 1)} − ${f(s.Tc, 1)}${s.limitado ? ` → ${f(dif.J, 1)} dB (criterio de la app: no menos que el principal solo)` : ` = ${f(dif.J, 1)} dB`}.${fuera}`
+    : `<b>Un obstáculo</b> (UIT-R P.526-16 § 4.1, ec. 26 y 31): J = J(ν) = ${f(dif.J, 1)} dB.${fuera}`;
+  const c = dif.comparacion || {}, B = c.bullington;
+  const filas = [[`<b>P.526-16 § 4.3, filo predominante</b> (ec. 41–43)${s ? '' : ' = § 4.1 con un obstáculo'}`, 'Norma · <b>la que usa la app</b>', dif.J, 'Intermedia: T<sub>c</sub> corrige el exceso de Deygout']];
+  if (s && c.epstein) filas.push([`Epstein–Peterson con L<sub>c</sub> (ec. 39–40)`, `Norma${c.epstein.valida ? '' : ' · <span class="aviso-texto">fuera de su validez: L<sub>1</sub> o L<sub>2</sub> &lt; 15 dB</span>'}`, c.epstein.L, 'Optimista (subestima la pérdida)']);
+  if (s && c.deygout) filas.push(['Deygout sin corrección (L<sub>1</sub> + L<sub>2</sub>)', 'Deygout (1966)', c.deygout.L, 'Pesimista (sobrestima la pérdida)']);
+  if (B) {
+    filas.push([`Bullington (§ 4.5.1, ec. 57)`, 'Norma (método general automático)', B.Lb, 'Incluye una corrección empírica de 10 + 0,02·d dB']);
+    filas.push([`Bullington sin corrección (ec. ${B.caso === 1 ? '52' : '56'})`, 'Bullington (1947)', B.Luc, 'El más optimista con varios obstáculos']);
+  }
+  $('#dif-comp-tabla').innerHTML = `<p class="nota">La pérdida por difracción depende del método. Esta tabla muestra la horquilla con los ${s ? 'mismos dos obstáculos' : 'datos de este perfil'}; solo la primera fila entra en el margen.</p>
+    <div class="tabla-scroll"><table class="tabla-dif"><thead><tr><th>Método</th><th>Fuente</th><th>Pérdida</th><th>Tendencia</th></tr></thead><tbody>${filas.map(([m, fu, L, t]) => `<tr><td>${m}</td><td>${fu}</td><td class="num">${f(L, 1)} dB</td><td>${t}</td></tr>`).join('')}</tbody></table></div>
+    <p class="nota">Tendencias: NTIA TR-26-580 (DeMinco, McKenna y Johnk, 2025), que compara los métodos con el de Vogler en un ejemplo de cuatro filos a 1500 MHz (Vogler 97,2 dB; Deygout 99,9; Epstein–Peterson 95,9; Bullington 46,6). Con Longley–Rice activado, el relieve ya está en su pérdida y esta tabla no se usa.</p>`;
 }
 
 // ---------------------------------------------------------------------
@@ -1478,8 +1519,15 @@ function pintarResumen(res, pres, an, dif) {
   $('#sum-nota').textContent = res.aviso && modeloEf() === 'longley-rice' && an ? res.aviso
     : !an ? 'Esperando el perfil del terreno.'
     : res.incluyeTerreno ? `Pérdidas calculadas con Longley–Rice (modo ${res.detalle.modoTexto.toLowerCase()}) para el ${f(res.parametros.tiempo, Number.isInteger(res.parametros.tiempo) ? 0 : 1)} % del tiempo: ${comparaEspacioLibre(res.perdida, fl, f)}. Ya incluyen el relieve.`
-    : J > 0 ? `Incluye la pérdida por difracción estimada del obstáculo principal (J = ${f(J, 1)} dB, UIT-R P.526). En espacio libre serían ${f(res.perdida, 1)} dB de pérdidas y ${f(pres.margen, 1)} dB de margen.`
+    : J > 0 ? `Incluye la pérdida por difracción de ${textoObstaculos(dif)} (J = ${f(J, 1)} dB, UIT-R P.526-16). En espacio libre serían ${f(res.perdida, 1)} dB de pérdidas y ${f(pres.margen, 1)} dB de margen.`
       : 'Trayecto despejado: las pérdidas son las de espacio libre.';
+}
+
+// Versión 1.7.7 (también en la vista básica): cuántos obstáculos entran en la difracción
+function textoObstaculos(dif) {
+  if (!dif || dif.n == null) return 'los obstáculos';
+  const usados = dif.metodo === 'dos-filos' ? 'dos obstáculos' : 'un obstáculo';
+  return dif.fuera > 0 ? `${usados} (hay ${dif.n}; la norma combina como máximo dos)` : usados;
 }
 
 // Tarjeta de Longley–Rice (pestaña Cálculos): solo con ese modelo elegido
@@ -1613,17 +1661,35 @@ function listoParaExportar(necesitaPerfil) {
   if (ocultando()) { toast('En modo ejercicio, pulsa antes «Comprobar resultados».'); return false; }
   if ($('#app').classList.contains('cargando')) { toast('Espera a que termine de descargarse el relieve del terreno.'); return false; }
   if (!ultimoContexto) { toast('Todavía no hay resultados que exportar.'); return false; }
-  if (ultimoContexto.rep) { toast('Con el repetidor, el informe CSV, el perfil y los planos todavía no incluyen R: desmarca «Con repetidor R» para descargar el enlace directo A–B.'); return false; }
-  if (necesitaPerfil && !ultimoContexto.an) { toast('No hay perfil del terreno disponible para exportar.'); return false; }
+  // Versión 1.7.7 (R8): con el repetidor se exportan los dos saltos (o tramos); hace falta el perfil de los dos
+  if (necesitaPerfil && (ultimoContexto.rep ? !ultimoContexto.saltos.every((x) => x.an) : !ultimoContexto.an)) { toast('No hay perfil del terreno disponible para exportar.'); return false; }
   return true;
+}
+// Versión 1.7.7 (R8): contexto de las exportaciones con el repetidor. Cada salto con sus extremos (A y R, o R y B,
+// con sus nombres), su perfil y sus pasos, como un enlace A–B; el enlace, con la combinación, el objetivo y la capacidad.
+function contextoRepetidor() {
+  const c = ultimoContexto, rep = estado.r, pas = c.rep.tipo === 'pasivo';
+  const R_ = { lat: rep.lat, lon: rep.lon, nombre: rep.nombre || 'R', linea: null };
+  const dispAb = !basica() && !!disp?.abierta();
+  const saltos = c.saltos.map((x, i) => {
+    const a = i === 0 ? { ...estado.a } : { ...R_ }, b = i === 0 ? { ...R_ } : { ...estado.b };
+    const ctx = { e: x.e, a, b, dKm: x.dKm, modelo: x.modelo, resModelo: x.resModelo, pres: x.pres, gases: x.gases, ant: x.ant, an: x.an, dif: x.dif, alt: x.alt,
+      disp: dispAb ? x.disp : null, nombres: x.s.nombres, perfil: perfilesR[i] };
+    ctx.pasos = construirPasos(ctx, f).concat(pasosDisponibilidad(ctx.disp, f));
+    return ctx;
+  });
+  return { a: { ...estado.a }, b: { ...estado.b }, r: R_, tipo: pas ? 'pasivo' : 'activo', saltos, rep: c.rep, pasos: c.pasosEnlace || [], obj: c.obj, cap: c.cap,
+    resModelo: saltos[0].resModelo, haces: ultimoHacesR, e: saltos[0].e };
 }
 async function exportar(tipo) {
   const c = ultimoContexto;
   const fecha = new Date();
+  const cr = c.rep ? contextoRepetidor() : null;
   const filas = tipo === 'perfil'
-    ? filasPerfil(c.an, c.perfil)
+    ? (cr ? filasPerfilRepetidor(cr.saltos, cr.tipo) : filasPerfil(c.an, c.perfil))
+    : cr ? filasInformeRepetidor({ ...cr, ejemplo: ejemploVigente()?.titulo, fecha })
     : filasInforme({ ...c, ejemplo: ejemploVigente()?.titulo, fecha });   // 1.7.5: sin el título si los puntos ya no son los del ejemplo
-  const nombre = nombreArchivo(tipo, c.a, c.b, fecha);
+  const nombre = nombreArchivo(tipo, cr ? cr.a : c.a, cr ? cr.b : c.b, fecha);
   const r = await descargar(aCSV(filas), nombre);
   if (r !== 'cancelado') {
     toast(`${tipo === 'perfil' ? 'Perfil' : 'Informe'} exportado: ${nombre}`);
@@ -1636,18 +1702,21 @@ $('#btn-csv-perfil').addEventListener('click', () => { if (listoParaExportar(tru
 // ---------------------------------------------------------------------
 // Exportar planos: PDF (lámina), DXF (CAD) y KML (Google Earth)
 // ---------------------------------------------------------------------
+// Versión 1.7.7 (R8): con el repetidor, cada formato con R (cr: contextoRepetidor())
 const PLANOS = {
-  pdf: { evento: 'descarga-pdf', tipo: 'plano', ext: 'pdf', mime: 'application/pdf', texto: 'Plano PDF', crear: (c) => generarPDF(c, { formato: estado.plano.formato, exag: +estado.plano.exag }) },
-  'dxf-perfil': { evento: 'descarga-dxf-perfil', tipo: 'perfil', ext: 'dxf', mime: 'application/dxf', texto: 'Perfil DXF', crear: (c) => generarDXFPerfil(c, +estado.plano.exag) },
-  'dxf-planta': { evento: 'descarga-dxf-planta', tipo: 'planta_UTM', ext: 'dxf', mime: 'application/dxf', texto: 'Planta DXF', crear: (c) => generarDXFPlanta(c) },
-  kml: { evento: 'descarga-kml', tipo: 'enlace', ext: 'kml', mime: 'application/vnd.google-earth.kml+xml', texto: 'KML', crear: (c) => generarKML(c) },
+  pdf: { evento: 'descarga-pdf', tipo: 'plano', ext: 'pdf', mime: 'application/pdf', texto: 'Plano PDF',
+    crear: (c, cr) => (cr ? generarPDFRepetidor(cr, { formato: estado.plano.formato, exag: +estado.plano.exag }) : generarPDF(c, { formato: estado.plano.formato, exag: +estado.plano.exag })) },
+  'dxf-perfil': { evento: 'descarga-dxf-perfil', tipo: 'perfil', ext: 'dxf', mime: 'application/dxf', texto: 'Perfil DXF', crear: (c, cr) => (cr ? generarDXFPerfilRepetidor(cr, +estado.plano.exag) : generarDXFPerfil(c, +estado.plano.exag)) },
+  'dxf-planta': { evento: 'descarga-dxf-planta', tipo: 'planta_UTM', ext: 'dxf', mime: 'application/dxf', texto: 'Planta DXF', crear: (c, cr) => (cr ? generarDXFPlantaRepetidor(cr) : generarDXFPlanta(c)) },
+  kml: { evento: 'descarga-kml', tipo: 'enlace', ext: 'kml', mime: 'application/vnd.google-earth.kml+xml', texto: 'KML', crear: (c, cr) => (cr ? generarKMLRepetidor(cr) : generarKML(c)) },
 };
 async function exportarPlano(id) {
   if (!listoParaExportar(true)) return;
   const def = PLANOS[id];
   try {
-    const nombre = nombrePlano(def.tipo, def.ext, ultimoContexto.a, ultimoContexto.b);
-    const r = await descargar(def.crear(ultimoContexto), nombre, def.mime);
+    const cr = ultimoContexto.rep ? contextoRepetidor() : null;
+    const nombre = nombrePlano(def.tipo, def.ext, cr ? cr.a : ultimoContexto.a, cr ? cr.b : ultimoContexto.b);
+    const r = await descargar(def.crear(ultimoContexto, cr), nombre, def.mime);
     if (r !== 'cancelado') { toast(`${def.texto} exportado: ${nombre}`); contar(def.evento, `Descarga: ${def.texto}`); }
   } catch (err) {
     toast(`No se pudo generar el archivo: ${err.message}`);
@@ -1709,7 +1778,8 @@ function abrirTarjetasNivel() {
   if (n === 7) abrir('#altmin');
   if (n === 8 || n === 9) abrir('#disp');
   if (n === 9) abrir('#cap');
-  if (n >= 10) abrir('#diagramas');
+  if (n === 10 || n === 11) abrir('#diagramas');
+  if (n === 13) abrir('#disp');   // versión 1.7.9
 }
 $('#btn-comprobar').addEventListener('click', () => {
   revelado = !revelado;
@@ -1720,7 +1790,7 @@ $('#btn-comprobar').addEventListener('click', () => {
 });
 
 // ---------------------------------------------------------------------
-// Vista básica 1.º IT (versión 1.5.4): interruptor junto a «Modo ejercicio»
+// Vista básica (versión 1.5.4): interruptor junto a «Modo ejercicio»
 // ---------------------------------------------------------------------
 function aplicarVista() {
   document.body.classList.toggle('basica', basica());
@@ -1752,8 +1822,8 @@ $('#btn-vista').addEventListener('click', () => {
   const nueva = basica() ? 'completa' : 'basica';
   if (!ponerVista(nueva)) return;
   if (nueva === 'basica') {
-    contar('vista-basica', 'Vista básica 1.º IT activada');
-    toast('Vista básica 1.º IT: espacio libre y difracción, niveles 1 a 4 y 11. Lo avanzado queda oculto, no se borra.');
+    contar('vista-basica', 'Vista básica activada');
+    toast('Vista básica: espacio libre y difracción, niveles 1 a 4, 11 y 12. Lo avanzado queda oculto, no se borra.');
   } else toast('Vista completa: vuelve todo lo que estaba elegido.');
 });
 
@@ -1816,7 +1886,7 @@ function abrirProyecto(p, archivo) {
   aplicarEstado();
   if (vista !== vistaAntes) ej?.alCambiarVista();
   const ejer = estado.generado ? ' Ejercicio en curso con tus respuestas.' : '';
-  toast(`Proyecto abierto: ${archivo} (${estado.a.nombre || 'A'} – ${estado.b.nombre || 'B'}${vista === 'basica' ? ', vista básica 1.º IT' : ''}).${ejer}`);
+  toast(`Proyecto abierto: ${archivo} (${estado.a.nombre || 'A'} – ${estado.b.nombre || 'B'}${vista === 'basica' ? ', vista básica' : ''}).${ejer}`);
   contar('proyecto-abierto', 'Proyecto abierto desde un archivo');
 }
 $('#btn-proyecto-guardar').addEventListener('click', () => guardarProyecto());
@@ -1977,7 +2047,7 @@ estado = await estadoInicial();
 // Un ejercicio de los niveles 5 a 10 en curso no se puede hacer en la vista básica
 if (basica() && nivelAvanzado()) { vista = 'completa'; try { localStorage.setItem(CLAVE_VISTA, vista); } catch { /* sin almacenamiento */ } }
 aplicarVista();
-if (vistaDesdeEnlace) contar('vista-basica-enlace', 'App abierta en la vista básica 1.º IT desde un enlace o QR');
+if (vistaDesdeEnlace) contar('vista-basica-enlace', 'App abierta en la vista básica desde un enlace o QR');
 
 // ---------------------------------------------------------------------
 // Mapas de cobertura (versión 1.3)
@@ -2024,6 +2094,46 @@ cob = iniciarCobertura({
   mapaVisibleEnEjercicio: () => !!estado.ejercicio && estado.ejcob?.modo === 'lectura',
   marcando: (geo) => !!ej?.alTocarMapa(geo),
   alCambiarResultado: () => ej?.alCambiarCobertura(),
+});
+
+// ---------------------------------------------------------------------
+// Búsqueda automática de la posición de R (versión 1.7.8, R6)
+// ---------------------------------------------------------------------
+// Los datos del cálculo, como en recalcularRep(): las mismas opciones, el mismo objetivo y lo que cambia la vista básica.
+// No se ofrece en los ejercicios (daría la solución) ni con los relieves teóricos del obstáculo y la pendiente (dependen
+// del recorrido A–R–B y no de la posición de R en el mapa).
+function contextoBusquedaR() {
+  if (!repEf() || estado.ejercicio || estado.generado || estado.terreno === 'obstaculo' || estado.terreno === 'pendiente') return { oculto: true };
+  const bas = basica(), pas = pasivoEf();
+  const rep = bas ? { ...estado.r, p: null, sens: null, f2: null } : { ...estado.r };
+  let lrx2 = null;
+  if (!pas && !bas && rep.f2 != null && estado.b.linea?.modo === 'calculada') {
+    const x = perdidasLinea(estado.b.linea, saltosDesdeEstado(estado, rep)[1].fMHz);
+    if (x.valido) lrx2 = x.total;
+  }
+  const opc = {
+    k: R.leerK(estado.k), modelo: modeloEf(), itm: estado.itm, gases: !!estado.gases && !bas, datos: disp?.datos() || null, disp: estado.disp,
+    antenas: true, xpd: estado.xpd,
+    p530: p530Ef() ? { clima: estado.altcrit.clima, obstaculo: estado.altcrit.obstaculo } : null,
+  };
+  const objOpc = estado.disp.objetivo === 'f1703' ? (bas ? { objetivo: OBJETIVO_DEFECTO } : { f1703: { ...f1703Estado() } }) : { objetivo: normalizarObjetivo(estado.disp.objetivo) };
+  return { ctx: { est: JSON.parse(JSON.stringify(estado)), rep, terreno: estado.terreno === 'plano' ? 'plano' : 'ign', opc, objOpc, lrx2 } };
+}
+busq = iniciarBusquedaR({
+  mapa, f, toast, contar, ocultando,
+  basica,
+  contexto: contextoBusquedaR,
+  estadoR: () => ({ lat: estado.r.lat, lon: estado.r.lon, hA: estado.r.hA, hB: estado.r.hB }),
+  aplicar(c) {
+    estado.r.hA = c.hRA; estado.r.hB = c.hRB;
+    moverSitio('R', { lat: c.lat, lon: c.lon }, true);
+    sincronizarDeslizadores();
+  },
+  restaurarR(r) {
+    estado.r.hA = r.hA; estado.r.hB = r.hB;
+    moverSitio('R', { lat: r.lat, lon: r.lon }, true);
+    sincronizarDeslizadores();
+  },
 });
 
 // ---------------------------------------------------------------------
@@ -2081,7 +2191,7 @@ cap = iniciarCapacidad({
 // ---------------------------------------------------------------------
 ej = iniciarEjercicios({
   mapa, f, esc, toast, contar, guardar, irA, urlApp, enlaceDe,
-  basica, conVista, ponerVista,   // versión 1.5.4: vista básica 1.º IT
+  basica, conVista, ponerVista,   // versión 1.5.4: vista básica
   estado: () => estado,
   cob: () => cob,
   revelado: () => revelado,
@@ -2125,4 +2235,4 @@ if (configPendiente) ej.pedirId({ tipo: 'aleatorio', cfg: configPendiente });
 if ('serviceWorker' in navigator && window.isSecureContext) {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* sin modo sin conexión */ });
 }
-window.__app = { get estado() { return estado; }, get analisis() { return analisis; }, get perfil() { return perfil; }, get calculo() { return ultimoCalculo; }, get contexto() { return ultimoContexto; }, mapa, get cobertura() { return cob; }, get ejercicios() { return ej; }, get revelado() { return revelado; }, enlaceCompartir, recalcular, get vista() { return vista; }, ponerVista, get rep() { return ultimoRep; }, get perfilesR() { return perfilesR; }, get antenas() { return ultimoAntenas; } };
+window.__app = { get estado() { return estado; }, get analisis() { return analisis; }, get perfil() { return perfil; }, get calculo() { return ultimoCalculo; }, get contexto() { return ultimoContexto; }, mapa, get cobertura() { return cob; }, get ejercicios() { return ej; }, get revelado() { return revelado; }, enlaceCompartir, recalcular, get vista() { return vista; }, ponerVista, get rep() { return ultimoRep; }, get perfilesR() { return perfilesR; }, get antenas() { return ultimoAntenas; }, get busq() { return busq; } };

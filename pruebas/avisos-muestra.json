@@ -233,15 +233,15 @@
  },
  {
   "n": 257,
+  "mensaje": "Hay que descargar 12 de 12 zonas de relieve (≈ 12, estimación) para estudiar 12 posiciones de R."
+ },
+ {
+  "n": 257,
+  "mensaje": "Hay que descargar 5 de 5 zonas de relieve (≈ 5, estimación) para estudiar 5 posiciones de R."
+ },
+ {
+  "n": 257,
   "mensaje": "Hay que descargar 12 de 12 zonas de relieve (≈ 12, estimación)."
- },
- {
-  "n": 257,
-  "mensaje": "Hay que descargar 5 de 5 zonas de relieve (≈ 5, estimación)."
- },
- {
-  "n": 257,
-  "mensaje": "El relieve de las 12 zonas ya está guardado."
  },
  {
   "n": 258,
@@ -257,7 +257,7 @@
  },
  {
   "n": 259,
-  "mensaje": "Hay mucho terreno fuera del MDT del IGN (mar u otro país): se han completado con Copernicus solo las 12 zonas más cercanas a A; el resto queda sin cálculo."
+  "mensaje": "Hay mucho terreno fuera del MDT del IGN (mar u otro país): se han completado con Copernicus solo las 12 zonas más cercanas a 12; el resto queda sin cálculo."
  },
  {
   "n": 260,

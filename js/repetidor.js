@@ -20,6 +20,8 @@
 // en la altura mínima, capacidad por salto y pasos explicados de la combinación.
 // Versión 1.7.6: repetidor pasivo de dos antenas espalda con espalda (calcularPasivo, combinación en B con los
 // criterios explicados en pasosPasivo) y repetidor activo en la vista básica (lo decide app.js).
+// Versión 1.7.7: la difracción de cada salto o tramo es la de difraccion.js (uno o dos obstáculos, UIT-R P.526-16 § 4.3),
+// como la del enlace A–B; las exportaciones con R (R8) las arman app.js, informe.js y planos.js.
 // =====================================================================
 
 import * as R from './radio.js';
@@ -34,6 +36,7 @@ import { evaluarObjetivo, objetivoF1703, OBJETIVO_DEFECTO, textoPorcentaje, text
 import { calcularCapacidad, resumirCapacidad } from './capacidad.js';
 import { XPD_DEFECTO } from './diagramas-norma.js';
 import { antenasEnlace } from './antenas.js';
+import { difraccionMultiobstaculo } from './difraccion.js';
 
 // Datos propios de R (los de A, B y el resto del enlace siguen en el estado de siempre)
 export const REP_DEFECTO = {
@@ -187,7 +190,7 @@ export function calcularSalto(s, o) {
   const res = { id: s.id, s, e, dKm, modelo: mod, resModelo, gases: gas, pres, an: null, dif: null, ant: ant?.activo ? ant : null, antTodas: ant };
   if (!puntos) { res.ev = evaluarEnlace(pres, null, null, undefined, resModelo); res.margen = res.ev.margenCorregido; res.disp = { pendiente: 'Esperando el perfil del terreno.' }; return res; }
   const an = R.analizarPerfil({ perfil: puntos, hA: s.hA, hB: s.hB, fMHz: s.fMHz, k });
-  const dif = resModelo.incluyeTerreno ? null : R.difraccionObstaculoPrincipal(an, s.fMHz);
+  const dif = resModelo.incluyeTerreno ? null : difraccionMultiobstaculo(an, s.fMHz);   // 1.7.7: P.526-16 § 4.3 en cada salto o tramo
   const ev = evaluarEnlace(pres, an, dif, undefined, resModelo);
   // Altura mínima con el criterio elegido (alturasSegunCriterio de app.js)
   const alt = o.p530

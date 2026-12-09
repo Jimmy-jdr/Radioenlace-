@@ -15,6 +15,7 @@ import * as DG from '../js/diagramas.js';
 import { geometriaEnlace } from '../js/apuntamiento.js';
 import { alturasMinimasP530 } from '../js/p530.js';
 import { calcularCapacidad, normalizarCapacidad } from '../js/capacidad.js';
+import { difraccionMultiobstaculo } from '../js/difraccion.js';
 
 let ok = 0, mal = 0;
 const comprobar = (nombre, cond, extra = '') => { if (cond) ok++; else mal++; console.log(`${cond ? 'OK   ' : 'FALLO'} ${nombre}${extra ? `  [${extra}]` : ''}`); };
@@ -50,7 +51,7 @@ function caminoApp(s, puntos, o) {
   if (o.gases) { const c = D.datosClima(o.datos, D.puntoMedio(s.a, s.b), alt, {}); Ag = D.atenuacionGases({ fGHz: s.fMHz / 1000, dKm, altKm: alt, T: c.T.v, rho: c.rho.v }).A; }
   const pres = Rd.presupuesto({ ptxDbm: s.ptxDbm, gtx: s.gtx, grx: s.grx, ltx: s.ltx, lrx: s.lrx, perdidaTrayecto: res.perdida + Ag, sensibilidad: s.sens });
   const an = Rd.analizarPerfil({ perfil: puntos, hA: s.hA, hB: s.hB, fMHz: s.fMHz, k: o.k });
-  const dif = res.incluyeTerreno ? null : Rd.difraccionObstaculoPrincipal(an, s.fMHz);
+  const dif = res.incluyeTerreno ? null : difraccionMultiobstaculo(an, s.fMHz);   // 1.7.7: como app.js
   const ev = evaluarEnlace(pres, an, dif, undefined, res);
   let L = res.perdida;
   if (res.incluyeTerreno && res.parametros.tiempo !== 50) L = mod.calcular({ dKm, fMHz: s.fMHz, perfil: puntos, hA: s.hA, hB: s.hB, itm: { ...o.itm, tiempo: 50 } }).perdida;

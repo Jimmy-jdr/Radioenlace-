@@ -265,12 +265,18 @@ export const BYTES_TESELA = 204 * 204 * 8;   // tamaño de una tesela ArcGrid (m
 export function teselasCobertura(malla) { return teselasDeCaja(FUENTES.mdt25, cajaCobertura(malla)); }
 export function urlsTeselasCobertura(malla) { return teselasCobertura(malla).map((k) => urlTesela(FUENTES.mdt25, k)); }
 
-export async function prepararRelieve(params, malla, { señal, alProgreso, maxBloques = MAX_BLOQUES } = {}) {
+export function urlsTeselasCaja(caja) { return teselasDeCaja(FUENTES.mdt25, caja).map((k) => urlTesela(FUENTES.mdt25, k)); }
+
+export async function prepararRelieve(params, malla, opciones = {}) {
+  if (params.terreno === 'plano') return { alm: nuevoAlmacen(FUENTES.mdt25), urls: [], avisos: [], bytes: 0, red: 0, teselas: 0, bloques: 0, bloquesOmitidos: 0 };
+  return prepararRelieveCaja(cajaCobertura(malla), params.a, { ...opciones, ref: 'A' });
+}
+// Versión 1.7.8: el relieve de cualquier caja [oeste, sur, este, norte] (la cobertura y la búsqueda de R).
+// Teselas fijas del MDT25 y, donde haga falta, bloques de Copernicus (como mucho maxBloques, los más cercanos a «centro»).
+export async function prepararRelieveCaja(caja, centro, { señal, alProgreso, maxBloques = MAX_BLOQUES, ref = 'el centro de la zona' } = {}) {
   const alm = nuevoAlmacen(FUENTES.mdt25);
   const out = { alm, urls: [], avisos: [], bytes: 0, red: 0, teselas: 0, bloques: 0, bloquesOmitidos: 0 };
-  if (params.terreno === 'plano') return out;
-  const caja = cajaCobertura(malla);
-  const claves = teselasCobertura(malla);
+  const claves = teselasDeCaja(FUENTES.mdt25, caja);
   out.teselas = claves.length;
   const r1 = await cargarTeselasIGN(alm, claves, { señal, urls: out.urls, alProgreso: (x, s) => alProgreso?.('ign', x, s) });
   if (r1.errores.length) out.avisos.push(`No se pudieron descargar ${r1.errores.length} de ${claves.length} zonas del relieve del IGN (${r1.errores[0]}); se completan con Copernicus.`);
@@ -279,12 +285,12 @@ export async function prepararRelieve(params, malla, { señal, alProgreso, maxBl
     const dist = (k) => {
       const [I, J] = k.split(',').map(Number);
       const lat = ((J + 0.5) * BLOQUE) / NODOS_GRADO, lon = ((I + 0.5) * BLOQUE) / NODOS_GRADO;
-      return R.distanciaKm(params.a, { lat, lon });
+      return R.distanciaKm(centro, { lat, lon });
     };
     bloques = bloques.map((k) => [dist(k), k]).sort((x, y) => x[0] - y[0]).map(([, k]) => k);
     out.bloquesOmitidos = bloques.length - maxBloques;
     bloques = bloques.slice(0, maxBloques);
-    out.avisos.push(`Hay mucho terreno fuera del MDT del IGN (mar u otro país): se han completado con Copernicus solo las ${maxBloques} zonas más cercanas a A; el resto queda sin cálculo.`);
+    out.avisos.push(`Hay mucho terreno fuera del MDT del IGN (mar u otro país): se han completado con Copernicus solo las ${maxBloques} zonas más cercanas a ${ref}; el resto queda sin cálculo.`);
   }
   out.bloques = bloques.length;
   const r2 = await cargarBloquesCopernicus(alm, bloques, { señal, urls: out.urls, alProgreso: (x) => alProgreso?.('cop', x) });

@@ -1,4 +1,4 @@
-// Pruebas de las versiones 1.4, 1.5 y 1.5.7 (sin red): node pruebas/prueba-ejercicios.mjs
+// Pruebas de las versiones 1.4, 1.5, 1.5.7 y 1.7.9 (sin red): node pruebas/prueba-ejercicios.mjs
 //  · generador de ejercicios aleatorios: reproducible, datos distintos por alumno,
 //    soluciones === las que muestra la app por su camino de cálculo (app.js);
 //  · tolerancias: se aceptan c = 3·10⁸ m/s, 32,44 dB, R = 6370 km y redondeos;
@@ -19,6 +19,7 @@ import { calcularCapacidad, normalizarCapacidad } from '../js/capacidad.js';
 import { coeficientesLluvia } from '../js/p838.js';
 import * as DG from '../js/diagramas.js';
 import { geometriaEnlace } from '../js/apuntamiento.js';
+import * as RP from '../js/repetidor.js';
 
 let fallos = 0, total = 0;
 const ok = (n, c, extra = '') => { total++; if (!c) fallos++; console.log(`${c ? 'OK   ' : 'FALLO'} ${n}${extra ? ` (${extra})` : ''}`); };
@@ -341,7 +342,7 @@ function comoAlumno15(datos, sol) {
     9: '{"nivel":9,"f":{"v":23,"u":"GHz"},"p":{"v":23,"u":"dBm"},"d":7.9,"a":{"h":45,"g":40,"l":1.5},"b":{"h":80,"g":35.5,"l":2},"sens":-78,"k":"4/3","obst":null,"pol":"V","logK":-4.05,"clima":{"K":0.00008912509381337459,"dN75":41,"R001":48,"P0":7.18,"h0":3.398},"cap":{"cs":14,"alfa":0.25,"r":0.8,"objetivo":99.995,"mods":["3","4H","5L"],"umbrales":[-78,-73,-70],"tablas":["F.5a","F.5a","F.5a"]}}',
   };
   ok('Instantáneas de los niveles 5 a 9 (K7M2QX, alumna «Ana»)', [5, 6, 7, 8, 9].every((n) => JSON.stringify(E.generarDatos({ c: 'K7M2QX', n, s: 1 }, 'Ana').datos) === inst[n]));
-  ok('Niveles 1–11 en la configuración y en el enlace (?g=) (1.5.7: también el 10 y el 11)', [5, 9, 10, 11].every((n) => E.paramAConfig(E.configAParam({ c: 'K7M2QX', n, s: 1 }))?.n === n) && E.normalizarConfig({ c: 'K7M2QX', n: 12 }).n === 1);
+  ok('Niveles 1–13 en la configuración y en el enlace (?g=) (1.5.7: también el 10 y el 11; 1.7.9: el 12 y el 13)', [5, 9, 10, 11].every((n) => E.paramAConfig(E.configAParam({ c: 'K7M2QX', n, s: 1 }))?.n === n) && E.normalizarConfig({ c: 'K7M2QX', n: 14 }).n === 1);
   ok('Niveles 5–9: solo sus preguntas (no acumulan las de 1–4)', [5, 6, 7, 8, 9].every((n) => E.preguntasDe(n).every((q) => q.nivel === n)) &&
     E.preguntasDe(4).length === E.PREGUNTAS.filter((q) => q.nivel <= 4).length && E.preguntasDe(9).length === 11);
   let iguales = 0, casos = 0, alumno = 0, coincide = 0, distintos = 0, validos = 0;
@@ -457,7 +458,7 @@ function comoAlumno15(datos, sol) {
     11: "{\"nivel\":11,\"f\":{\"v\":5.8,\"u\":\"GHz\"},\"p\":{\"v\":24,\"u\":\"dBm\"},\"d\":4.4,\"rumbo\":251,\"a\":{\"h\":35,\"g\":30,\"l\":1.5},\"b\":{\"h\":35,\"g\":27,\"l\":3},\"sens\":-69,\"dev\":-3,\"apB\":{\"az\":68,\"el\":0},\"girada\":false,\"tabla\":[{\"psi\":0,\"L\":0},{\"psi\":1,\"L\":0.2},{\"psi\":2,\"L\":0.9},{\"psi\":3,\"L\":1.9},{\"psi\":4,\"L\":3.4},{\"psi\":5,\"L\":5.3},{\"psi\":6,\"L\":7.7}]}",
   };
   ok('Instantáneas de los niveles 10 y 11 (K7M2QX, alumna «Ana»)', [10, 11].every((n) => JSON.stringify(E.generarDatos({ c: 'K7M2QX', n, s: 1 }, 'Ana').datos) === inst[n]));
-  ok('Vista básica: niveles 1 a 4 y 11', JSON.stringify(E.NIVELES_BASICA) === '[1,2,3,4,11]');
+  ok('Vista básica: niveles 1 a 4, 11 y (desde la 1.7.9) 12', JSON.stringify(E.NIVELES_BASICA) === '[1,2,3,4,11,12]');
   ok('Niveles 10 y 11: solo sus preguntas (7 y 8)', [10, 11].every((n) => E.preguntasDe(n).every((q) => q.nivel === n)) && E.preguntasDe(10).length === 7 && E.preguntasDe(11).length === 8);
   const cl = ['K7M2QX', 'TQLRZ8', 'PRVEBA'];
   for (const n of [10, 11]) {
@@ -531,5 +532,128 @@ function comoAlumno15(datos, sol) {
   ok('obtenerPerfil con la pendiente: sin red ni avisos', op.puntos.length === 241 && !op.avisos.length && op.porFuente.pendiente === 241);
 }
 
-console.log(`\n${fallos ? `${fallos} FALLOS de ${total}` : `Todas las pruebas de ejercicios (versiones 1.4, 1.5 y 1.5.7) superadas (${total})`}`);
+// ---------- 9. Versión 1.7.9 (R9): niveles 12 y 13, enlace con repetidor activo ----------
+{
+  // Camino de app.js (recalcularRep) escrito aquí de nuevo: perfiles de los dos saltos con obtenerPerfil, opciones de
+  // la app y combinarActivo con el objetivo de Datos. En la vista básica, el repetidor sin potencia, umbral ni f₂ propios.
+  const caminoApp = async (est, basica = false) => {
+    const rep0 = RP.normalizarRepetidor(est.r), rep = basica ? { ...rep0, p: null, sens: null, f2: null } : rep0;
+    const saltos = RP.saltosDesdeEstado(est, rep);
+    const pts = await Promise.all(saltos.map((x) => obtenerPerfil(x.a, x.b, { modo: est.terreno }).then((pf) => pf.puntos)));
+    const opc = { k: R.leerK(est.k), modelo: 'espacio-libre', itm: { ...(est.itm || {}) }, gases: false, datos: null, disp: normalizarDisponibilidad(est.disp),
+      antenas: true, xpd: est.xpd, p530: null, f: (x, d = 1) => x.toFixed(d) };
+    const h = saltos.map((x, i) => RP.calcularSalto(x, { ...opc, puntos: pts[i] }));
+    return RP.combinarActivo(h[0], h[1], { objetivo: 99.999 });
+  };
+  // Resolución «de alumno» con las fórmulas del enunciado (c = 3·10⁸ m/s o 32,44 dB; radio de la Tierra 6370 km)
+  const deAlumno = (d, sol, cte = 32.45, Rkm = 6371) => {
+    const P = d.p.u === 'W' ? 10 * Math.log10(d.p.v * 1000) : d.p.v, f = d.f.v;
+    const L = (dk) => cte + 20 * Math.log10(f * 1000) + 20 * Math.log10(dk);
+    const r = {};
+    const prx1 = P - d.a.l + d.a.g - L(d.d1) + d.r.gA - d.r.lA, prx2 = P - d.r.lB + d.r.gB - L(d.d2) + d.b.g - d.b.l;
+    if (d.nivel === 12) {
+      const dm = d.d * 500;
+      Object.assign(r, { flechaMedio: dm * dm / (2 * (4 / 3) * Rkm * 1000), losMedio: (d.a.h + d.b.h) / 2, perdida1: L(d.d1), prx1, margen1: prx1 - d.sens,
+        perdida2: L(d.d2), prx2, margen2: prx2 - d.sens });
+      r.vision = r.losMedio > r.flechaMedio ? '1' : '0';
+      r.margen = Math.min(r.margen1, r.margen2); r.funciona = r.margen > 0 ? '1' : '0';
+      return r;
+    }
+    const cl = d.clima;
+    const U = (F, dk, he, hr, i) => {
+      const kR = +sol.k838[i].toFixed(5), aR = +sol.alfa838[i].toFixed(4);     // como los da el enunciado
+      const ep = Math.abs(hr - he) / dk, hc = (hr + he) / 2 - dk * dk / 102, hL = Math.min(he, hr);
+      const vsr = Math.min((cl.dN75 / 50) ** 1.8 * Math.exp(-hc / (2.5 * Math.sqrt(dk))), cl.dN75 * dk ** 1.5 * f ** 0.5 / 24730);
+      const e0 = -0.376 * Math.tanh((hc - 147) / 125) - 0.334 * ep ** 0.39 - 0.00027 * hL + 17.85 * vsr;
+      const pw = 10 ** d.logK * dk ** 3.51 * (f * f + 13) ** 0.447 * 10 ** (e0 - F / 10);
+      const pMp = (pw / 2.85) ** (1 / 0.87);
+      const rr = 1 / (0.477 * dk ** 0.633 * cl.R001 ** (0.073 * aR) * f ** 0.123 - 10.579 * (1 - Math.exp(-0.024 * dk)));
+      const A001 = kR * cl.R001 ** aR * dk * rr;
+      const C0 = 0.12 + 0.4 * Math.log10(f / 10) ** 0.8, C1 = 0.07 ** C0 * 0.12 ** (1 - C0), C2 = 0.855 * C0 + 0.546 * (1 - C0), C3 = 0.139 * C0 + 0.043 * (1 - C0);
+      const Lq = Math.log10(F / (A001 * C1));
+      return pMp + 10 ** ((-C2 + Math.sqrt(C2 * C2 - 4 * C3 * Lq)) / (2 * C3));
+    };
+    r.F1 = prx1 - d.sens; r.F2 = prx2 - d.sens;
+    r.U1 = U(r.F1, d.d1, d.a.h, d.r.h, 0); r.U2 = U(r.F2, d.d2, d.r.h, d.b.h, 1); r.U = r.U1 + r.U2;
+    r.minAno = r.U / 100 * 525960; r.cumple = r.U <= 0.001 ? '1' : '0'; r.sobran = 525960 * 0.001 / 100 - r.minAno;
+    return r;
+  };
+  const inst = {
+    12: JSON.stringify(E.generarDatos({ c: 'K7M2QX', n: 12, s: 1 }, 'Ana').datos),
+    13: JSON.stringify(E.generarDatos({ c: 'K7M2QX', n: 13, s: 1 }, 'Ana').datos),
+  };
+  ok('Niveles 12 y 13: reproducibles (mismo código y alumno → mismos datos)', [12, 13].every((n) => JSON.stringify(E.generarDatos({ c: 'K7M2QX', n, s: 1 }, ' ana ').datos) === inst[n]));
+  ok('Niveles 12 y 13: solo sus preguntas (11 y 8); el 12 en la vista básica, el 13 no', E.preguntasDe(12).length === 11 && E.preguntasDe(13).length === 8 &&
+    [12, 13].every((n) => E.preguntasDe(n).every((q) => q.nivel === n)) && E.NIVELES_BASICA.includes(12) && !E.NIVELES_BASICA.includes(13));
+  ok('Niveles 12 y 13 en el enlace (?g=)', [12, 13].every((n) => E.paramAConfig(E.configAParam({ c: 'K7M2QX', n, s: 0 }))?.n === n));
+  const cl = ['K7M2QX', 'TQLRZ8', 'PRVEBA'];
+  for (const n of [12, 13]) {
+    let casos = 0, iguales = 0, basicaIg = 0, coincide = 0, aceptadas = 0, aceptadasOtras = 0, zona = 0;
+    const cuenta = { vision: [0, 0], funciona: [0, 0], cumple: [0, 0], bandas: {}, extrapola: 0 };
+    const vistos = new Set();
+    for (let i = 1; i <= (n === 12 ? 60 : 25); i++) for (const c of cl) {
+      const { datos: d, sol } = E.generarDatos({ c, n, s: 1 }, String(i));
+      const est = E.datosAEstado(d);
+      const app = await caminoApp(est);
+      casos++; vistos.add(JSON.stringify(d));
+      const h = app.saltos;
+      const igual = n === 12
+        ? app.margen === sol.margen && h[0].margen === sol.margen1 && h[1].margen === sol.margen2 && h[0].pres.prx === sol.prx1 && h[1].pres.prx === sol.prx2 &&
+          h[0].resModelo.perdida === sol.perdida1 && h[1].resModelo.perdida === sol.perdida2
+        : h[0].ent.F === sol.F1 && h[1].ent.F === sol.F2 && h[0].disp.indisp === sol.U1 && h[1].disp.indisp === sol.U2 && app.U === sol.U && app.min === sol.minAno &&
+          (app.objetivo.cumple ? 1 : 0) === sol.cumple && app.objetivo.minObj - app.min === sol.sobran;
+      if (igual) iguales++;
+      if (n === 12 && (await caminoApp(est, true)).margen === sol.margen) basicaIg++;
+      if (E.estadoCoincide(est, d)) coincide++;
+      const a1 = deAlumno(d, sol), a2 = deAlumno(d, sol, 32.44, 6370);
+      if (E.corregir(a1, sol, n).every((x) => x.ok)) aceptadas++;
+      else if (aceptadas + 3 > casos) console.log('      no aceptada:', E.corregir(a1, sol, n).filter((x) => !x.ok).map((x) => `${x.clave} ${x.valor} vs ${x.sol}`).join('; '));
+      if (E.corregir(a2, sol, n).every((x) => x.ok)) aceptadasOtras++;
+      // Zona de validez: saltos despejados (J = 0), R en la recta A–B y lejos de los límites de las respuestas sí/no
+      const dR = R.distanciaKm(est.a, est.r), dRB = R.distanciaKm(est.r, est.b);
+      let z = h.every((x) => x.an.estado === 'despejado' && !(x.dif?.J > 0)) && Math.abs(dR - d.d1) < 1e-6 && Math.abs(dRB - d.d2) < 1e-6;
+      if (n === 12) {
+        z = z && Math.abs(sol.margen) >= 1 && (sol.vision ? Math.min(...sol.directo.puntos.slice(1, -1).map((p) => p.despeje)) >= 3 && sol.directo.estado === 'fresnel'
+          : sol.losMedio - sol.flechaMedio <= -3 && sol.directo.estado === 'obstruido');
+        cuenta.vision[sol.vision]++; cuenta.funciona[sol.funciona]++;
+      } else {
+        z = z && Math.abs(sol.sobran) >= 0.15 * sol.minAno + 0.1 && h.every((x) => x.disp.mp.profundo && x.disp.mp.pAnual < 3 && !x.disp.ll.fuera || x.disp.ll.fuera === 'bajo');
+        cuenta.cumple[sol.cumple]++; if (sol.disp.some((x) => x.ll.fuera === 'bajo')) cuenta.extrapola++;
+      }
+      cuenta.bandas[d.f.v] = (cuenta.bandas[d.f.v] || 0) + 1;
+      if (z) zona++;
+    }
+    ok(`Nivel ${n}: soluciones del generador === camino de app.js (${casos} alumnos)`, iguales === casos, `${iguales}/${casos}`);
+    if (n === 12) ok('Nivel 12: en la vista básica (repetidor sin potencia, umbral ni f₂ propios) el margen es el mismo', basicaIg === casos, `${basicaIg}/${casos}`);
+    ok(`Nivel ${n}: enunciados distintos para cada alumno y el estado cargado coincide con el enunciado`, vistos.size === casos && coincide === casos, `${vistos.size}, ${coincide}`);
+    ok(`Nivel ${n}: resolución a mano con las fórmulas del enunciado: aceptada (con 32,45 dB y 6371 km, y con 32,44 dB y 6370 km)`, aceptadas === casos && aceptadasOtras === casos, `${aceptadas}, ${aceptadasOtras}/${casos}`);
+    ok(`Nivel ${n}: todos en la zona de validez (saltos despejados, R en la recta A–B, lejos de los límites)`, zona === casos, `${zona}/${casos}`);
+    if (n === 12) ok('Nivel 12: con y sin visión directa, que funcionan y que no, y las cuatro bandas', cuenta.vision[0] > 20 && cuenta.vision[1] > 15 && cuenta.funciona[0] > 15 && cuenta.funciona[1] > 30 && Object.keys(cuenta.bandas).length === 4, JSON.stringify(cuenta));
+    else ok('Nivel 13: que cumplen y que no (mitad y mitad), las bandas de 11, 13 y 18 GHz y lluvia extrapolada (< 0,001 %) cuando hace falta', cuenta.cumple[0] > 25 && cuenta.cumple[1] > 25 && Object.keys(cuenta.bandas).sort().join() === '11,13,18' && cuenta.extrapola > 0, JSON.stringify(cuenta));
+  }
+  // Datos cambiados: R movida, otra altura de R, pasivo, otro objetivo → aviso; desmarcar el repetidor no cuenta
+  const r12 = E.generarDatos({ c: 'TQLRZ8', n: 12, s: 1 }, '5'), e12 = E.datosAEstado(r12.datos);
+  const r13 = E.generarDatos({ c: 'TQLRZ8', n: 13, s: 1 }, '5'), e13 = E.datosAEstado(r13.datos);
+  const cambia = (e0, d, f) => { const e = JSON.parse(JSON.stringify(e0)); f(e); return !E.estadoCoincide(e, d); };
+  ok('Nivel 12: se detectan R movida, otra altura o ganancia de R, pasivo y potencia propia de R; desmarcar el repetidor, no',
+    cambia(e12, r12.datos, (e) => { e.r.lat += 0.001; }) && cambia(e12, r12.datos, (e) => { e.r.hA += 5; }) && cambia(e12, r12.datos, (e) => { e.r.gB += 1; }) &&
+    cambia(e12, r12.datos, (e) => { e.r.tipo = 'pasivo'; }) && cambia(e12, r12.datos, (e) => { e.r.p = 20; }) && !cambia(e12, r12.datos, (e) => { e.r.activo = false; }) && !cambia(e12, r12.datos, () => {}));
+  ok('Nivel 13: se detectan otro objetivo, otra polarización y otra lluvia', cambia(e13, r13.datos, (e) => { e.disp.objetivo = 99.99; }) &&
+    cambia(e13, r13.datos, (e) => { e.itm.pol = r13.datos.pol === 'V' ? 'H' : 'V'; }) && cambia(e13, r13.datos, (e) => { e.disp.propios.R001 += 1; }) && !cambia(e13, r13.datos, () => {}));
+  // Tolerancia de «minutos que sobran o faltan»: relativa al tiempo de corte
+  const s13 = r13.sol, p13 = E.preguntasDe(13).find((q) => q.clave === 'sobran');
+  ok('Nivel 13: la tolerancia de los minutos que sobran o faltan es el 5 % del tiempo de corte', Math.abs(E.toleranciaDe(p13, s13) - Math.max(0.02, 0.05 * s13.minAno)) < 1e-12);
+  // Enunciados y solucionario
+  const t12 = E.enunciado(r12.datos, 12), t13 = E.enunciado(r13.datos, 13);
+  ok('Enunciados: el 12 con la flecha y el espacio libre; el 13 con la P.530-19, la P.838-3, U = U₁ + U₂ y el 99,999 % (5,26 min)',
+    /f = d₁·d₂\/\(2·k·Rₜ\)/.test(t12) && /32,45/.test(t12) && /P\.530-19/.test(t13) && /P\.838-3/.test(t13) && /U = U₁ \+ U₂/.test(t13) && /99,999 %/.test(t13) && /5,26 min/.test(t13) && /extrapolación/.test(t13));
+  for (const n of [12, 13]) {
+    const csv = aCSV(E.filasSolucionario({ c: 'PRVEBA', n, s: 1 }, ['1', 'Ana', '7']));
+    const l = csv.trim().split('\r\n'), cols = l.map((x) => x.split(';').length);
+    ok(`Solucionario CSV del nivel ${n}: cabecera + 3 alumnos con las mismas columnas, R y «sí»/«no»`, l.length === 4 && cols.every((x) => x === cols[0]) && l[0].includes('mástil de R (m)') &&
+      l[0].includes(E.preguntasDe(n).at(-1).texto) && l.slice(1).every((x) => /;(sí|no)[;$]?/.test(x)));
+  }
+}
+
+console.log(`\n${fallos ? `${fallos} FALLOS de ${total}` : `Todas las pruebas de ejercicios (versiones 1.4, 1.5, 1.5.7 y 1.7.9) superadas (${total})`}`);
 process.exit(fallos ? 1 : 0);

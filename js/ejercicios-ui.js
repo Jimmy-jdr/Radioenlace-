@@ -20,7 +20,7 @@ const $ = (s, el = document) => el.querySelector(s);
 export function iniciarEjercicios(h) {
   // h = { mapa, f, esc, toast, contar, guardar, irA, urlApp(), enlaceDe(), estado(), cob(), revelado(), revelar(si),
   //       modoEjercicio(si), aplicarModoEjercicio(), ponerColocar(id), cargarEjemplo(id), cargarEstado(parcial), ponerB(geo, rx), restaurarB(o),
-  //       basica(), conVista(url, b), ponerVista(v) }   ← versión 1.5.4: vista básica 1.º IT
+  //       basica(), conVista(url, b), ponerVista(v) }   ← versión 1.5.4: vista básica
   const { f, esc } = h;
   const basica = () => !!h.basica?.();
   const conVista = (url, b) => (h.conVista ? h.conVista(url, b) : url);
@@ -82,7 +82,7 @@ export function iniciarEjercicios(h) {
     vistaCreado = basica() && enBasica(creado.n);
     const url = urlEjercicio(creado, vistaCreado);
     const caja = $('#ej-creado');
-    caja.innerHTML = `<p class="codigo-ej">Código <b>${creado.c}</b> · ${esc(E.NIVELES[creado.n].titulo)}${creado.s ? '' : ' · sin ver la solución'}${vistaCreado ? ' · vista básica 1.º IT' : ''}</p>
+    caja.innerHTML = `<p class="codigo-ej">Código <b>${creado.c}</b> · ${esc(E.NIVELES[creado.n].titulo)}${creado.s ? '' : ' · sin ver la solución'}${vistaCreado ? ' · vista básica' : ''}</p>
       <div class="campo"><label for="ej-url">Enlace para los alumnos</label><input id="ej-url" type="text" readonly value="${esc(url)}"></div>
       <div class="botones-exportar">
         <button type="button" data-acc="copiar" class="boton">Copiar enlace</button>
@@ -186,7 +186,7 @@ export function iniciarEjercicios(h) {
       ? `<select id="resp-${p.clave}" data-clave="${p.clave}"><option value="">— Elige —</option>${[['1', 'Sí'], ['0', 'No']].map(([v, t]) => `<option value="${v}" ${String(g.resp?.[p.clave] ?? '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`
       : `<div class="con-ud"><input id="resp-${p.clave}" data-clave="${p.clave}" type="text" inputmode="decimal" autocomplete="off" value="${esc(g.resp?.[p.clave] ?? '')}">${p.unidad ? `<span>${p.unidad}</span>` : ''}</div>`);
     const solTexto = (p) => (p.sino ? E.textoSiNo(sol[p.clave])
-      : `${f(sol[p.clave], E.decimales(p, sol[p.clave]))} ${p.unidad}<small> ± ${f(E.tolerancia(p, sol[p.clave]), E.decimales(p, E.tolerancia(p, sol[p.clave])))}</small>`);
+      : `${f(sol[p.clave], E.decimales(p, sol[p.clave]))} ${p.unidad}<small> ± ${f(E.toleranciaDe(p, sol), E.decimales(p, E.toleranciaDe(p, sol)))}</small>`);
     const clave = `${d.clave}|${ver}|${g.corregido ? 1 : 0}|${g.s}`;
     if (caja.dataset.clave === clave) { $('#resp-aviso').hidden = coincide; return; }   // no se repinta mientras se escribe
     caja.dataset.clave = clave;
@@ -397,7 +397,7 @@ export function iniciarEjercicios(h) {
     const url = await h.enlaceDe({ ...datos, ejercicio: true, ejcob: { c: cfg.c, modo: cfg.modo, n: cfg.n, s: cfg.s, fijos: cfg.fijos } });
     creadoCob = { cfg, url };
     const caja = $('#ejcob-creado');
-    caja.innerHTML = `<p class="codigo-ej">Código <b>${cfg.c}</b> · ${cfg.modo === 'lectura' ? 'lectura del mapa' : 'predicción'} · ${cfg.fijos ? `${cfg.fijos.length} puntos fijos` : `${cfg.n} puntos aleatorios por alumno`}${cfg.s ? '' : ' · sin ver la solución'}${cfg.basica ? ' · vista básica 1.º IT' : ''}</p>
+    caja.innerHTML = `<p class="codigo-ej">Código <b>${cfg.c}</b> · ${cfg.modo === 'lectura' ? 'lectura del mapa' : 'predicción'} · ${cfg.fijos ? `${cfg.fijos.length} puntos fijos` : `${cfg.n} puntos aleatorios por alumno`}${cfg.s ? '' : ' · sin ver la solución'}${cfg.basica ? ' · vista básica' : ''}</p>
       <div class="campo"><label for="ejcob-url">Enlace para los alumnos</label><input id="ejcob-url" type="text" readonly value="${esc(url)}"></div>
       <div class="botones-exportar">
         <button type="button" data-acc="copiar" class="boton">Copiar enlace</button>

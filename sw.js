@@ -7,9 +7,9 @@
 // actualizar (zonas guardadas para usar sin conexión).
 // Al publicar una versión nueva, cambia el número de VERSION.
 // =====================================================================
-const VERSION = 'radioenlace-v1.7.6';
+const VERSION = 'radioenlace-v1.7.9';
 // Las dos últimas líneas de NUCLEO (1.6.3 a 1.7.0) son Radiolín, el asistente sin conexión (estilos, motor, interfaz, contexto,
-// configuración, base, figura y arranque), y el aviso de novedades (novedades.js). La 1.7.2 añade objetivo.js, la 1.7.3 repetidor.js (motor del repetidor) la 1.7.4 antenas.js (ganancia de cada antena hacia el otro extremo, común al enlace A–B y a cada salto del repetidor) y la 1.7.5 proyecto.js (proyecto en archivo).
+// configuración, base, figura y arranque), y el aviso de novedades (novedades.js). La 1.7.2 añade objetivo.js, la 1.7.3 repetidor.js (motor del repetidor) la 1.7.4 antenas.js (ganancia de cada antena hacia el otro extremo, común al enlace A–B y a cada salto del repetidor) la 1.7.5 proyecto.js (proyecto en archivo) la 1.7.7 difraccion.js (difracción de uno o dos obstáculos, UIT-R P.526-16) y la 1.7.8 la búsqueda automática de R (busqueda-r.js, su worker y su interfaz).
 const NUCLEO = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/radio.js', './js/terreno.js', './js/modelos.js', './js/mapa.js',
@@ -26,7 +26,8 @@ const NUCLEO = [
   './js/diagramas.js', './js/diagramas-norma.js', './js/apuntamiento.js', './js/diagramas-ui.js',
   './css/asistente.css', './js/asistente/motor.js', './js/asistente/interfaz.js', './js/asistente/contexto.js', './js/radiolin.config.js',
   './datos/radiolin.json', './iconos/radiolin.svg', './iconos/radiolin-icono.svg', './js/radiolin.js', './js/novedades.js',
-  './js/objetivo.js', './js/repetidor.js', './js/antenas.js', './js/proyecto.js',
+  './js/objetivo.js', './js/repetidor.js', './js/antenas.js', './js/proyecto.js', './js/difraccion.js',
+  './js/busqueda-r.js', './js/busqueda-r-worker.js', './js/busqueda-r-ui.js',
 ];
 const TESELAS = `${VERSION}-teselas`;
 const NOVEDADES = 'radioenlace-novedades';  // marca de actualización para el aviso de novedades (1.7.0)

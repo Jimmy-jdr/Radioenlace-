@@ -39,8 +39,10 @@ export class GraficoPerfil {
   // opciones.ocultar: modo ejercicio (no se señalan el punto crítico ni las invasiones)
   // opciones.altura: { yA, yB, punto, q } altura mínima de las antenas que se dibuja (o null)
   // opciones.etiquetas: nombres de los extremos (versión 1.7.4: ['A', 'R'] o ['R', 'B'] en cada salto del repetidor)
+  // opciones.dif: difracción de difraccion.js (versión 1.7.7): se marcan el obstáculo secundario y los demás detectados
   pintar(analisis, opciones = {}) {
     this.an = analisis; this.ocultar = !!opciones.ocultar; this.altura = this.ocultar ? null : opciones.altura || null;
+    this.dif = opciones.dif || null;
     this.etiquetas = opciones.etiquetas || ['A', 'B'];
     this.mensaje(''); this.dibujar();
   }
@@ -154,6 +156,30 @@ export class GraficoPerfil {
       const lx = Math.min(Math.max(x - ancho / 2, m.i + 2), W - m.d - ancho - 2);
       const ly = Math.max(m.s + 2, Math.min(Y(k.zEf) + 14, H - m.b - 26));
       partes.push(`<g class="critico-rotulo ${clase}"><rect x="${lx}" y="${ly}" width="${ancho}" height="22" rx="11"/><text x="${lx + ancho / 2}" y="${ly + 15}" text-anchor="middle">${texto}</text></g>`);
+    }
+    // Versión 1.7.7: obstáculos de la difracción (UIT-R P.526-16 § 4.3). En gris, los detectados (ν > −0,78) que no
+    // entran en el cálculo; en naranja, el secundario, con la recta del subtrayecto sobre la que se mide su h'.
+    const dif = this.ocultar ? null : this.dif;
+    if (dif && k) {
+      const sec = dif.secundario;
+      for (const o of dif.obstaculos || []) {
+        if (k.i >= o.desde && k.i <= o.hasta) continue;
+        if (sec && sec.k >= o.desde && sec.k <= o.hasta) continue;
+        const c = o.cima, x = X(c.x);
+        partes.push(`<path class="obst-otro" d="M${x - 5},${Y(c.y) - 3} l5,-9 l5,9 z"><title>Obstáculo detectado a ${this.f(c.x / 1000, 2)} km (ν = ${this.f(c.nu, 2)}): la norma combina como máximo dos</title></path>`);
+      }
+      if (sec) {
+        const x = X(sec.x), xe = sec.lado === 'B' ? X(D) : X(0), ye = sec.lado === 'B' ? an.yB : an.yA;
+        const ySub = sec.y - sec.hPrima;   // cota de la recta del subtrayecto en el secundario
+        partes.push(`<line class="subtrayecto" x1="${X(k.d)}" y1="${Y(k.zEf)}" x2="${xe}" y2="${Y(ye)}"/>`);
+        partes.push(`<line class="secundario-linea" x1="${x}" x2="${x}" y1="${Y(sec.y)}" y2="${Y(ySub)}"/>`);
+        partes.push(`<circle class="secundario" cx="${x}" cy="${Y(sec.y)}" r="6"/>`);
+        const texto = `2.º obstáculo · ${this.f(sec.x / 1000, 2)} km`;
+        const ancho = texto.length * 6.4 + 14;
+        const lx = Math.min(Math.max(x - ancho / 2, m.i + 2), W - m.d - ancho - 2);
+        const ly = Math.max(m.s + 2, Math.min(Y(sec.y) + 14, H - m.b - 26));
+        partes.push(`<g class="secundario-rotulo"><rect x="${lx}" y="${ly}" width="${ancho}" height="22" rx="11"/><text x="${lx + ancho / 2}" y="${ly + 15}" text-anchor="middle">${texto}</text></g>`);
+      }
     }
     partes.push(`<line class="cursor" y1="${m.s}" y2="${H - m.b}" x1="-10" x2="-10"/>`);
 
