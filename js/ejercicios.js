@@ -46,7 +46,7 @@ export const NIVELES = {
   10: { titulo: 'Nivel 10 · Orientación de antenas', corto: 'orientación de antenas', texto: 'Elevación de A hacia B con k = 4/3, ángulo fuera del eje de la antena B mal orientada, su ganancia hacia A con el diagrama de la UIT-R F.1245-3, pérdida por desorientación, potencia recibida y margen.' },
   11: { titulo: 'Nivel 11 · Orientar una antena', corto: 'orientar una antena', texto: 'Enlace de 5,8 GHz: pérdidas en espacio libre, rumbo de B hacia A, grados de desorientación de B, pérdida por desorientación leída en una tabla, potencia recibida y margen.' },
 };
-// Niveles de la vista básica 1.º IT (versión 1.5.7: también el 11)
+// Niveles de la vista básica (versión 1.5.7: también el 11)
 export const NIVELES_BASICA = [1, 2, 3, 4, 11];
 
 // Preguntas: tolerancia absoluta (abs) o relativa (rel, con mínimo abs)
@@ -885,7 +885,7 @@ function filasSolucionario15(cfg, ids) {
 // Cada enunciado se resuelve además «a mano» (fórmulas del enunciado y datos tal como se
 // escriben) y solo se acepta si esa resolución cae dentro de la mitad de cada tolerancia.
 //  · Nivel 10 (vista completa): relieve «pendiente uniforme» entre las cotas de A y B.
-//  · Nivel 11 (vista básica 1.º IT): 5,8 GHz, terreno plano, antenas a la misma altura y una
+//  · Nivel 11 (vista básica): 5,8 GHz, terreno plano, antenas a la misma altura y una
 //    tabla de pérdida según los grados fuera del eje, redondeada a 0,1 dB.
 // =====================================================================
 const BANDAS_10 = [5.8, 7, 11, 13, 18, 23];

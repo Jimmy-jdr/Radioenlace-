@@ -1,6 +1,6 @@
 /* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es */
 // =====================================================================
-// capacidad-ui.js — Tarjeta «Capacidad según la modulación» (versión 1.5)
+// capacidad-ui.js — Tarjeta «Capacidad según la modulación» (versión 1.5; aviso del objetivo de Datos en la 1.7.3)
 // El cálculo lo hace capacidad.js; app.js le pasa el resultado en cada recálculo.
 // =====================================================================
 
@@ -34,6 +34,15 @@ export function iniciarCapacidad(h) {
   campo('#cap-r', 'r', 0.1, 1);
   campo('#cap-objetivo', 'objetivo', 90, 99.99999);
   $('#cap-cs').addEventListener('change', (ev) => { h.estado().cap.cs = Number(ev.target.value); h.recalcular(); });
+  // Versión 1.7.3: la capacidad garantizada tiene su propio objetivo; si no coincide con el de Datos, se avisa
+  // y se puede copiar (no se igualan solos: cambiaría lo guardado y los enunciados del nivel 9)
+  $('#cap-obj-usar').addEventListener('click', () => {
+    const v = h.objetivoDatos();
+    if (!(v >= 90 && v <= 99.99999)) return;
+    h.estado().cap.objetivo = v;
+    contar('capacidad-objetivo-datos', 'Objetivo de Datos aplicado a la capacidad');
+    h.recalcular();
+  });
   caja.addEventListener('toggle', () => { if (caja.open) { h.necesitaDatos(); h.recalcular(); } });
   $('#cap-filas').addEventListener('change', (ev) => {
     const tr = ev.target.closest('tr[data-k]');
@@ -70,6 +79,10 @@ export function iniciarCapacidad(h) {
       $('#cap-cs').value = String(c.cs);
     }
     for (const [sel, v] of [['#cap-alfa', c.alfa], ['#cap-r', c.r], ['#cap-objetivo', c.objetivo]]) if (document.activeElement !== $(sel)) $(sel).value = String(v).replace('.', ',');
+    const od = h.objetivoDatos();
+    const distinto = od != null && !h.estado().ejercicio && Math.abs(od - c.objetivo) > 1e-9;
+    $('#cap-obj-aviso').hidden = !distinto;
+    if (distinto) $('#cap-obj-texto').textContent = `En Datos el objetivo de disponibilidad es el ${h.textoObjetivo(od)}; aquí se usa el ${h.textoObjetivo(c.objetivo)} para la capacidad garantizada.`;
     if (!r) return;
     $('#cap-banda').innerHTML = r.banda
       ? `Banda de la norma: <b>${r.banda.banda} GHz</b> (anexo ${r.banda.anexo} de la ${NORMA}).`

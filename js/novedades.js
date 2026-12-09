@@ -13,6 +13,53 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.7.7',
+    puntos: [
+      'Difracción de varios obstáculos: la app busca en el perfil todos los obstáculos y combina los dos que manda la UIT-R P.526-16 (§ 4.3: principal y secundario, con su corrección). Con un solo obstáculo, el resultado es el de siempre.',
+      'El perfil y los planos marcan el obstáculo secundario, y Cálculos da cada obstáculo paso a paso y una tabla con lo que dan otros métodos (Epstein–Peterson, Deygout y Bullington), para ver la horquilla.',
+      'Con el repetidor ya se descargan el informe CSV, el perfil CSV de los dos saltos, el plano PDF (una lámina por salto), los DXF y el KML, con R incluido.',
+      'La vista básica se llama ahora así, «Vista básica» («Básica» en el móvil), y está pensada para el nivel de Grado Medio de FP.',
+    ],
+  },
+  {
+    version: '1.7.6',
+    puntos: [
+      'Repetidor pasivo: en Datos, con «Con repetidor R» marcado, elige «Pasivo» (dos antenas espalda con espalda unidas por un latiguillo, sin equipos). Es un solo enlace de A a B: un presupuesto, un margen y una indisponibilidad en B, con cada criterio explicado en Cálculos (UIT-R P.530-19 § 2.4.6.4 para la lluvia).',
+      'Vista básica: ya se puede calcular el enlace con repetidor activo (con la potencia de A, la frecuencia del enlace y la sensibilidad de Datos).',
+    ],
+  },
+  {
+    version: '1.7.5',
+    puntos: [
+      'Proyecto en archivo (pestaña Descargas): «Guardar proyecto» guarda todo lo que tienes en la app en un archivo .radioenlace.json y «Abrir proyecto…» lo recupera, en este o en otro dispositivo. También un ejercicio a medias, con tus respuestas.',
+      'Si mueves A o B más de 500 m del sitio del ejemplo, el punto deja de llamarse como en el ejemplo (pasa a «A» o «B»): ponle tu nombre en Datos.',
+    ],
+  },
+  {
+    version: '1.7.4',
+    puntos: [
+      'Enlace con repetidor activo A–R–B: marca «Con repetidor R» (pestaña Enlace o Datos), sitúa R con «Mover: R» y escribe sus datos en Datos (alturas, ganancias y pérdidas de sus dos antenas; umbral, potencia y frecuencia del 2.º salto).',
+      'Dos perfiles, uno por salto, con su Fresnel, su difracción y su altura mínima: elige «Salto 1 · A–R» o «Salto 2 · R–B».',
+      'Resultado del enlace: margen del peor salto, indisponibilidad suma de las dos frente al objetivo de Datos, dB que faltan o sobran en cada salto y capacidad del salto más lento; cada salto, paso a paso en Cálculos.',
+      'Las antenas de R admiten diagramas de radiación y apuntamiento, y A y B apuntan a R.',
+    ],
+  },
+  {
+    version: '1.7.3',
+    puntos: [
+      'Capacidad según la modulación: si su objetivo no coincide con el de Datos, la tarjeta lo dice y ofrece «Usar el objetivo de Datos».',
+      'Preparado el cálculo del enlace con repetidor (A–R–B): llegará a la pantalla en la próxima versión.',
+    ],
+  },
+  {
+    version: '1.7.2',
+    puntos: [
+      'Objetivo de disponibilidad en Datos: 99,9 %, 99,99 %, 99,995 %, 99,999 % («cinco nueves», por defecto), según la UIT-R F.1703 o un valor a mano, con su tiempo de corte admitido al año.',
+      'Veredicto «Cumple / No cumple» frente a la indisponibilidad por lluvia y multitrayecto de la UIT-R P.530, con el margen necesario y los dB que faltan o sobran (resumen de Enlace y tarjeta de disponibilidad).',
+      'En la vista básica, solo el veredicto y los minutos al año, como dato informativo.',
+    ],
+  },
+  {
     version: '1.7.0',
     puntos: [
       'Radiolín, el asistente de la app: pregúntale cómo se usa o qué significa un resultado, un término o un aviso. Funciona sin conexión y tus preguntas no salen del dispositivo.',

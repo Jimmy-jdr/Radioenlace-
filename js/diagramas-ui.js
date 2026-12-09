@@ -8,10 +8,13 @@
 // · Cada antena: «Sin diagrama» (como hasta ahora), «De norma» o «De archivo».
 // · Apuntamiento: «Al otro extremo» (por defecto) o acimut y elevación a mano.
 // · Común: «Antena B girada 90°» y XPD (27 dB por defecto, editable).
-// · Versión 1.5.4, vista básica 1.º IT: «Antenas: orientación y polarización». Cada antena es
+// · Versión 1.5.4, vista básica: «Antenas: orientación y polarización». Cada antena es
 //   «la misma ganancia en todas las direcciones» (sin diagrama) o «directiva típica» (UIT-R F.1245-3
 //   con la ganancia de la tabla); un diagrama elegido en la vista completa se conserva y se usa.
 //   Orientación hacia el otro extremo o a mano, pérdida por desorientación y antena B girada 90°.
+// · Versión 1.7.4, repetidor activo A–R–B: también las dos antenas de R («ra», hacia A, y «rb», hacia B),
+//   cada una con su diagrama y su apuntamiento; A y B apuntan a R. La antena de R hacia B y la B usan la
+//   frecuencia del 2.º salto.
 // =====================================================================
 import * as D from './diagramas.js';
 import * as N from './diagramas-norma.js';
@@ -24,8 +27,18 @@ export function iniciarDiagramas(h) {
   // h = { estado(), fMHz(), pol(), resultado(), recalcular(), contar(), toast(), basica(), f, fe, esc, leerNumero }
   const { f, fe, esc } = h;
   const panel = $('#diagramas');
-  const lado = (s) => h.estado()[s];
-  const otro = (s) => (s === 'a' ? 'B' : 'A');
+  // Versión 1.7.4: lados de la tarjeta; los de R guardan su ganancia, diagrama y apuntamiento en estado.r
+  const LADOS_R = { ra: ['gA', 'dA', 'apA'], rb: ['gB', 'dB', 'apB'] };
+  const lados = () => (h.repetidor?.() ? ['a', 'b', 'ra', 'rb'] : ['a', 'b']);
+  const lado = (s) => {
+    if (!LADOS_R[s]) return h.estado()[s];
+    const r = h.estado().r, [G, Dg, Ap] = LADOS_R[s];
+    return { get g() { return r[G]; }, set g(v) { r[G] = v; }, get diag() { return r[Dg]; }, set diag(v) { r[Dg] = v; }, get apunt() { return r[Ap]; }, set apunt(v) { r[Ap] = v; } };
+  };
+  const rep = () => !!h.repetidor?.();
+  const otro = (s) => ({ a: rep() ? 'R' : 'B', b: rep() ? 'R' : 'A', ra: 'A', rb: 'B' })[s];
+  const nombre = (s) => ({ a: 'A', b: 'B', ra: 'R hacia A', rb: 'R hacia B' })[s];
+  const fM = (s) => (h.fMHzLado ? h.fMHzLado(s) : h.fMHz());
   const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(t)}</option>`;
   const leer = (t) => h.leerNumero(t);
 
@@ -38,7 +51,7 @@ export function iniciarDiagramas(h) {
 
   // ---------- Formulario de cada lado ----------
   function htmlNorma(s, d) {
-    const p = d.params, fGHz = h.fMHz() / 1000;
+    const p = d.params, fGHz = fM(s) / 1000;
     const num = (campo, valor, etq, ancho = '7em', ph = '') => `<label class="lin-num" style="--ancho:${ancho}"><span>${etq}</span><input type="text" inputmode="decimal" data-campo="${campo}" value="${esc(valor ?? '')}" placeholder="${esc(ph)}"></label>`;
     let extra = '';
     if (d.norma === 'F.1245' || d.norma === 'F.699' || d.norma === 'ETSI') {
@@ -66,7 +79,7 @@ export function iniciarDiagramas(h) {
   function htmlArchivo(s, d) {
     let info = '';
     if (d && d.origen === 'archivo') {
-      const g = Number.isFinite(d.gmax) ? `${f(D.gananciaMaxima(d, h.fMHz(), lado(s).g, h.pol()), 2)} dBi (del archivo)` : 'la de la tabla (el archivo no la trae)';
+      const g = Number.isFinite(d.gmax) ? `${f(D.gananciaMaxima(d, fM(s), lado(s).g, h.pol()), 2)} dBi (del archivo)` : 'la de la tabla (el archivo no la trae)';
       const fr = d.banda ? `${fe(d.banda[0], 1)}–${fe(d.banda[1], 1)} MHz` : d.frecuencias.length > 1 ? `${d.frecuencias.length} frecuencias` : Number.isFinite(d.frecuencias[0].fMHz) ? `${fe(d.frecuencias[0].fMHz, 1)} MHz` : 'sin indicar';
       info = `<dl class="dia-info"><dt>Archivo</dt><dd>${esc(d.archivo || d.nombre)}</dd><dt>Formato</dt><dd>${esc(D.FORMATOS[d.formato] || d.formato)}</dd>` +
         `<dt>Antena</dt><dd>${esc([d.fabricante, d.modelo].filter(Boolean).join(' · ') || d.nombre || '—')}</dd><dt>Ganancia máxima</dt><dd>${g}</dd><dt>Frecuencia</dt><dd>${fr}</dd>` +
@@ -81,7 +94,7 @@ export function iniciarDiagramas(h) {
   function htmlApunt(s) {
     const ap = lado(s).apunt || { modo: 'auto' };
     const man = ap.modo === 'manual';
-    return `<div class="dia-apunt"><span class="dia-etq">Apuntamiento</span><div class="lin-modo" role="radiogroup" aria-label="Apuntamiento de la antena ${s.toUpperCase()}">` +
+    return `<div class="dia-apunt"><span class="dia-etq">Apuntamiento</span><div class="lin-modo" role="radiogroup" aria-label="Apuntamiento de la antena ${nombre(s)}">` +
       `<label><input type="radio" name="dia-ap-${s}" value="auto" ${man ? '' : 'checked'}> Al otro extremo</label><label><input type="radio" name="dia-ap-${s}" value="manual" ${man ? 'checked' : ''}> A mano</label></div>` +
       (man ? `<div class="lin-datos"><label class="lin-num" style="--ancho:7em"><span>Acimut (°)</span><input type="text" inputmode="decimal" data-ap="az" value="${esc(fe(ap.az, 2))}"></label>` +
         `<label class="lin-num" style="--ancho:7em"><span>Elevación (°)</span><input type="text" inputmode="decimal" data-ap="el" value="${esc(fe(ap.el, 2))}"></label>` +
@@ -106,8 +119,8 @@ export function iniciarDiagramas(h) {
     const x = lado(s), d = x.diag;
     const cont = $(`#dia-${s}`);
     const modo = cont.dataset.pidiendo ? 'archivo' : modoDe(d);
-    cont.innerHTML = `<div class="lin-cab"><h3>Antena ${s.toUpperCase()}</h3>` +
-      `<div class="lin-modo" role="radiogroup" aria-label="Diagrama de la antena ${s.toUpperCase()}">` +
+    cont.innerHTML = `<div class="lin-cab"><h3>Antena ${nombre(s)}</h3>` +
+      `<div class="lin-modo" role="radiogroup" aria-label="Diagrama de la antena ${nombre(s)}">` +
       ['ninguno', 'norma', 'archivo'].map((m) => `<label><input type="radio" name="dia-modo-${s}" value="${m}" ${modo === m ? 'checked' : ''}> ${{ ninguno: 'Sin diagrama', norma: 'De norma', archivo: 'De archivo' }[m]}</label>`).join('') + '</div></div>' +
       (modo === 'norma' ? htmlNorma(s, d) : modo === 'archivo' || cont.dataset.pidiendo ? htmlArchivo(s, d) : '') +
       htmlApunt(s) +
@@ -116,7 +129,9 @@ export function iniciarDiagramas(h) {
   }
 
   function pintar() {
-    pintarLado('a'); pintarLado('b');
+    const ls = lados();
+    for (const s of ['ra', 'rb']) { const c = $(`#dia-${s}`); if (c) { c.hidden = !ls.includes(s); if (c.hidden) c.innerHTML = ''; } }
+    for (const s of ls) pintarLado(s);
     const e = h.estado();
     $('#dia-girada').checked = !!e.girada;
     $('#dia-haz').checked = !!e.verHaz;   // versión 1.5.6
@@ -146,7 +161,7 @@ export function iniciarDiagramas(h) {
   function polaresDe(s, tam) {
     const r = h.resultado(), x = r && r[s];
     if (!x || !x.diag || x.diag.origen === 'fijo') return '';
-    const cd = D.cortesDibujo(x.diag, h.fMHz(), lado(s).g, x.pol, 2, h.estado().xpd);
+    const cd = D.cortesDibujo(x.diag, fM(s), lado(s).g, x.pol, 2, h.estado().xpd);
     const gmax = x.gmax;
     const mH = { a: x.dir.phi, g: x.g.co }, mV = { a: anguloVertical(x.dir.phi, x.dir.theta), g: x.g.co };
     return `<figure class="dia-fig"><figcaption>Horizontal (visto desde arriba)</figcaption>${polar(cd.H, gmax, Math.abs(x.dir.theta) < 45 ? mH : null, 'H', tam)}</figure>` +
@@ -155,7 +170,7 @@ export function iniciarDiagramas(h) {
 
   function actualizarSalidas() {
     const r = h.resultado(), e = h.estado();
-    for (const s of ['a', 'b']) {
+    for (const s of lados()) {
       const cont = $(`[data-res="${s}"]`);
       const pol = $(`[data-polares="${s}"]`);
       if (!cont) continue;
@@ -184,10 +199,10 @@ export function iniciarDiagramas(h) {
     $('#dia-pol').innerHTML = basica()
       ? (r && e.girada ? `Antena B girada 90°: pérdida por polarización cruzada <b>${f(r.lpol, 2)} dB</b>.` : 'Las dos antenas tienen la misma polarización.')
       : r && r.activo
-      ? (e.girada ? `B girada 90°: pérdida por polarización <b>${f(r.lpol, 2)} dB</b> (UIT-R F.699-9, rec. 7.1).` : Math.abs(r.lpol) >= 0.005 ? `Acoplamiento contrapolar entre las antenas: ${f(-r.lpol, 3)} dB (F.699-9, anexo 2, ec. 2).` : 'Misma polarización en las dos antenas.')
+      ? (e.girada ? `B girada 90°: pérdida por polarización <b>${f(r.lpol, 2)} dB</b>${r.rep ? ' en el salto R → B' : ''} (UIT-R F.699-9, rec. 7.1).` : Math.abs(r.lpol) >= 0.005 ? `Acoplamiento contrapolar entre las antenas: ${f(-r.lpol, 3)} dB (F.699-9, anexo 2, ec. 2).` : 'Misma polarización en las dos antenas.')
       : 'Misma polarización en las dos antenas.';
     $('#dia-avisos').innerHTML = (r?.avisos || []).map(esc).join('<br>');
-    const res = ['a', 'b'].map((s) => { const d = lado(s).diag; return d ? `${s.toUpperCase()}: ${basica() && esDirectiva(d) ? 'directiva típica' : d.origen === 'norma' ? d.nombre : d.nombre || 'archivo'}` : null; }).filter(Boolean);
+    const res = lados().map((s) => { const d = lado(s).diag; return d ? `${nombre(s)}: ${basica() && esDirectiva(d) ? 'directiva típica' : d.origen === 'norma' ? d.nombre : d.nombre || 'archivo'}` : null; }).filter(Boolean);
     if (basica()) for (const s of ['a', 'b']) if (lado(s).apunt?.modo === 'manual') res.push(`${s.toUpperCase()} orientada a mano`);
     if (e.girada) res.push('B girada 90°');
     $('#dia-resumen').textContent = res.length ? res.join(' · ') : 'Sin diagramas';
@@ -215,10 +230,10 @@ export function iniciarDiagramas(h) {
     try { texto = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { texto = new TextDecoder('windows-1252').decode(buf); }
     try {
       const d = D.leerDiagrama(texto, file.name);
-      D.cortesParaFrecuencia(d, h.fMHz(), h.pol());      // comprueba que tiene cortes utilizables
-      cambiar(() => { lado(s).diag = d; if (Number.isFinite(d.gmax)) lado(s).g = Math.round(D.gananciaMaxima(d, h.fMHz(), lado(s).g, h.pol()) * 100) / 100; }, true);
+      D.cortesParaFrecuencia(d, fM(s), h.pol());      // comprueba que tiene cortes utilizables
+      cambiar(() => { lado(s).diag = d; if (Number.isFinite(d.gmax)) lado(s).g = Math.round(D.gananciaMaxima(d, fM(s), lado(s).g, h.pol()) * 100) / 100; }, true);
       h.contar('diagrama-cargado', `Diagrama de radiación cargado (${d.formato})`);
-      h.toast(`Diagrama de la antena ${s.toUpperCase()} cargado: ${d.nombre || file.name}.`);
+      h.toast(`Diagrama de la antena ${nombre(s)} cargado: ${d.nombre || file.name}.`);
     } catch (err) {
       h.toast(`No se ha podido leer el archivo: ${err.message}`);
     }
@@ -258,7 +273,7 @@ export function iniciarDiagramas(h) {
         lado(s).apunt = t.value === 'manual' ? { modo: 'manual', az: r ? +r.haciaAz.toFixed(2) : 0, el: r ? +r.haciaEl.toFixed(3) : 0 } : { modo: 'auto' };
         if (ponerDirectiva) lado(s).diag = directiva();
       }, true);
-      if (ponerDirectiva) h.toast(`Antena ${s.toUpperCase()}: directiva típica (UIT-R F.1245-3), para que se vea la pérdida por desorientación.`);
+      if (ponerDirectiva) h.toast(`Antena ${nombre(s)}: directiva típica (UIT-R F.1245-3), para que se vea la pérdida por desorientación.`);
       if (t.value === 'manual') h.contar('apuntamiento-manual', 'Apuntamiento de la antena a mano');
       return;
     }
@@ -280,7 +295,7 @@ export function iniciarDiagramas(h) {
     if (t.id === 'dia-xpd') {
       const v = leer(t.value), malo = !(Number.isFinite(v) && v >= 0 && v <= 60);
       t.classList.toggle('invalido', malo);
-      if (!malo) cambiar(() => { h.estado().xpd = v; for (const s of ['a', 'b']) if (lado(s).diag?.origen === 'norma') lado(s).diag.xpd = v; });
+      if (!malo) cambiar(() => { h.estado().xpd = v; for (const s of lados()) if (lado(s).diag?.origen === 'norma') lado(s).diag.xpd = v; });
       return;
     }
     if (!cont || t.tagName === 'SELECT' || t.type === 'checkbox' || t.type === 'radio' || t.type === 'file') return;
@@ -308,7 +323,7 @@ export function iniciarDiagramas(h) {
       const r = h.resultado()?.[s];
       if (r) cambiar(() => { lado(s).apunt = { modo: 'manual', az: +r.haciaAz.toFixed(2), el: +r.haciaEl.toFixed(3) }; }, true);
     } else if (b.dataset.acc === 'ampliar') {
-      $('#hoja-dia-tit').textContent = `Diagrama de radiación de la antena ${s.toUpperCase()}`;
+      $('#hoja-dia-tit').textContent = `Diagrama de radiación de la antena ${nombre(s)}`;
       $('#dia-grande').innerHTML = polaresDe(s, 320);
       $('#hoja-dia').hidden = false;
       h.contar('diagrama-ampliado', 'Diagrama de radiación ampliado');

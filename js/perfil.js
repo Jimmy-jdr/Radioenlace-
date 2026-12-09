@@ -38,8 +38,12 @@ export class GraficoPerfil {
 
   // opciones.ocultar: modo ejercicio (no se señalan el punto crítico ni las invasiones)
   // opciones.altura: { yA, yB, punto, q } altura mínima de las antenas que se dibuja (o null)
+  // opciones.etiquetas: nombres de los extremos (versión 1.7.4: ['A', 'R'] o ['R', 'B'] en cada salto del repetidor)
+  // opciones.dif: difracción de difraccion.js (versión 1.7.7): se marcan el obstáculo secundario y los demás detectados
   pintar(analisis, opciones = {}) {
     this.an = analisis; this.ocultar = !!opciones.ocultar; this.altura = this.ocultar ? null : opciones.altura || null;
+    this.dif = opciones.dif || null;
+    this.etiquetas = opciones.etiquetas || ['A', 'B'];
     this.mensaje(''); this.dibujar();
   }
 
@@ -123,8 +127,8 @@ export class GraficoPerfil {
 
     // Mástiles
     const zA0 = P[0].zEf ?? an.zA, zB0 = P[P.length - 1].zEf ?? an.zB;
-    partes.push(`<line class="mastil" x1="${X(0)}" x2="${X(0)}" y1="${Y(zA0)}" y2="${Y(an.yA)}"/><circle class="antena antena-a" cx="${X(0)}" cy="${Y(an.yA)}" r="6"/><text class="etiqueta-antena" x="${X(0) + 9}" y="${Y(an.yA) - 8}">A</text>`);
-    partes.push(`<line class="mastil" x1="${X(D)}" x2="${X(D)}" y1="${Y(zB0)}" y2="${Y(an.yB)}"/><circle class="antena antena-b" cx="${X(D)}" cy="${Y(an.yB)}" r="6"/><text class="etiqueta-antena" x="${X(D) - 9}" y="${Y(an.yB) - 8}" text-anchor="end">B</text>`);
+    partes.push(`<line class="mastil" x1="${X(0)}" x2="${X(0)}" y1="${Y(zA0)}" y2="${Y(an.yA)}"/><circle class="antena antena-a" cx="${X(0)}" cy="${Y(an.yA)}" r="6"/><text class="etiqueta-antena" x="${X(0) + 9}" y="${Y(an.yA) - 8}">${this.etiquetas[0]}</text>`);
+    partes.push(`<line class="mastil" x1="${X(D)}" x2="${X(D)}" y1="${Y(zB0)}" y2="${Y(an.yB)}"/><circle class="antena antena-b" cx="${X(D)}" cy="${Y(an.yB)}" r="6"/><text class="etiqueta-antena" x="${X(D) - 9}" y="${Y(an.yB) - 8}" text-anchor="end">${this.etiquetas[1]}</text>`);
 
     // Altura mínima (60 % de r1): mástiles prolongados, nueva línea de visión y punto que la limita
     if (alt) {
@@ -153,6 +157,30 @@ export class GraficoPerfil {
       const ly = Math.max(m.s + 2, Math.min(Y(k.zEf) + 14, H - m.b - 26));
       partes.push(`<g class="critico-rotulo ${clase}"><rect x="${lx}" y="${ly}" width="${ancho}" height="22" rx="11"/><text x="${lx + ancho / 2}" y="${ly + 15}" text-anchor="middle">${texto}</text></g>`);
     }
+    // Versión 1.7.7: obstáculos de la difracción (UIT-R P.526-16 § 4.3). En gris, los detectados (ν > −0,78) que no
+    // entran en el cálculo; en naranja, el secundario, con la recta del subtrayecto sobre la que se mide su h'.
+    const dif = this.ocultar ? null : this.dif;
+    if (dif && k) {
+      const sec = dif.secundario;
+      for (const o of dif.obstaculos || []) {
+        if (k.i >= o.desde && k.i <= o.hasta) continue;
+        if (sec && sec.k >= o.desde && sec.k <= o.hasta) continue;
+        const c = o.cima, x = X(c.x);
+        partes.push(`<path class="obst-otro" d="M${x - 5},${Y(c.y) - 3} l5,-9 l5,9 z"><title>Obstáculo detectado a ${this.f(c.x / 1000, 2)} km (ν = ${this.f(c.nu, 2)}): la norma combina como máximo dos</title></path>`);
+      }
+      if (sec) {
+        const x = X(sec.x), xe = sec.lado === 'B' ? X(D) : X(0), ye = sec.lado === 'B' ? an.yB : an.yA;
+        const ySub = sec.y - sec.hPrima;   // cota de la recta del subtrayecto en el secundario
+        partes.push(`<line class="subtrayecto" x1="${X(k.d)}" y1="${Y(k.zEf)}" x2="${xe}" y2="${Y(ye)}"/>`);
+        partes.push(`<line class="secundario-linea" x1="${x}" x2="${x}" y1="${Y(sec.y)}" y2="${Y(ySub)}"/>`);
+        partes.push(`<circle class="secundario" cx="${x}" cy="${Y(sec.y)}" r="6"/>`);
+        const texto = `2.º obstáculo · ${this.f(sec.x / 1000, 2)} km`;
+        const ancho = texto.length * 6.4 + 14;
+        const lx = Math.min(Math.max(x - ancho / 2, m.i + 2), W - m.d - ancho - 2);
+        const ly = Math.max(m.s + 2, Math.min(Y(sec.y) + 14, H - m.b - 26));
+        partes.push(`<g class="secundario-rotulo"><rect x="${lx}" y="${ly}" width="${ancho}" height="22" rx="11"/><text x="${lx + ancho / 2}" y="${ly + 15}" text-anchor="middle">${texto}</text></g>`);
+      }
+    }
     partes.push(`<line class="cursor" y1="${m.s}" y2="${H - m.b}" x1="-10" x2="-10"/>`);
 
     this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -172,7 +200,7 @@ export class GraficoPerfil {
     this.cursor?.setAttribute('x1', this.escala.X(p.d));
     this.cursor?.setAttribute('x2', this.escala.X(p.d));
     const filas = [
-      ['Distancia desde A', `${f(p.d / 1000, 3)} km`],
+      [`Distancia desde ${this.etiquetas?.[0] || 'A'}`, `${f(p.d / 1000, 3)} km`],
       ['Cota del terreno', p.z == null ? 'sin dato' : `${f(p.z, 1)} m`],
       ['Curvatura (flecha)', `${f(p.flecha, 2)} m`],
       ['Línea de visión', `${f(p.los, 1)} m`],

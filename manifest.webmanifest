@@ -4,7 +4,7 @@
   "description": "Radioenlace PtP (Point-to-Point): planificación y estudio de radioenlaces punto a punto con el perfil del terreno del IGN, zona de Fresnel, curvatura terrestre, presupuesto de enlace y modelo Longley–Rice.",
   "lang": "es",
   "dir": "ltr",
-  "id": "./",
+  "id": "/Radioenlace-/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

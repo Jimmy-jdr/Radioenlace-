@@ -9,10 +9,16 @@ terrestre con factor k, presupuesto de enlace en espacio libre o con el modelo
 **ejercicios aleatorios con comprobación automática** para clase (con su código QR) y
 **pérdidas de línea y accesorios** calculadas con los datos de las fichas de los fabricantes.
 Desde la 1.5.1 incluye un **manual de uso en PDF** (pestaña *Descargas*, tarjeta «Manual de uso») y, desde
-la 1.5.4, una **vista básica 1.º IT** para 1.º del CFGM Instalaciones de Telecomunicaciones (apartado 18). La 1.5.7 añade
+la 1.5.4, una **vista básica** para el nivel de Grado Medio de FP (apartado 18). La 1.5.7 añade
 los **niveles 10 y 11 de ejercicios**: orientación de las antenas (apartado 11). La **1.6.0** cierra la serie de los
 diagramas de radiación con la **2.ª edición del manual** (diagramas y orientación de las antenas, haz en el mapa,
 cobertura con el diagrama de A, vista básica, relieve de pendiente, niveles 10 y 11 y anexo D de formatos de archivo).
+La **1.7.2** añade el **objetivo de disponibilidad** (99,999 %, «cinco nueves», u otro, también según la UIT-R F.1703),
+con el veredicto «Cumple / No cumple» y los dB que faltan o sobran (apartado 13). La **1.7.4** añade el **enlace con
+repetidor activo A–R–B** (apartado 20), la **1.7.5**, el **proyecto en archivo** («Guardar proyecto» / «Abrir proyecto…», apartado 21)
+y la **1.7.6**, el **repetidor pasivo** de dos antenas espalda con espalda (apartado 20.1) y el repetidor activo en la vista básica.
+La **1.7.7** añade la **difracción de varios obstáculos** de la UIT-R P.526-16 (apartado 22) y las **exportaciones con el
+repetidor** (informe y perfil CSV, PDF, DXF y KML con R; apartado 20).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -60,6 +66,11 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4, 2.ª edición desde la 1.6.0, 65 páginas), que se descarga desde la pestaña *Descargas* |
 | `js/radiolin.js`, `js/asistente/motor.js`, `js/asistente/interfaz.js`, `js/asistente/contexto.js`, `css/asistente.css`, `js/radiolin.config.js`, `datos/radiolin.json`, `iconos/radiolin*.svg` | Radiolín, el asistente sin conexión (motor desde la 1.6.2; botón y panel desde la 1.6.3; contexto, último aviso y bloqueo del modo ejercicio desde la 1.6.4; arranque y eventos desde la 1.7.0). Textos, sugerencias y sinónimos, en `radiolin.config.js`. La base `radiolin.json` la genera `herramientas/asistente/generar_kb.py` del kit: no se edita a mano |
 | `js/novedades.js` | Aviso de novedades al abrir la app actualizada (desde la 1.7.0): se ve una sola vez y no en una instalación nueva |
+| `js/objetivo.js` | Objetivo de disponibilidad (desde la 1.7.2): tiempo de corte admitido, veredicto frente a la P.530, margen necesario y objetivos de la UIT-R F.1703 |
+| `js/repetidor.js` | Enlace con repetidor A–R–B (motor desde la 1.7.3, interfaz desde la 1.7.4): activo (cada salto por el mismo camino que el enlace A–B, peor margen, suma de indisponibilidades, objetivo y capacidad del salto más lento) y, desde la 1.7.6, pasivo (presupuesto único, multitrayecto de cada tramo y lluvia de d₁ + d₂ de la P.530-19 § 2.4.6.4, con sus pasos) |
+| `js/proyecto.js` | Proyecto en archivo (desde la 1.7.5): contenido, nombre y lectura del archivo `.radioenlace.json` |
+| `js/antenas.js` | Ganancia de cada antena hacia el otro extremo (desde la 1.7.4): el cálculo del enlace A–B de siempre, común a cada salto del repetidor |
+| `js/difraccion.js` | Difracción de uno o dos obstáculos (desde la 1.7.7): UIT-R P.526-16 § 4.1 y § 4.3, con la comparación de métodos (Epstein–Peterson, Deygout y Bullington, § 4.5.1) |
 | `pruebas/` | Pruebas automáticas de los cálculos y de los planos (opcional) |
 
 ---
@@ -103,7 +114,7 @@ PDF, DXF y KML lo toman de ahí. Cambia también el código y el enlace de las l
 
 - **Enlace:** copia la dirección de GitHub Pages y pégala en el aula virtual.
 - **Código QR:** en la pestaña *Descargas*, pulsa **Código QR** y elige *La app (sin
-  datos)* o *Este enlace*. En la vista básica 1.º IT, los dos abren la app en la vista básica. Se genera en la propia app, también sin conexión: **Pantalla
+  datos)* o *Este enlace*. En la vista básica, los dos abren la app en la vista básica. Se genera en la propia app, también sin conexión: **Pantalla
   completa** para proyectarlo, o descárgalo en **PNG** o **SVG** para imprimirlo.
 - **Compartir un ejercicio concreto:** dentro de la app, prepara los datos y pulsa
   **Compartir**. Se genera un enlace que abre la app con esos mismos emplazamientos y
@@ -169,8 +180,8 @@ Si no quieres instalar nada, publícala directamente (apartado 2) y pruébala al
    el 60 % de la 1.ª zona de Fresnel; se dibuja en el perfil y se puede aplicar.
 7. **Descargas:** enlace y código QR, ejercicios para clase, planos PDF/DXF/KML, tablas CSV
    para Excel y la cobertura en KMZ, PNG y CSV.
-8. **Vista básica 1.º IT** (desde la 1.5.4): botón de la cabecera, junto a *Modo ejercicio*. Deja solo
-   lo que se trabaja en 1.º de Instalaciones de Telecomunicaciones (apartado 18).
+8. **Vista básica** (desde la 1.5.4; para el nivel de Grado Medio de FP): botón de la cabecera, junto a *Modo ejercicio*. Deja solo
+   lo que se trabaja en el nivel de Grado Medio (apartado 18).
 9. **Acerca de** (desde la 1.4.3): qué hace la app, para quién es, qué calcula, fuentes de los
    datos, privacidad, licencia completa, registro en Safe Creative y correo de contacto
    (jimmy.jdr112@gmail.com). Las demás pestañas solo llevan una línea con el autor y la licencia.
@@ -303,7 +314,7 @@ de *Datos*:
 | 8 · Disponibilidad | Margen F, despeje medio hc, multitrayecto del peor mes y del año (P.841-7), γR, A₀,₀₁, porcentaje de lluvia, indisponibilidad y minutos al año |
 | 9 · Capacidad | Rb, margen e indisponibilidad de tres modulaciones (umbrales de la ETSI EN 302 217-2), capacidad garantizada y media con modulación adaptativa |
 | 10 · Orientación de antenas | Elevación de A hacia B con k = 4/3, ángulo fuera del eje ψ de la antena B mal orientada, D/λ, ganancia de B hacia A con la UIT-R F.1245-3, pérdida por desorientación, Prx y margen (solo en la vista completa) |
-| 11 · Orientar una antena | Enlace de 5,8 GHz: pérdidas en espacio libre, rumbo de B hacia A, grados de desorientación de B, pérdida leída en una tabla, ganancia de B hacia A, Prx, margen y si el enlace funciona (también en la vista básica 1.º IT) |
+| 11 · Orientar una antena | Enlace de 5,8 GHz: pérdidas en espacio libre, rumbo de B hacia A, grados de desorientación de B, pérdida leída en una tabla, ganancia de B hacia A, Prx, margen y si el enlace funciona (también en la vista básica) |
 
 Los niveles 1 a 4 son acumulativos; del 5 al 11 cada nivel pregunta solo lo suyo. El enunciado
 de los niveles 5 a 9 incluye las fórmulas y los datos de las fuentes (fichas del fabricante,
@@ -322,7 +333,7 @@ la orientación de B. En algunos alumnos la antena B está además **girada 90°
   acimut y la elevación del eje de B, y las fórmulas: θ ≈ Δh/d − d/(2kR), ψ = arccos(sen θ₁·sen θ₂ +
   cos θ₁·cos θ₂·cos(φ₁ − φ₂)), G(ψ) = Gmáx − 2,5·10⁻³·(D·ψ/λ)² y, con B girada, L_pol = XPD − 10·log 2 = 23,99 dB.
   B queda siempre dentro del lóbulo principal (ψ entre el 30 % y el 80 % de su límite).
-- **Nivel 11** (vista básica 1.º IT, UT5; sin trigonometría): 5,8 GHz, terreno plano y antenas a la misma
+- **Nivel 11** (vista básica; sin trigonometría): 5,8 GHz, terreno plano y antenas a la misma
   altura; el alumno calcula L = 32,45 + 20·log f(MHz) + 20·log d(km), el rumbo inverso (± 180°), los grados de
   desorientación de B (de 1° a 5°, enteros) y lee la pérdida en una **tabla de la antena B de 0° a 6°**, sacada
   del diagrama F.1245-3 de la app y redondeada a 0,1 dB; con B girada, el enunciado da «unos 24 dB». La última
@@ -417,6 +428,35 @@ desvanecimiento supera el margen del presupuesto y el enlace se corta:
 - **Sumar la atenuación por gases** añade A<sub>a</sub> = γ·d al presupuesto de todo el enlace (está
   desactivada por defecto; la P.530 la recomienda por encima de unos 10 GHz).
 
+**Objetivo de disponibilidad** (desde la 1.7.2). En *Datos*, junto a la sensibilidad, se elige el objetivo:
+
+| Opción | Corte admitido al año |
+|---|---|
+| 99,9 % («tres nueves») | 0,1 % ≈ 8,8 h |
+| 99,99 % («cuatro nueves») | 0,01 % ≈ 52,6 min |
+| 99,995 % | 0,005 % ≈ 26,3 min |
+| **99,999 % («cinco nueves», por defecto)** | 0,001 % ≈ 5,3 min |
+| Según UIT-R F.1703 (solo en la vista completa) | El de la Recomendación para el tramo de red y la longitud del enlace, por la parte que se deja a la propagación |
+| Otro valor | De 99 a 99,9999 % |
+
+- La app compara ese objetivo con la indisponibilidad por propagación de la P.530 (multitrayecto + lluvia) y da el
+  veredicto **«Cumple / No cumple»**, el **margen necesario** F<sub>nec</sub> (el que deja justo el tiempo de corte
+  admitido) y los **dB que faltan o sobran** (F − F<sub>nec</sub>). Se ve en el *Resumen* de la pestaña *Enlace* y, con
+  el detalle, en la tarjeta *Disponibilidad del enlace* (paso «Objetivo de disponibilidad» en *Cálculos paso a paso* y
+  apartado propio en el informe CSV).
+- El 99,999 % es un **criterio de diseño habitual del sector, no un valor de la UIT**. El método de lluvia de la P.530
+  (§ 2.4.1, ec. 34) se ha validado del 0,001 % al 1 % del tiempo: con los cinco nueves se está justo en el límite, y la
+  app lo avisa (también en el informe).
+- **Según UIT-R F.1703** (F.1703-0, 01/2005, en vigor): tramo de **acceso** (99,95 %), **corta distancia** (99,96 %) o
+  **larga distancia o internacional** (AR = 1 − (B·L/2 500 + C), con L ≥ 50 km). Esos objetivos son para **todas las
+  causas**; la Recomendación no los reparte, así que se indica qué parte se deja a la propagación (100 % por defecto:
+  cumplirlo es una **condición necesaria**, porque los cortes por equipos van aparte).
+- Solo cuenta el tiempo de corte por propagación: los cortes de los equipos, la alimentación o el mantenimiento van aparte.
+- En la **vista básica** solo se ve, como dato informativo, si se cumple y los minutos de corte al año (sin fórmulas). Si en
+  la vista completa está elegida la F.1703, en la básica se usa el 99,999 %.
+- La tarjeta *Capacidad según la modulación* mantiene su propio objetivo (99,99 % por defecto) para la capacidad garantizada.
+  Desde la 1.7.3, si no coincide con el de *Datos* lo dice y ofrece **«Usar el objetivo de Datos»** (en modo ejercicio no se avisa).
+
 ---
 
 ## 14. Capacidad según la modulación (ETSI EN 302 217-2)
@@ -452,7 +492,7 @@ desde la 1.4, los ejercicios, las alturas aplicadas y los códigos QR (eventos `
 `alturas-aplicadas`, `ejercicio-creado`, `ejercicio-iniciado`, `ejercicio-comprobado`,
 `descarga-solucionario-csv`, `ejercicio-cobertura-creado`, `ejercicio-cobertura-iniciado`,
 `ejercicio-cobertura-comprobado`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
-`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación), desde la 1.5.6 `haz-en-mapa` y desde la 1.7.0 `radiolin-abierto` (una vez por sesión), `radiolin-sin-respuesta` y `radiolin-llevame`, **sin el texto de la pregunta**).
+`perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación), desde la 1.5.6 `haz-en-mapa` y desde la 1.7.0 `radiolin-abierto` (una vez por sesión), `radiolin-sin-respuesta` y `radiolin-llevame`, **sin el texto de la pregunta**, desde la 1.7.2 `objetivo-disponibilidad` (al cambiar el objetivo de disponibilidad o su tramo de la F.1703) desde la 1.7.3 `capacidad-objetivo-datos` (botón «Usar el objetivo de Datos» de la capacidad) desde la 1.7.4 `repetidor-activado` (casilla «Con repetidor R») y desde la 1.7.5 `proyecto-guardado` y `proyecto-abierto` (sin ningún dato del proyecto).
 Los niveles 10 y 11 de ejercicios (1.5.7) usan los eventos de siempre: `ejercicio-creado`, `-iniciado` y `-comprobado`.
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador
 visible: los datos se consultan en el panel <https://radioenlace.goatcounter.com>.
@@ -473,6 +513,11 @@ node pruebas/prueba-disponibilidad.mjs
 node pruebas/prueba-capacidad.mjs
 node pruebas/prueba-diagramas.mjs
 node pruebas/prueba-radiolin.mjs
+node pruebas/prueba-objetivo.mjs
+node pruebas/prueba-repetidor.mjs
+node pruebas/prueba-proyecto.mjs
+node pruebas/prueba-pasivo.mjs
+node pruebas/prueba-difraccion.mjs
 ```
 
 Comprueban el ejercicio de 5 GHz, la curvatura, la detección de obstáculos, la lectura
@@ -490,7 +535,15 @@ también la tabla de pérdida, el relieve «pendiente uniforme» y que las soluc
 la app por su camino de cálculo). La de diagramas
 comprueba la lectura de los cuatro formatos de archivo (con el ejemplo de la propia norma NSMA),
 los diagramas de norma, las clases ETSI, la geometría de apuntamiento y la suma de ganancias con
-polarización cruzada.
+polarización cruzada. La del objetivo de disponibilidad (1.7.2) comprueba el tiempo de corte admitido, el margen
+necesario (U(F<sub>nec</sub>) = U<sub>obj</sub>), el veredicto, los avisos del límite del 0,001 % y la UIT-R F.1703 con los
+ejemplos de su anexo 1. La del repetidor (1.7.3) comprueba que cada salto da exactamente lo mismo que el enlace A–B por el
+camino de la app, el peor margen, la suma de indisponibilidades y los dB que faltan o sobran en los dos saltos; desde la
+1.7.4, también con diagramas y apuntamiento en las antenas de A, R y B, la antena B girada en el 2.º salto, la altura mínima
+con el criterio de la P.530 y la capacidad del salto más lento. La de difracción (1.7.7) comprueba que con un obstáculo el
+resultado es idéntico al de la 1.7.6, reproduce el ejemplo resuelto de cuatro filos del informe NTIA TR-26-580, compara la
+ec. (41)–(43) de la P.526-16 con una reescritura, la simetría A ↔ B, Epstein–Peterson, Bullington y los criterios de la app, y
+las exportaciones con el repetidor (CSV, PDF de dos láminas, DXF con capas por salto y KML con R).
 
 ---
 
@@ -575,25 +628,24 @@ primer lóbulo lateral de la F.699-9.
 
 ---
 
-## 18. Vista básica 1.º IT (desde la 1.5.4)
+## 18. Vista básica (desde la 1.5.4)
 
-Pensada para **1.º del CFGM Instalaciones de Telecomunicaciones**, módulo **0365 Instalaciones de
-radiocomunicaciones** (UT1–UT3, UT5 orientación de antenas, UT6 medidas de cobertura y UT7). Es la misma app:
-se activa y desactiva con el botón **«Vista básica 1.º IT»** de la cabecera (en el móvil, «1.º IT»), junto a
-*Modo ejercicio*, y el dispositivo la recuerda.
+Pensada para el **nivel de Grado Medio de Formación Profesional** (desde la 1.7.7 el rótulo es genérico; antes decía
+«1.º IT»). Es la misma app: se activa y desactiva con el botón **«Vista básica»** de la cabecera (en el móvil,
+«Básica»), junto a *Modo ejercicio*, y el dispositivo la recuerda.
 
 | Se ve | Queda oculto (no se borra) |
 |---|---|
 | Mapa A–B, distancia y rumbo | Longley–Rice y sus parámetros |
 | Perfil con la línea de visión, la 1.ª zona de Fresnel y el 60 % | Disponibilidad (UIT-R P.530) y gases |
 | Presupuesto sencillo: potencia, ganancias, pérdidas de cada lado, nivel recibido y margen | Capacidad según la modulación |
-| Difracción del obstáculo principal (UIT-R P.526) | Detalle de la línea y de cada accesorio (se usa su total) |
+| Difracción del relieve (UIT-R P.526-16, uno o dos obstáculos; solo el número de obstáculos y la pérdida total) | Detalle de la línea y de cada accesorio (se usa su total); detalle y comparación de métodos de la difracción |
 | Altura mínima con el 60 % de r₁ | Criterio de despeje de la P.530 |
 | Antenas: orientación (rumbo y elevación), pérdida por desorientación, «antena B girada 90°» y el haz en el mapa | Diagramas de archivo y de otras normas, XPD |
 | Mapa de cobertura (con espacio libre + difracción; con la directiva típica de A, si la tiene) | «Usar Longley–Rice» de la cobertura |
 | Ejercicios de los niveles 1 a 4 y 11 (orientar una antena) y ejercicios con el mapa de cobertura | Niveles 5 a 10 |
 
-- **Cálculo:** en la vista básica se calcula siempre en **espacio libre con la difracción** del obstáculo principal,
+- **Cálculo:** en la vista básica se calcula siempre en **espacio libre con la difracción** del relieve (apartado 22),
   sin gases y con el criterio del 60 %. Lo que esté elegido en la vista completa (Longley–Rice, gases, criterio de la
   P.530, tarjetas de disponibilidad y capacidad) se conserva y vuelve al desactivarla. Una nota en *Datos* dice qué
   hay elegido allí.
@@ -606,7 +658,7 @@ se activa y desactiva con el botón **«Vista básica 1.º IT»** de la cabecera
   y el QR de «La app») lleva `vista=basica` y abre la app directamente en la vista básica, también en un móvil que no
   la haya usado nunca. Los enlaces creados en la vista completa no cambian la vista del que los abre.
 - Si un alumno abre en la vista básica un ejercicio de los niveles 5 a 10, la app pasa a la vista completa y lo avisa.
-- El nivel 11 (desde la 1.5.7) está pensado para la UT5: al comprobar se abre la tarjeta «Antenas: orientación y
+- El nivel 11 (desde la 1.5.7) está pensado para el apuntamiento de antenas: al comprobar se abre la tarjeta «Antenas: orientación y
   polarización» con la antena B orientada a mano, y se sigue en la vista básica.
 
 
@@ -626,6 +678,125 @@ y sobre radioenlaces con la base de conocimiento revisada por el autor y con los
 - **Para cambiar lo que sabe**: se edita la hoja «Radiolín · Base de conocimiento», se descarga en .xlsx o .csv y se
   ejecuta en el kit `python3 herramientas/asistente/generar_kb.py app hoja.xlsx` (valida todo antes de escribir).
   `generar_manual.py` la regenera también al reimprimir el manual. Textos, sugerencias y sinónimos: `js/radiolin.config.js`.
+
+
+---
+
+## 20. Enlace con repetidor A–R–B: activo (desde la 1.7.4) y pasivo (desde la 1.7.6)
+
+Un **repetidor activo** recibe la señal de A, la regenera y la vuelve a transmitir hacia B. Para usarlo, marca
+**«Con repetidor R»** (pestaña *Enlace*, bajo el mapa, o *Datos*): R aparece a mitad de camino; elige **R** en «Mover» y
+toca el mapa (o escribe sus coordenadas en *Datos*). En *Datos* se elige el tipo: **activo** (por defecto) o **pasivo**
+(§ 20.1). Desde la 1.7.6 el activo también se calcula en la **vista básica**, con la potencia de A, la frecuencia del
+enlace y la sensibilidad de *Datos* (el umbral, la potencia y la frecuencia propios de R, los gases, Longley–Rice y la
+disponibilidad detallada quedan en la vista completa); un repetidor pasivo guardado no se aplica en la básica (se calcula
+el enlace directo A–B y la nota de *Datos* lo dice).
+
+| Dato de R (pestaña *Datos*) | Para qué sirve |
+|---|---|
+| Altura, ganancia y pérdidas de la **antena hacia A** | Receptor del 1.er salto (A → R) |
+| Altura, ganancia y pérdidas de la **antena hacia B** | Transmisor del 2.º salto (R → B) |
+| Umbral del receptor de R | Sensibilidad del 1.er salto (vacío: la de *Datos*) |
+| Potencia de R | Potencia del 2.º salto (vacío: la de A) |
+| Frecuencia del 2.º salto | Vacío: la del enlace |
+
+- **Cada salto es un enlace completo** y se calcula exactamente igual que el enlace A–B (perfil propio, Fresnel,
+  difracción o Longley–Rice, gases, antenas, P.530 con el clima de su punto medio y altura mínima): las pruebas lo
+  comprueban número a número.
+- **Perfiles**: el selector **«Salto 1 · A–R | Salto 2 · R–B»** cambia el perfil, los deslizadores, la altura mínima
+  («Aplicar» pone la altura de la antena de ese salto) y las tarjetas de *Cálculos*. Con los relieves teóricos, el
+  obstáculo está a d km de A a lo largo de A–R–B y la pendiente uniforme va de la cota de A a la de B pasando por R.
+- **Resultado del enlace**: el margen es el del **peor salto**; la indisponibilidad, la **suma** de las de los dos saltos
+  (U = U₁ + U₂), frente al objetivo de *Datos* (con la UIT-R F.1703, con la longitud A–R–B completa); los dB que faltan
+  o sobran son los mismos **en cada salto**; la capacidad es la del **salto más lento** (para cada modulación,
+  U = U₁ + U₂). Todo en el *Resumen*, en la tarjeta «Enlace con repetidor activo A–R–B» y en *Cálculos paso a paso*.
+- **Antenas**: la tarjeta *Antenas* muestra también las dos de R, con diagrama y apuntamiento; A y B apuntan a R. La
+  antena B girada 90° es la del 2.º salto.
+- **Compartir**: el enlace y el QR llevan R (solo si está activo) y el objetivo de disponibilidad (si no es el de por
+  defecto). Los ejercicios aleatorios y de cobertura no llevan repetidor.
+- **Exportaciones con R (desde la 1.7.7, R8)**, con el criterio de cada exportación sin repetidor:
+  - **Informe CSV**: la cabecera del enlace (A → R → B, tipo, longitud A–R–B y posición de R); cada salto (o tramo) con sus
+    apartados de siempre y su nombre delante («Salto 1 (A → R) · …»; en ese bloque, «A» y «B» son los extremos del salto);
+    después, el enlace: los pasos de la combinación, el objetivo, la capacidad y la evaluación, y las fuentes una sola vez.
+    En el pasivo, los tramos no dan potencia emitida (el 2.º), PIRE, potencia recibida, margen ni evaluación propios: están
+    en el presupuesto único del enlace.
+  - **Perfil CSV**: los dos saltos seguidos, con dos columnas más (salto y distancia desde A por el recorrido A–R–B).
+  - **Plano PDF**: dos láminas, una por salto (o tramo), con la planta A–R–B (el salto de la lámina resaltado) y los
+    resultados del salto y del enlace.
+  - **Perfil DXF**: los dos perfiles uno detrás de otro (eje X desde A por A–R–B), cada salto en sus capas (TERRENO_S1,
+    TERRENO_S2…). **Planta DXF** y **KML**: A, R y B, el trazado A–R–B y el punto crítico de cada salto.
+
+### 20.1 Repetidor pasivo de dos antenas espalda con espalda (desde la 1.7.6)
+
+Dos antenas en R unidas por un latiguillo (cable corto y conectores), sin equipos: la que mira a A capta la señal y la
+que mira a B la vuelve a radiar, **sin amplificarla ni regenerarla**. Es **un solo enlace** de A a B, con la frecuencia y
+la potencia de *Datos* y un solo receptor (B). En *Datos*, con el pasivo: alturas y ganancias de las dos antenas de R y
+las **pérdidas del latiguillo y los conectores** entre ellas (l_c, 0 dB por defecto); las pérdidas de cada lado, el
+umbral, la potencia y la frecuencia propios de R no se usan. Los perfiles se llaman **tramos** («Tramo 1 · A–R | Tramo 2
+· R–B»). Criterios (cada uno se explica en *Cálculos paso a paso*):
+
+| Qué | Cómo se calcula | Fuente o criterio |
+|---|---|---|
+| Presupuesto | P_R = P_A − l_A + G_A − L₁ − J₁ + G_R,A (bornes de la antena de R hacia A); P_B = P_R − l_c + G_R,B − L₂ − J₂ + G_B − l_B. L₁ y L₂ con el modelo, los gases y L_pol de cada tramo; J₁ y J₂, la difracción de cada perfil (en espacio libre) | Un solo presupuesto, como lo calculan las instaladoras y los programas de planificación (Pathloss) |
+| Margen y veredicto | **Uno solo, en B**: M = P_B − umbral de B; el veredicto con ese margen y el peor despeje de los dos tramos. En el presupuesto del tramo 1 no hay margen (no hay receptor en R) | — |
+| Margen F de la P.530 | El mismo presupuesto con la pérdida de cada tramo al 50 % del tiempo | Como en el enlace directo |
+| Multitrayecto | P.530-19 § 2.3.1 en **cada tramo** (su longitud, sus alturas, su inclinación, K y dN75 de su punto medio) con el **F de todo el enlace**; p_mp = p_mp1 + p_mp2. Un tramo de 5 km o menos no se calcula (como el enlace directo) | La P.530 no trata el multitrayecto de los pasivos: criterio de Pathloss (suma de la probabilidad de cada tramo), coherente con el § 2.3.7 (varios vanos: la suma es una cota superior) |
+| Lluvia | Un solo trayecto de **d = d₁ + d₂** (ec. 98) con R0,01, h0 y P0 del punto medio del recorrido A–R–B, la inclinación de A a B y la misma polarización en los dos tramos. Si el **desvío en R** (180° menos el ángulo A–R–B) supera **5°**, Nota 1 del § 2.4.6.4.1: media de A0,01 con r(d₁ + d₂) y con r(d_AB), la recta A–B | P.530-19 § 2.4.6.4.2 (antenas espalda con espalda con la misma polarización) → § 2.4.6.4.1. El umbral de 5° es de la app; el manual de la UIT sobre radioenlaces fijos dice que la corrección de la Nota 1 no está comprobada |
+| Indisponibilidad | U = p_mp1 + p_mp2 + p_lluvia frente al objetivo de *Datos* (con la F.1703, longitud d₁ + d₂); **un solo** margen necesario (no «en cada salto») | P.530 § 7, como el enlace directo |
+| Capacidad | La tabla del único receptor (umbral de B, frecuencia del enlace) con la U del pasivo para cada modulación | — |
+| Comparación | Ganancia neta del pasivo frente a un trayecto directo A–B despejado en espacio libre: G_R,A + G_R,B − l_c − [L(d₁) + L(d₂) − L(d_AB)] | Cifra clásica de los pasivos: solo compensan con antenas grandes en R y un tramo corto |
+
+La tarjeta *Disponibilidad* muestra el tramo elegido con el F del enlace (su multitrayecto); su lluvia es solo de
+referencia. Con Longley–Rice a un porcentaje de tiempo distinto del 50 %, sumar las pérdidas de los dos tramos a ese
+porcentaje es una aproximación conservadora (lo dice el paso del margen). El enlace compartido, el QR, los datos
+guardados y el proyecto en archivo llevan el tipo y el latiguillo.
+
+
+---
+
+## 21. Proyecto en archivo (desde la 1.7.5)
+
+En *Descargas*, tarjeta **Proyecto**:
+
+- **Guardar proyecto** descarga un archivo `NombreA-NombreB_aaaa-mm-dd.radioenlace.json` con **todo** lo que tienes en la app:
+  puntos y nombres, datos, pérdidas de línea y accesorios, diagramas de las antenas (también los de archivo, completos),
+  apuntamiento, repetidor, objetivo, datos climáticos propios, capacidad, opciones del mapa de cobertura y la vista (básica o
+  completa). No lleva el relieve (se vuelve a descargar, o se toma de lo guardado sin conexión) ni el mapa de cobertura
+  calculado (basta pulsar «Calcular»).
+- **Abrir proyecto…** lo carga, en este o en otro dispositivo, también sin conexión. Antes pregunta si quieres guardar lo que
+  tienes ahora. Un archivo de una versión anterior se abre completando lo que falte; uno dañado, de otra app o de una versión
+  más nueva no se abre y no borra nada.
+- **Ejercicios**: un alumno puede guardar un ejercicio a medias (su identificador y sus respuestas; nunca la solución, que se
+  genera en el dispositivo) y continuarlo otro día con «Abrir proyecto…».
+- La app sigue guardando sola el último trabajo en el dispositivo: el archivo sirve para tener varios proyectos, copias o
+  pasarlos a otro equipo. Es texto JSON legible; no se envía a ningún sitio.
+
+**Nombres de los puntos de los ejemplos.** Si mueves A o B más de 500 m del sitio que tiene en el ejemplo (Talavera → Cerro
+Cruces o el teórico), deja de llamarse como en el ejemplo y pasa a «A» o «B»; ponle tu nombre en *Datos* (fila «Nombre»). Un
+nombre que hayas escrito tú no se cambia. Con los puntos movidos, el informe CSV ya no dice que es el ejemplo (muestra el enlace
+con tus nombres) y *Cálculos* deja de mostrar su enunciado.
+
+---
+
+## 22. Difracción de varios obstáculos (desde la 1.7.7)
+
+Sin Longley–Rice (con él, el relieve ya está en su pérdida y manda el ITM), la app busca en el perfil todos los obstáculos y
+combina los dos que manda la norma. Se calcula igual en el enlace A–B y en cada salto o tramo del repetidor; la cobertura y
+los ejercicios siguen con el obstáculo principal (sus resultados no cambian).
+
+| Qué | Cómo | Norma o criterio |
+|---|---|---|
+| Obstáculos | Cada grupo de puntos seguidos del perfil con ν > −0,78 respecto a la línea A–B (relieve + curvatura con la k de *Datos*) es un obstáculo, con la cima en su punto de mayor ν | Criterio de la app (la misma idea que la § 4.4 de la P.526-16 para los puntos consecutivos de una obstrucción) |
+| Un obstáculo | J = J(ν), ec. (26) y (31): **idéntico** a las versiones anteriores | UIT-R P.526-16 § 4.1 |
+| Dos o más | Principal M: el de mayor h/r; secundario: de los demás, el de mayor ν' sobre su subtrayecto (A–M o M–B). J = L₁ + L₂ − T_c, con T_c = [12 − 20·log(2/(1 − α/π))]·(q/p)^(2p) | **Norma**: UIT-R P.526-16 § 4.3, fig. 12, ec. (41)–(43), **limitada a dos filos** (aprobado el 09-12-2026). Elegir el secundario como Deygout: criterio de la app |
+| Más de dos | No entran en el cálculo: se marcan en gris en el perfil y el veredicto lo dice | La norma combina como máximo dos filos |
+| Casos límite | Si el secundario no corta la línea A–B (q ≤ 0), no se resta T_c; la pérdida de los dos filos no baja de la del principal solo | Criterios de la app (la ec. 41 está pensada para dos filos que obstruyen) |
+| Comparación (didáctica, no entra en el margen) | Epstein–Peterson con L_c (ec. 39–40, válida si L₁ y L₂ > 15 dB), Deygout sin corrección (L₁ + L₂) y Bullington (§ 4.5.1, ec. 49–57) con su corrección 10 + 0,02·d y sin ella | Tendencias: NTIA TR-26-580 (DeMinco, McKenna y Johnk, 2025): Deygout sobrestima, Epstein–Peterson subestima y Bullington es el más optimista |
+
+La corrección «10 + 0,04·D» de un Deygout de tres filos era de la P.526-11 (2009, § 4.4.2, ec. 51) y la UIT la retiró en la
+P.526-12; la P.526-16 vigente usa, para el método general, Bullington con 10 + 0,02·d. En *Cálculos* se ven cada obstáculo
+(distancias a A y a B, h, ν y J), el secundario, T_c y el total, y la tabla de métodos; en la vista básica, solo el número de
+obstáculos y la pérdida total. El perfil, el PDF y el DXF marcan el obstáculo secundario y la recta de su subtrayecto.
 
 ---
 

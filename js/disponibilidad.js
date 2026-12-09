@@ -98,10 +98,12 @@ export function calcularDisponibilidad(o) {
     Object.assign(mp, r);
     mp.pwMes = Math.min(r.pw, 100);
     mp.pAnual = anualDesdePeorMes(mp.pwMes);
+    const n0 = avisos.length;
     if (dKm < 7.5 || dKm > 300) avisos.push(`La ec. (7) de la P.530 se ajustó con trayectos de 7,5 a 300 km; este mide ${dKm.toFixed(1).replace('.', ',')} km.`);
     if (fGHz < mp.fmin) avisos.push(`Por debajo de unos ${mp.fmin.toFixed(2).replace('.', ',')} GHz (15/d, ec. 10) el método de multitrayecto no es fiable para este trayecto.`);
     if (fGHz > 45) avisos.push('La ec. (7) se considera válida hasta unos 45 GHz.');
     if (mp.hc < 26 || mp.hc > 1180) avisos.push(`El despeje medio hc = ${mp.hc.toFixed(0)} m queda fuera del intervalo de ajuste de la ec. (7) (26–1 180 m).`);
+    mp.avisos = avisos.slice(n0);   // 1.7.6: los del multitrayecto por separado (repetidor pasivo)
   } else {
     mp.pwMes = 0; mp.pAnual = 0;
   }
