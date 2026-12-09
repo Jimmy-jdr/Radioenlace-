@@ -20,7 +20,9 @@ y la **1.7.6**, el **repetidor pasivo** de dos antenas espalda con espalda (apar
 La **1.7.7** añade la **difracción de varios obstáculos** de la UIT-R P.526-16 (apartado 22) y las **exportaciones con el
 repetidor** (informe y perfil CSV, PDF, DXF y KML con R; apartado 20). La **1.7.8** añade la **búsqueda automática de la
 posición de R** (apartado 23) y la **1.7.9**, los **niveles 12 y 13 de ejercicios**, con repetidor (apartado 11), y las
-respuestas de Radiolín sobre el repetidor y los «cinco nueves».
+respuestas de Radiolín sobre el repetidor y los «cinco nueves». La **1.8.0** cierra el plan del repetidor con la
+**3.ª edición del manual** (capítulo 7 «Enlace con repetidor», objetivo de disponibilidad, difracción de dos obstáculos,
+proyecto en archivo y niveles 12 y 13).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -65,7 +67,7 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/ejemplos.js` | Los dos ejemplos (aquí puedes añadir más) |
 | `js/app.js` | Une todas las piezas |
 | `manifest.webmanifest`, `sw.js`, `iconos/` | Lo que la hace instalable y usable sin conexión |
-| `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4, 2.ª edición desde la 1.6.0, 65 páginas), que se descarga desde la pestaña *Descargas* |
+| `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4; 3.ª edición desde la 1.8.0, 94 páginas; 2.ª edición de la 1.6.0 a la 1.7.9), que se descarga desde la pestaña *Descargas* |
 | `js/radiolin.js`, `js/asistente/motor.js`, `js/asistente/interfaz.js`, `js/asistente/contexto.js`, `css/asistente.css`, `js/radiolin.config.js`, `datos/radiolin.json`, `iconos/radiolin*.svg` | Radiolín, el asistente sin conexión (motor desde la 1.6.2; botón y panel desde la 1.6.3; contexto, último aviso y bloqueo del modo ejercicio desde la 1.6.4; arranque y eventos desde la 1.7.0). Textos, sugerencias y sinónimos, en `radiolin.config.js`. La base `radiolin.json` la genera `herramientas/asistente/generar_kb.py` del kit: no se edita a mano |
 | `js/novedades.js` | Aviso de novedades al abrir la app actualizada (desde la 1.7.0): se ve una sola vez y no en una instalación nueva |
 | `js/objetivo.js` | Objetivo de disponibilidad (desde la 1.7.2): tiempo de corte admitido, veredicto frente a la P.530, margen necesario y objetivos de la UIT-R F.1703 |
@@ -739,7 +741,8 @@ el enlace directo A–B y la nota de *Datos* lo dice).
 - **Antenas**: la tarjeta *Antenas* muestra también las dos de R, con diagrama y apuntamiento; A y B apuntan a R. La
   antena B girada 90° es la del 2.º salto.
 - **Compartir**: el enlace y el QR llevan R (solo si está activo) y el objetivo de disponibilidad (si no es el de por
-  defecto). Los ejercicios aleatorios y de cobertura no llevan repetidor.
+  defecto). Los ejercicios aleatorios y de cobertura no llevan repetidor, salvo los niveles 12 y 13 (desde la 1.7.9), que
+  lo ponen en la recta A–B.
 - **Exportaciones con R (desde la 1.7.7, R8)**, con el criterio de cada exportación sin repetidor:
   - **Informe CSV**: la cabecera del enlace (A → R → B, tipo, longitud A–R–B y posición de R); cada salto (o tramo) con sus
     apartados de siempre y su nombre delante («Salto 1 (A → R) · …»; en ese bloque, «A» y «B» son los extremos del salto);

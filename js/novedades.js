@@ -13,6 +13,13 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.8.0',
+    puntos: [
+      'Manual de uso, 3.ª edición (Descargas › Manual de uso): capítulo nuevo «Enlace con repetidor» (activo, pasivo, búsqueda de R y descargas), objetivo de disponibilidad, difracción de dos obstáculos, proyecto en archivo y niveles 12 y 13, con ejemplos resueltos sacados de la app.',
+      'Radiolín conoce los apartados nuevos del manual y te los propone cuando no encuentra una respuesta.',
+    ],
+  },
+  {
     version: '1.7.9',
     puntos: [
       'Ejercicios con repetidor: el nivel 12 (también en la vista básica) plantea un enlace que la curvatura de la Tierra tapa y pide el presupuesto de los dos saltos de un repetidor activo; el nivel 13 (vista completa) pide la disponibilidad de los dos saltos y si se cumple el 99,999 %.',

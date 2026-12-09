@@ -134,7 +134,7 @@ for (const q of ['receta de paella', 'quién ganó la liga', 'capital de francia
   ok('Vista completa: no ofrece las entradas propias de la vista básica', completa.length === 0);
   const prohibidos = new Set(cfg.manualSoloCompleta);
   const ofrecidos = AP.flatMap((a) => M.manualCercano(a.titulo, basica)).filter((a) => prohibidos.has(a.id));
-  ok('Vista básica: no ofrece los apartados del manual solo de la vista completa (5.4, 5.6, 5.7, anexos A y D)', ofrecidos.length === 0 && M.manualCercano('Longley–Rice (ITM)', { vista: 'completa' }).some((a) => a.id === 'c5-4'));
+  ok('Vista básica: no ofrece los apartados del manual solo de la vista completa (5.4, 5.6, 5.7, 7.4, anexos A y D)', ofrecidos.length === 0 && M.manualCercano('Longley–Rice (ITM)', { vista: 'completa' }).some((a) => a.id === 'c5-4'));
 }
 
 // ---------------------------------------------------------------- Modo ejercicio (principio 6)

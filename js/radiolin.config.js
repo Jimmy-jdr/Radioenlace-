@@ -95,7 +95,8 @@ export default {
   },
 
   // Apartados del manual que solo tratan de la vista completa (no se ofrecen en la vista básica)
-  manualSoloCompleta: ['c5-4', 'c5-6', 'c5-7', 'anexo-a', 'anexo-d'],
+  // (1.8.0: también el 7.4, «Repetidor pasivo», que solo está en la vista completa)
+  manualSoloCompleta: ['c5-4', 'c5-6', 'c5-7', 'c7-4', 'anexo-a', 'anexo-d'],
 
   // Umbrales de confianza (cobertura de la pregunta, de 0 a 1, y puntuación mínima)
   umbrales: { respuesta: 0.7, sugerencia: 0.5, empate: 0.85, minimo: 1.5, manual: 0.5 },
