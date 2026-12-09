@@ -13,6 +13,12 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.8.1',
+    puntos: [
+      'Planos (Descargas › Planos): exageración vertical «Automática», que elige la escala vertical para que el perfil llene el dibujo (por ejemplo, un salto llano de 32 km en A4 sale a V 1:1.000, ×200), y también ×50 y ×100. Por defecto sigue siendo ×10; si el perfil va a quedar muy bajo, la app sugiere la automática.',
+    ],
+  },
+  {
     version: '1.8.0',
     puntos: [
       'Manual de uso, 3.ª edición (Descargas › Manual de uso): capítulo nuevo «Enlace con repetidor» (activo, pasivo, búsqueda de R y descargas), objetivo de disponibilidad, difracción de dos obstáculos, proyecto en archivo y niveles 12 y 13, con ejemplos resueltos sacados de la app.',

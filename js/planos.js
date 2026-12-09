@@ -279,8 +279,12 @@ function perfilDXF(d, c, { x0 = 0, suf = '', Y, th, etq = ['A', 'B'], nombres = 
   }
 }
 
-export function generarDXFPerfil(c, exag = 10) {
+// Versión 1.8.1: con la exageración 'auto', la misma que tendría el plano PDF del papel elegido (con R, la menor de los dos
+// saltos, porque el DXF los dibuja seguidos con una sola exageración)
+const exagDXF = (ans, exag, formato) => (exag === 'auto' ? Math.min(...ans.map((an) => escalasPerfil({ an }, { formato, exag }).exag)) : +exag || 10);
+export function generarDXFPerfil(c, exag = 10, formato = 'A4') {
   const an = c.an, D = an.D;
+  exag = exagDXF([an], exag, formato);
   const d = new DXF();
   const Y = (z) => z * exag;
   const [zmin, zmax] = rangoPerfilDXF([an]);
@@ -296,7 +300,7 @@ export function generarDXFPerfil(c, exag = 10) {
   let y = Y(z1) + th * 10;
   d.texto('TEXTOS', 0, y, th * 2, `Perfil longitudinal del radioenlace ${c.a.nombre || 'A'} – ${c.b.nombre || 'B'}`);
   y -= th * 2.4;
-  d.texto('TEXTOS', 0, y, th, `Unidades: metros. Eje X: distancia desde A. Eje Y: cota × ${exag} (exageración vertical ×${exag}). k = ${n(c.e.k, 3)}. Relieve: ${c.perfil.fuente.nombre}, ${c.perfil.fuente.resolucion}.`);
+  d.texto('TEXTOS', 0, y, th, `Unidades: metros. Eje X: distancia desde A. Eje Y: cota × ${textoExag(exag)} (exageración vertical ×${textoExag(exag)}). k = ${n(c.e.k, 3)}. Relieve: ${c.perfil.fuente.nombre}, ${c.perfil.fuente.resolucion}.`);
   y -= th * 1.6;
   d.texto('TEXTOS', 0, y, th, `Generado con ${FIRMA} · ${AUTOR} · ${LICENCIA} · ${REGISTRO}`);
   const res = resumenPlano(c);
@@ -309,8 +313,9 @@ export function generarDXFPerfil(c, exag = 10) {
 
 // Versión 1.7.7 (R8): perfil de los dos saltos o tramos del repetidor, uno detrás de otro; cada salto en sus capas
 // (TERRENO_S1, TERRENO_S2…). El eje X es la distancia desde A por el recorrido A–R–B; en R hay dos antenas.
-export function generarDXFPerfilRepetidor(cr, exag = 10) {
+export function generarDXFPerfilRepetidor(cr, exag = 10, formato = 'A4') {
   const ss = cr.saltos, D1 = ss[0].an.D, Dt = D1 + ss[1].an.D;
+  exag = exagDXF(ss.map((x) => x.an), exag, formato);
   const d = new DXF();
   for (const suf of ['_S1', '_S2']) d.capas.push(...CAPAS_SALTO.map((k) => [k + suf, (CAPAS.find((c) => c[0] === k) || [0, 7])[1], (CAPAS.find((c) => c[0] === k) || [0, 0, 'CONTINUOUS'])[2]]));
   const Y = (z) => z * exag;
@@ -325,7 +330,7 @@ export function generarDXFPerfilRepetidor(cr, exag = 10) {
   let y = Y(z1) + th * 10;
   d.texto('TEXTOS', 0, y, th * 2, `Perfil longitudinal del radioenlace ${cr.a.nombre || 'A'} – ${cr.r.nombre || 'R'} – ${cr.b.nombre || 'B'} (repetidor ${cr.tipo})`);
   y -= th * 2.4;
-  d.texto('TEXTOS', 0, y, th, `Unidades: metros. Eje X: distancia desde A por el recorrido A–R–B (${nom} 1 de 0 a ${n(D1 / 1000, 3)} km; ${nom} 2 hasta ${n(Dt / 1000, 3)} km). Eje Y: cota × ${exag}. k = ${n(ss[0].e.k, 3)}. Capas _S1 y _S2: cada ${nom}.`);
+  d.texto('TEXTOS', 0, y, th, `Unidades: metros. Eje X: distancia desde A por el recorrido A–R–B (${nom} 1 de 0 a ${n(D1 / 1000, 3)} km; ${nom} 2 hasta ${n(Dt / 1000, 3)} km). Eje Y: cota × ${textoExag(exag)}. k = ${n(ss[0].e.k, 3)}. Capas _S1 y _S2: cada ${nom}.`);
   y -= th * 1.6;
   d.texto('TEXTOS', 0, y, th, `Relieve: ${ss[0].perfil.fuente.nombre}, ${ss[0].perfil.fuente.resolucion}. Generado con ${FIRMA} · ${AUTOR} · ${LICENCIA} · ${REGISTRO}`);
   // Resultados: cada salto en su mitad y, debajo, el enlace
@@ -553,7 +558,35 @@ function dibujarRotulos(L, rotulos) {
 }
 
 const ESCALAS = [500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000, 1000000, 2000000];
+// Versión 1.8.1: la escala vertical automática puede ser más grande que 1:500 (perfiles cortos y llanos)
+const ESCALAS_V = [100, 200, 250, ...ESCALAS];
 const FORMATOS = { A4: [297, 210], A3: [420, 297] };
+export const EXAGERACIONES = [1, 5, 10, 20, 50, 100];   // fijas; además, 'auto'
+export const OCUPA_MIN = 0.25;   // criterio de la app: por debajo, la app sugiere la exageración automática
+const OCUPA_AUTO = 0.8;          // criterio de la app: la automática deja arriba un 20 % para los rótulos
+// Exageración para los textos: entera o con un decimal (2,5)
+export const textoExag = (x) => (Number.isInteger(x) ? String(x) : n(x, 1));
+
+// Versión 1.8.1: escalas del perfil de la lámina PDF (las mismas cuentas que laminaPDF).
+//  · Exageración fija (×1 … ×100): la horizontal es la mayor escala normalizada con la que caben a la vez el salto y su
+//    desnivel exagerado, y la vertical, la horizontal entre la exageración (como hasta la 1.8.0).
+//  · 'auto' (criterio de la app): la horizontal es la mayor con la que caben el salto y el desnivel sin exagerar, y la
+//    vertical, la mayor escala normalizada (1:100 … 1:2.000.000) con la que el desnivel ocupa como mucho el 80 % de la
+//    altura (el resto, para los rótulos); la exageración es H/V (≥ 1).
+// ocupa: fracción de la altura del dibujo que ocupan los datos (relieve, Fresnel y antenas, con un 15 % de holgura).
+export function escalasPerfil(c, { formato = 'A4', exag = 10 } = {}) {
+  const [W, H] = FORMATOS[formato] || FORMATOS.A4;
+  const m = 10, bandaInf = formato === 'A3' ? 78 : 62;
+  const pw = W - 2 * m - 30, ph = H - 2 * m - bandaInf - 30;
+  const P = c.an.puntos, D = c.an.D;
+  let zmin = Infinity, zmax = -Infinity;
+  for (const p of P) { if (p.zEf != null) { zmin = Math.min(zmin, p.z, p.zEf); zmax = Math.max(zmax, p.zEf); } zmin = Math.min(zmin, p.los - p.r1); zmax = Math.max(zmax, p.los + p.r1); }
+  const rangoDatos = Math.max(zmax - zmin, 1) * 1.15;
+  const auto = exag === 'auto', x0 = auto ? 1 : (+exag || 10);
+  const eh = ESCALAS.find((e) => (D * 1000) / e <= pw && (rangoDatos * 1000 * x0) / e <= ph) || ESCALAS[ESCALAS.length - 1];
+  const ev = auto ? (ESCALAS_V.find((e) => e <= eh && (rangoDatos * 1000) / e <= OCUPA_AUTO * ph) || eh) : eh / x0;
+  return { eh, ev, exag: eh / ev, auto, pw, ph, zmin, zmax, rangoDatos, ocupa: (rangoDatos * 1000) / ev / ph };
+}
 
 function laminaPDF(c, { formato = 'A4', exag = 10, fecha = new Date() } = {}) {
   const [W, H] = FORMATOS[formato] || FORMATOS.A4;
@@ -568,13 +601,10 @@ function laminaPDF(c, { formato = 'A4', exag = 10, fecha = new Date() } = {}) {
   L.texto(m + 4, m + 8, recortar(c.titulo ? `Perfil longitudinal del ${c.titulo}` : `Perfil longitudinal del radioenlace ${c.a.nombre || 'A'} – ${c.b.nombre || 'B'}`, 13 * s, W - 2 * m - 8), 13 * s, { negrita: true });
   // ---------- Zona del perfil ----------
   const bandaInf = (formato === 'A3' ? 78 : 62);
-  const px0 = m + 20, py0 = m + 16, pw = W - 2 * m - 30, ph = H - 2 * m - bandaInf - 30;
-  let zmin = Infinity, zmax = -Infinity;
-  for (const p of P) { if (p.zEf != null) { zmin = Math.min(zmin, p.z, p.zEf); zmax = Math.max(zmax, p.zEf); } zmin = Math.min(zmin, p.los - p.r1); zmax = Math.max(zmax, p.los + p.r1); }
-  const rangoDatos = Math.max(zmax - zmin, 1) * 1.15;
-  // Escala horizontal normalizada que permite dibujar el perfil completo a escala real
-  const eh = ESCALAS.find((e) => (D * 1000) / e <= pw && (rangoDatos * 1000 * exag) / e <= ph) || ESCALAS[ESCALAS.length - 1];
-  const ev = eh / exag;
+  const px0 = m + 20, py0 = m + 16;
+  // Escalas normalizadas que permiten dibujar el perfil completo a escala real (versión 1.8.1: escalasPerfil, con 'auto')
+  const ep = escalasPerfil(c, { formato, exag });
+  const { pw, ph, zmin, rangoDatos, eh, ev } = ep, tx = textoExag(ep.exag);
   // El eje vertical ocupa toda la altura disponible; el relieve queda en el tercio inferior
   // (con poca exageración se limita a 4 veces el desnivel para no dibujar kilómetros de cielo)
   const rangoTotal = Math.min((ph * ev) / 1000, rangoDatos * 4);
@@ -594,8 +624,9 @@ function laminaPDF(c, { formato = 'A4', exag = 10, fecha = new Date() } = {}) {
   for (const v of mz.valores) L.linea(px0, Y(v), px0 + anchoDib, Y(v));
   for (const k of mx.valores) L.linea(X(k * 1000), Y(zb), X(k * 1000), Y(zt));
   L.color(60, 70, 78);
-  for (const v of mz.valores) L.texto(px0 - 2, Y(v) + 1, `${miles(v)}`, 7 * s, { alin: 'd' });
-  for (const k of mx.valores) L.texto(X(k * 1000), Y(zb) + 4.5, n(k, Number.isInteger(mx.paso) ? 0 : 1), 7 * s, { alin: 'c' });
+  for (const v of mz.valores) L.texto(px0 - 2, Y(v) + 1, Number.isInteger(mz.paso) ? miles(v) : n(v, 1), 7 * s, { alin: 'd' });   // 1.8.1: paso de 2,5 m
+  const dx = [0, 1, 2, 3].find((d) => Math.abs(Math.round(mx.paso * 10 ** d) - mx.paso * 10 ** d) < 1e-9) ?? 3;   // 1.8.1: con paso de 0,25 km, «0,25» (antes «0,3»)
+  for (const k of mx.valores) L.texto(X(k * 1000), Y(zb) + 4.5, n(k, dx), 7 * s, { alin: 'c' });
   L.texto(px0 + anchoDib, Y(zb) + 9, `distancia desde ${eA} (km)`, 7 * s, { alin: 'd' });
   L.texto(px0 - 13, Y(zb) - 2, 'cota (m)', 7 * s, { giro: 90 });
   // Fresnel (relleno) y relieve
@@ -634,7 +665,7 @@ function laminaPDF(c, { formato = 'A4', exag = 10, fecha = new Date() } = {}) {
     L.grosor(0.4).circulo(X(sec.x), Y(sec.y), 1.3);
   }
   // Escalas
-  L.color(20, 33, 42, true).texto(px0, py0 - 2, `Escala horizontal 1:${miles(eh)} · Escala vertical 1:${miles(ev)} · Exageración vertical ×${exag} · k = ${n(c.e.k, 3)}`, 8 * s);
+  L.color(20, 33, 42, true).texto(px0, py0 - 2, `Escala horizontal 1:${miles(eh)} · Escala vertical 1:${miles(ev)} · Exageración vertical ×${tx}${ep.auto ? ' (automática)' : ''} · k = ${n(c.e.k, 3)}`, 8 * s);
   // Barra de escala horizontal
   const barraM = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000].find((v) => (v * 1000) / eh >= 25) || 50000;
   const bx = px0 + pw - (barraM * 1000) / eh - 2, by = py0 + 4;
@@ -705,7 +736,7 @@ function laminaPDF(c, { formato = 'A4', exag = 10, fecha = new Date() } = {}) {
     ['Proyecto', 'Radioenlace punto a punto'],
     ['Enlace', c.enlace || `${c.a.nombre || 'A'} – ${c.b.nombre || 'B'}`],
     ['Plano', c.plano || 'Perfil longitudinal y planta'],
-    ['Escalas', `H 1:${miles(eh)} · V 1:${miles(ev)} (×${exag})`],
+    ['Escalas', `H 1:${miles(eh)} · V 1:${miles(ev)} (×${tx})`],
     ['Formato', `${formato} apaisado · imprimir al 100 %`],
     ['Relieve', `${c.perfil.fuente.nombre.split(' (')[0]} · ${c.perfil.fuente.resolucion.split(/,\s/)[0]}`],
     ['Fecha', fecha.toLocaleDateString('es-ES')],

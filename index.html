@@ -682,8 +682,9 @@
         <div class="campo"><label for="pl-formato">Tamaño del papel (PDF)</label>
           <select id="pl-formato"><option value="A4">A4 apaisado</option><option value="A3">A3 apaisado</option></select></div>
         <div class="campo"><label for="pl-exag">Exageración vertical del perfil</label>
-          <select id="pl-exag"><option value="1">×1 · sin exagerar</option><option value="5">×5</option><option value="10">×10</option><option value="20">×20</option></select></div>
+          <select id="pl-exag"><option value="1">×1 · sin exagerar</option><option value="5">×5</option><option value="10">×10</option><option value="20">×20</option><option value="50">×50</option><option value="100">×100</option><option value="auto">Automática · llena el dibujo</option></select></div>
       </div>
+      <p id="pl-aviso" class="aviso-plano" role="status" hidden></p>
       <div class="botones-exportar solo-revelado">
         <button type="button" id="btn-pdf" class="boton">Plano PDF</button>
         <button type="button" id="btn-dxf-perfil" class="boton secundario">Perfil DXF (CAD)</button>
@@ -692,7 +693,8 @@
       </div>
       <ul class="lista-nota">
         <li><b>PDF</b>: perfil a escala normalizada con cajetín, resultados y croquis de planta. Imprímelo al 100 % (sin «ajustar a la página») para que las escalas sean exactas.</li>
-        <li><b>Perfil DXF</b>: en metros, por capas (terreno, línea de visión, Fresnel, 60 %, antenas…), con la exageración elegida. Se abre con AutoCAD, LibreCAD, QCAD o FreeCAD.</li>
+        <li><b>Exageración «Automática»</b> (desde la 1.8.1): la escala vertical es la mayor escala normalizada con la que el perfil cabe en el dibujo; la exageración que resulta se indica en el plano. Útil en saltos llanos o largos, que con ×10 o ×20 quedan muy bajos.</li>
+        <li><b>Perfil DXF</b>: en metros, por capas (terreno, línea de visión, Fresnel, 60 %, antenas…), con la exageración elegida (la automática, la del PDF del papel elegido). Se abre con AutoCAD, LibreCAD, QCAD o FreeCAD.</li>
         <li><b>Planta DXF</b>: coordenadas UTM ETRS89 reales, así se superpone a la cartografía del IGN o a QGIS.</li>
         <li><b>KML</b>: emplazamientos, línea del enlace y punto crítico para Google Earth.</li>
         <li><b>Con repetidor R</b> (desde la 1.7.7): el PDF tiene una lámina por salto (o tramo), con la planta A–R–B; el perfil DXF lleva los dos saltos seguidos (capas _S1 y _S2), y la planta DXF y el KML, A, R y B.</li>
@@ -740,7 +742,7 @@
     <article class="tarjeta acerca">
       <div class="acerca-cab">
         <img src="iconos/icono-192.png" alt="" width="64" height="64">
-        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.8.0</span> · planificador didáctico de radioenlaces punto a punto</p></div>
+        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.8.1</span> · planificador didáctico de radioenlaces punto a punto</p></div>
       </div>
       <p>Radioenlace PtP sirve para diseñar y comprobar un radioenlace entre dos puntos: se colocan las antenas en el mapa, la app descarga el relieve real del terreno y calcula si la señal llega, con cuánto margen y durante qué parte del año. Funciona en el móvil y en el ordenador, se puede instalar y trabaja sin conexión.</p>
       <h3>Para quién es</h3>
@@ -769,14 +771,14 @@
       <h3>Privacidad</h3>
       <p>Los enlaces que diseñas se guardan solo en este dispositivo y, si quieres, en un archivo de proyecto que guardas tú donde elijas (pestaña Descargas). La app cuenta las visitas y el uso de sus funciones de forma anónima y sin cookies (GoatCounter); nunca envía los datos de los enlaces ni los nombres de los alumnos.</p>
       <h3>Autor, licencia y contacto</h3>
-      <p class="autoria">© 2026 Jaime Díaz Rodríguez (<a href="https://github.com/Jimmy-jdr" target="_blank" rel="noopener">Jimmy-jdr</a>). Publicada bajo licencia <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">Creative Commons Reconocimiento-NoComercial-SinObraDerivada 4.0 Internacional (CC BY-NC-ND 4.0)</a>: puedes compartirla citando al autor, sin fines comerciales y sin modificarla. Registrada en Safe Creative con el código <a id="pie-registro" href="https://www.safecreative.org/work/2612047844882" target="_blank" rel="noopener">2612047844882</a>.</p>
+      <p class="autoria">© 2026 Jaime Díaz Rodríguez (<a href="https://github.com/Jimmy-jdr" target="_blank" rel="noopener">Jimmy-jdr</a>). Publicada bajo licencia <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">Creative Commons Reconocimiento-NoComercial-SinObraDerivada 4.0 Internacional (CC BY-NC-ND 4.0)</a>: puedes compartirla citando al autor, sin fines comerciales y sin modificarla. Registrada en Safe Creative con el código <a id="pie-registro" href="https://www.safecreative.org/work/2612097894400" target="_blank" rel="noopener">2612097894400</a>.</p>
       <p>Sugerencias, errores o dudas: <a id="acerca-correo" href="mailto:jimmy.jdr112@gmail.com?subject=Radioenlace%20PtP">jimmy.jdr112@gmail.com</a></p>
     </article>
   </section>
   </main>
 
   <footer class="pie">
-    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.8.0</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
+    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.8.1</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
   </footer>
 </div>
 

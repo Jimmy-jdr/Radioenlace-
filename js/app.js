@@ -12,7 +12,7 @@ import { GraficoPerfil } from './perfil.js';
 import { construirPasos } from './explicacion.js';
 import { EJEMPLOS } from './ejemplos.js';
 import { filasInforme, filasPerfil, filasInformeRepetidor, filasPerfilRepetidor, aCSV, nombreArchivo, descargar } from './informe.js';
-import { generarPDF, generarDXFPerfil, generarDXFPlanta, generarKML, nombrePlano, generarPDFRepetidor, generarDXFPerfilRepetidor, generarDXFPlantaRepetidor, generarKMLRepetidor } from './planos.js';
+import { generarPDF, generarDXFPerfil, generarDXFPlanta, generarKML, nombrePlano, generarPDFRepetidor, generarDXFPerfilRepetidor, generarDXFPlantaRepetidor, generarKMLRepetidor, EXAGERACIONES, OCUPA_MIN, escalasPerfil, textoExag } from './planos.js';
 import { evaluarEnlace } from './veredicto.js';
 import { FUENTES_BIBLIO } from './fuentes.js';
 import { iniciarCobertura } from './cobertura-ui.js';
@@ -186,7 +186,8 @@ function validar(s) {
   if (!r.generado) delete r.generado;
   if (!r.ejcob) delete r.ejcob;
   if (!['A4', 'A3'].includes(r.plano.formato)) r.plano.formato = 'A4';
-  if (![1, 5, 10, 20].includes(+r.plano.exag)) r.plano.exag = 10;
+  // (1.8.1: ×50, ×100 y 'auto'; los valores guardados por versiones anteriores siguen valiendo)
+  r.plano.exag = r.plano.exag === 'auto' ? 'auto' : EXAGERACIONES.includes(+r.plano.exag) ? +r.plano.exag : 10;
   if (!MODELOS.some((m) => m.id === r.modelo && m.disponible)) r.modelo = 'espacio-libre';
   r.itm = parametrosITM(s.itm);
   r.cobertura = normalizarCobertura(s.cobertura);
@@ -921,6 +922,7 @@ function recalcular() {
     cap?.pintar(capR);
     ultimoContexto = { ...base, an: null, dif: null, perfil: null, cap: capR, pasos: pasosVista(construirPasos({ ...base, an: null }, f).concat(pasosCapacidad(capR, f))) };
     ej?.alRecalcular();
+    avisoPlano();
     return; // el perfil llegará al terminar la descarga en curso
   }
 
@@ -953,6 +955,7 @@ function recalcular() {
   ultimoContexto = { ...ctx, perfil, pasos };
   pintarComprobacion();
   ej?.alRecalcular();
+  avisoPlano();
 }
 
 // ---------------------------------------------------------------------
@@ -1070,6 +1073,7 @@ function recalcularRep() {
     an: hs.an, dif: hs.dif, alt: hs.alt, disp: hs.disp, obj: c.objetivo, cap: capR, perfil: perfilesR[v - 1], rep: c, saltos: h, pasos,
     pasosEnlace: comb };   // versión 1.7.7 (R8): los pasos de la combinación, para el informe CSV
   ej?.alRecalcular();
+  avisoPlano();
 }
 
 // Elementos de la interfaz que solo se ven con el repetidor; con él, nombres de los extremos del salto que se ve
@@ -1705,8 +1709,9 @@ $('#btn-csv-perfil').addEventListener('click', () => { if (listoParaExportar(tru
 // Versión 1.7.7 (R8): con el repetidor, cada formato con R (cr: contextoRepetidor())
 const PLANOS = {
   pdf: { evento: 'descarga-pdf', tipo: 'plano', ext: 'pdf', mime: 'application/pdf', texto: 'Plano PDF',
-    crear: (c, cr) => (cr ? generarPDFRepetidor(cr, { formato: estado.plano.formato, exag: +estado.plano.exag }) : generarPDF(c, { formato: estado.plano.formato, exag: +estado.plano.exag })) },
-  'dxf-perfil': { evento: 'descarga-dxf-perfil', tipo: 'perfil', ext: 'dxf', mime: 'application/dxf', texto: 'Perfil DXF', crear: (c, cr) => (cr ? generarDXFPerfilRepetidor(cr, +estado.plano.exag) : generarDXFPerfil(c, +estado.plano.exag)) },
+    crear: (c, cr) => (cr ? generarPDFRepetidor(cr, { formato: estado.plano.formato, exag: estado.plano.exag }) : generarPDF(c, { formato: estado.plano.formato, exag: estado.plano.exag })) },
+  'dxf-perfil': { evento: 'descarga-dxf-perfil', tipo: 'perfil', ext: 'dxf', mime: 'application/dxf', texto: 'Perfil DXF',
+    crear: (c, cr) => (cr ? generarDXFPerfilRepetidor(cr, estado.plano.exag, estado.plano.formato) : generarDXFPerfil(c, estado.plano.exag, estado.plano.formato)) },
   'dxf-planta': { evento: 'descarga-dxf-planta', tipo: 'planta_UTM', ext: 'dxf', mime: 'application/dxf', texto: 'Planta DXF', crear: (c, cr) => (cr ? generarDXFPlantaRepetidor(cr) : generarDXFPlanta(c)) },
   kml: { evento: 'descarga-kml', tipo: 'enlace', ext: 'kml', mime: 'application/vnd.google-earth.kml+xml', texto: 'KML', crear: (c, cr) => (cr ? generarKMLRepetidor(cr) : generarKML(c)) },
 };
@@ -1723,8 +1728,26 @@ async function exportarPlano(id) {
   }
 }
 for (const id of Object.keys(PLANOS)) $(`#btn-${id}`).addEventListener('click', () => exportarPlano(id));
-$('#pl-formato').addEventListener('change', (e) => { estado.plano.formato = e.target.value; guardar(); });
-$('#pl-exag').addEventListener('change', (e) => { estado.plano.exag = +e.target.value; guardar(); });
+$('#pl-formato').addEventListener('change', (e) => { estado.plano.formato = e.target.value; guardar(); avisoPlano(); });
+$('#pl-exag').addEventListener('change', (e) => { estado.plano.exag = e.target.value === 'auto' ? 'auto' : +e.target.value; guardar(); avisoPlano(); });
+// Versión 1.8.1: con una exageración fija, si el perfil va a ocupar menos de la cuarta parte de la altura del dibujo
+// (criterio de la app, OCUPA_MIN), se sugiere la automática. Con R, el salto que peor queda.
+function avisoPlano() {
+  const el = $('#pl-aviso'), c = ultimoContexto;
+  const ans = !c ? [] : c.saltos ? c.saltos.map((x) => x.an) : [c.an];
+  let txt = '';
+  if (estado.plano.exag !== 'auto' && ans.length && ans.every(Boolean)) {
+    const op = { formato: estado.plano.formato, exag: estado.plano.exag };
+    const fija = ans.map((an) => escalasPerfil({ an }, op)), auto = ans.map((an) => escalasPerfil({ an }, { ...op, exag: 'auto' }));
+    const i = fija.reduce((k, x, j) => (x.ocupa < fija[k].ocupa ? j : k), 0);
+    if (fija[i].ocupa < OCUPA_MIN && auto[i].ocupa > fija[i].ocupa * 1.5) {
+      txt = `Con ×${textoExag(fija[i].exag)}, el perfil${ans.length > 1 ? ` del ${c.rep?.tipo === 'pasivo' ? 'tramo' : 'salto'} ${i + 1}` : ''} ocupará solo el ${Math.max(1, Math.round(fija[i].ocupa * 100))} % de la altura del dibujo. `
+        + `Elige «Automática» para que lo llene (en ${estado.plano.formato}, V 1:${String(auto[i].ev).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} y ×${textoExag(auto[i].exag)}).`;
+    }
+  }
+  el.textContent = txt;
+  el.hidden = !txt;
+}
 
 // ---------------------------------------------------------------------
 // Modo ejercicio: se ocultan los resultados hasta pulsar «Comprobar»

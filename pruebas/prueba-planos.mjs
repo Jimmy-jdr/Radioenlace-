@@ -4,7 +4,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import * as R from '../js/radio.js';
 import { obtenerModelo } from '../js/modelos.js';
 import { construirPasos } from '../js/explicacion.js';
-import { generarPDF, generarDXFPerfil, generarDXFPlanta, generarKML, nombrePlano } from '../js/planos.js';
+import { generarPDF, generarDXFPerfil, generarDXFPlanta, generarKML, nombrePlano, escalasPerfil, OCUPA_MIN, textoExag } from '../js/planos.js';
 import { filasInforme, aCSV } from '../js/informe.js';
 import { evaluarEnlace } from '../js/veredicto.js';
 import { VERSION, REGISTRO } from '../js/version.js';   // versión y registro vigentes (antes fijos)
@@ -86,6 +86,33 @@ for (const [id, c] of Object.entries(casos)) {
   // Pares código/valor: número de líneas par
   cierto('DXF con pares código/valor completos', dxfP.split('\n').length % 2 === 1 && dxfU.split('\n').length % 2 === 1);
 }
+// Versión 1.8.1: exageración vertical automática del perfil (criterio de la app) y aviso de las fijas
+console.log('\n— Escalas del perfil (1.8.1)');
+const ESC_V = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000, 1000000, 2000000];
+const llano = contexto({ nombre: ['Extremo A', 'Repetidor R'], a: { lat: 40, lon: -4.75 }, b: R.destino({ lat: 40, lon: -4.75 }, 90, 32), loma: 0, fMHz: 5800, ptxW: 0.2, g: 30, h: 35, sens: -80 });
+const fx20 = escalasPerfil(llano, { formato: 'A4', exag: 20 }), fx10 = escalasPerfil(llano, { formato: 'A4', exag: 10 }), au = escalasPerfil(llano, { formato: 'A4', exag: 'auto' });
+cierto(`Llano de 32 km, A4, ×20: H 1:200.000 y V 1:10.000 como en la 1.8.0, y ocupa el ${Math.round(fx20.ocupa * 100)} % (< ${OCUPA_MIN * 100} %: la app sugiere la automática)`, fx20.eh === 200000 && fx20.ev === 10000 && fx20.ocupa < OCUPA_MIN);
+cierto(`Llano de 32 km, A4, automática: H 1:200.000, V 1:1.000 (×200) y ocupa el ${Math.round(au.ocupa * 100)} % (entre el 40 y el 80 %)`, au.eh === 200000 && au.ev === 1000 && au.exag === 200 && au.ocupa > 0.4 && au.ocupa <= 0.8);
+cierto('Exageración fija: V = H / exageración y la H, la de siempre (cabe el salto y el desnivel exagerado)', fx10.ev === fx10.eh / 10 && (llano.an.D * 1000) / fx10.eh <= fx10.pw && fx10.ocupa * 10 <= 10);
+let okAuto = true, okFija = true;
+for (const c of [...Object.values(casos), llano]) for (const formato of ['A4', 'A3']) {
+  const x = escalasPerfil(c, { formato, exag: 'auto' }), i = ESC_V.indexOf(x.ev);
+  // la vertical es normalizada, no más pequeña que la horizontal, ocupa como mucho el 80 % y es la mayor que lo cumple
+  okAuto &&= i >= 0 && x.ev <= x.eh && x.exag >= 1 && x.ocupa <= 0.8 + 1e-12 && (i === 0 || ESC_V[i - 1] > x.eh || (x.rangoDatos * 1000) / ESC_V[i - 1] > 0.8 * x.ph)
+    && (c.an.D * 1000) / x.eh <= x.pw;
+  for (const e of [1, 5, 10, 20, 50, 100]) { const y = escalasPerfil(c, { formato, exag: e }); okFija &&= y.exag === e && y.ocupa <= 1 + 1e-12; }
+}
+cierto('Automática en todos los casos (A4 y A3): vertical normalizada, la mayor con la que ocupa ≤ 80 %, exageración ≥ 1', okAuto);
+cierto('Fijas ×1 a ×100 en todos los casos: la exageración pedida y el perfil cabe', okFija);
+const tAuto = latin1(generarPDF(llano, { formato: 'A4', exag: 'auto', fecha: new Date(2026, 11, 9) }));
+cierto('PDF automático: «Exageración vertical ×200 (automática)» y el cajetín «V 1:1.000 (×200)»', tAuto.includes('Exageraci\\363n vertical x200 \\(autom\\341tica\\)') && tAuto.includes('V 1:1.000 \\(x200\\)'));
+const dAuto = generarDXFPerfil(llano, 'auto', 'A4');
+cierto('DXF automático: la exageración del PDF del papel elegido (×200)', dAuto.includes('cota \\U+00D7 200 (exageraci\\U+00F3n vertical \\U+00D7200)'));
+cierto('Exageración con decimales en los textos («2,5») y entera sin ellos', textoExag(2.5) === '2,5' && textoExag(200) === '200');
+const corto = contexto({ nombre: ['A', 'B'], a: { lat: 40, lon: -4.75 }, b: R.destino({ lat: 40, lon: -4.75 }, 90, 3), loma: 40, fMHz: 5800, ptxW: 0.2, g: 30, h: 20, sens: -80 });
+const tCorto = latin1(generarPDF(corto, { formato: 'A3', exag: 10, fecha: new Date(2026, 11, 9) }));
+cierto('Eje horizontal con paso de 0,25 km rotulado «0,25 · 0,50 · 0,75» (antes «0,3 · 0,5 · 0,8»)', tCorto.includes('(0,25)') && tCorto.includes('(0,75)') && !tCorto.includes('(0,3)'));
+
 console.log('\nNombre de ejemplo:', nombrePlano('plano', 'pdf', casos.obstruido.a, casos.obstruido.b, new Date(2026, 10, 26)));
 console.log(fallos ? `\n${fallos} prueba(s) fallida(s)` : '\nTodas las pruebas de planos superadas');
 process.exit(fallos ? 1 : 0);

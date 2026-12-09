@@ -22,7 +22,8 @@ repetidor** (informe y perfil CSV, PDF, DXF y KML con R; apartado 20). La **1.7.
 posición de R** (apartado 23) y la **1.7.9**, los **niveles 12 y 13 de ejercicios**, con repetidor (apartado 11), y las
 respuestas de Radiolín sobre el repetidor y los «cinco nueves». La **1.8.0** cierra el plan del repetidor con la
 **3.ª edición del manual** (capítulo 7 «Enlace con repetidor», objetivo de disponibilidad, difracción de dos obstáculos,
-proyecto en archivo y niveles 12 y 13).
+proyecto en archivo y niveles 12 y 13). La **1.8.1** lleva el código de Safe Creative de la 1.8.0 y la **exageración
+vertical «Automática»** de los planos.
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -596,6 +597,12 @@ En *Datos*, tarjeta **«Antenas: diagramas de radiación y apuntamiento»**. Par
 - **Planos** (desde la 1.5.6): los resultados del plano PDF y del perfil DXF indican el diagrama y el apuntamiento
   de cada antena, la ganancia hacia el otro extremo, la pérdida por desapuntamiento y el ancho del haz; el croquis de
   planta del PDF, la planta DXF (capa **HAZ**) y el KML dibujan el haz.
+- **Exageración vertical del perfil** (1.8.1): fija (×1, ×5, ×10, ×20, ×50 o ×100; ×10 de partida) o **Automática**.
+  Con una fija, la escala horizontal es la mayor normalizada con la que caben el salto y su desnivel exagerado, y la
+  vertical, la horizontal entre la exageración. La automática (criterio de la app) elige la mayor escala vertical
+  normalizada (1:100 a 1:2.000.000) con la que el perfil ocupa como mucho el 80 % de la altura del dibujo y escribe la
+  exageración que resulta; el perfil DXF usa la del PDF del papel elegido (con R, la menor de los dos saltos). Si con una
+  fija el perfil va a ocupar menos de la cuarta parte de la altura, la app lo avisa y sugiere la automática.
 
 El presupuesto usa la ganancia de cada antena hacia el otro extremo (y la pérdida por polarización),
 y *Cálculos* explica el paso. En modo ejercicio la tarjeta se oculta y no se usa, salvo en los niveles 10 y 11

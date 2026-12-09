@@ -867,3 +867,6 @@ i.pastilla-r { background: var(--rep); }
   .tabla-busq td.num { white-space: normal; }
   .tabla-busq td:not(:first-child):not(:last-child)::before { content: attr(data-etq) ': '; color: var(--suave); font-size: 12px; }
 }
+/* Versión 1.8.1: sugerencia de la exageración automática del plano PDF */
+.aviso-plano { color: var(--aviso); font-size: 14px; margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--aviso); background: color-mix(in srgb, var(--aviso) 10%, var(--papel)); border-radius: 6px; }
+.aviso-plano[hidden] { display: none; }
