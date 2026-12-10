@@ -3,6 +3,10 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <!-- Versión 1.8.2: política de seguridad de contenidos (CSP). Solo se ejecuta el código de la propia app (ni scripts en
+       línea, ni eval, ni de otros sitios); las imágenes, de la app, de las teselas del IGN y de OpenStreetMap y del contador;
+       las peticiones de datos, a la app, al relieve del IGN (IDEE) y a Open-Meteo. Los estilos en línea se permiten. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ign.es https://tile.openstreetmap.org https://radioenlace.goatcounter.com; connect-src 'self' https://servicios.idee.es https://api.open-meteo.com; worker-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Radioenlace PtP</title>
   <meta name="description" content="Radioenlace PtP (Point-to-Point): planificación y estudio de radioenlaces punto a punto con el perfil del terreno del IGN, zona de Fresnel, curvatura terrestre, presupuesto de enlace, modelo Longley–Rice, mapas de cobertura y ejercicios aleatorios con comprobación, paso a paso.">
@@ -23,8 +27,8 @@
   <link rel="stylesheet" href="css/asistente.css">
   <!-- Estadísticas anónimas y sin cookies (GoatCounter): visitas, instalaciones, aperturas, mapas de cobertura y descargas. Sin contador visible. -->
   <!-- Solo se envía la ruta de la página: nunca los datos de los enlaces compartidos (?e=…, ?z=…, ?g=…) -->
-  <script>window.goatcounter = { path: function () { return location.pathname; } };</script>
-  <script data-goatcounter="https://radioenlace.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  <!-- Versión 1.8.2: sin código de terceros; la propia app envía la petición (js/contador.js) -->
+  <script type="module" src="js/contador.js"></script>
 </head>
 <body>
 <div id="app">
@@ -215,7 +219,7 @@
         <label class="ejemplos"><span>Cargar ejemplo o ejercicio</span><select id="ejemplo"></select></label>
       </div>
       <p id="nota-basica" class="nota-basica solo-basica"><b>Vista básica</b> (nivel de Grado Medio de FP). Se calcula en espacio libre con la difracción del relieve (uno o dos obstáculos, UIT-R P.526). Longley–Rice, el detalle de la disponibilidad (aquí solo se da, como dato informativo, si se cumple el objetivo y los minutos de corte al año), la capacidad, el detalle de las pérdidas de cada accesorio y los diagramas de archivo solo se ven en la vista completa, y lo que haya allí elegido se conserva. <span id="nota-basica-extra"></span></p>
-      <form id="formulario" autocomplete="off" onsubmit="return false">
+      <form id="formulario" autocomplete="off">
         <div class="tabla-sitios">
           <span></span><span class="col-cab"><i class="pastilla-a">A</i> Transmisor</span><span class="col-cab"><i class="pastilla-b">B</i> Receptor</span>
 
@@ -742,7 +746,7 @@
     <article class="tarjeta acerca">
       <div class="acerca-cab">
         <img src="iconos/icono-192.png" alt="" width="64" height="64">
-        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.8.1</span> · planificador didáctico de radioenlaces punto a punto</p></div>
+        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.8.2</span> · planificador didáctico de radioenlaces punto a punto</p></div>
       </div>
       <p>Radioenlace PtP sirve para diseñar y comprobar un radioenlace entre dos puntos: se colocan las antenas en el mapa, la app descarga el relieve real del terreno y calcula si la señal llega, con cuánto margen y durante qué parte del año. Funciona en el móvil y en el ordenador, se puede instalar y trabaja sin conexión.</p>
       <h3>Para quién es</h3>
@@ -778,7 +782,7 @@
   </main>
 
   <footer class="pie">
-    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.8.1</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
+    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.8.2</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
   </footer>
 </div>
 
@@ -802,7 +806,7 @@
   </div>
 </div>
 <div id="enlace-manual" class="hoja" hidden>
-  <div><h3>Copia este enlace</h3><input type="text" readonly aria-label="Enlace para compartir"><button type="button" class="boton" onclick="this.closest('.hoja').hidden=true">Cerrar</button></div>
+  <div><h3>Copia este enlace</h3><input type="text" readonly aria-label="Enlace para compartir"><button type="button" class="boton">Cerrar</button></div>
 </div>
 <div id="hoja-ej" class="hoja" hidden>
   <div role="dialog" aria-modal="true" aria-labelledby="hoja-ej-tit">

@@ -1,0 +1,912 @@
+{
+ "nota": "Revisión, uno a uno, de los valores que se intercalan en el HTML generado (innerHTML, outerHTML e insertAdjacentHTML de js/). La comprueba pruebas/prueba-seguridad.mjs: si se añade o cambia una de esas líneas, hay que revisarla y ponerla aquí (node pruebas/prueba-seguridad.mjs --listar muestra las que faltan). Revisada para la 1.8.2 (10-12-2026).",
+ "tipos": {
+  "letra o código": "Letra del lado o del punto (a, b, R, P1…), valor de una lista propia de la app o código de ejercicio ya validado con codigoValido (seis caracteres de un alfabeto fijo).",
+  "número": "Un número calculado por la app (contadores, índices, radios, tamaños).",
+  "html de la app": "HTML que monta la propia app con textos fijos, números con formato y textos ya escapados (filas, pasos del cálculo, SVG de los gráficos y del QR, constantes de la app). Los pasos del cálculo escapan en origen el único texto de fuera que llevan: el nombre de un diagrama (1.8.2).",
+  "escapado dentro": "Expresión que escapa con esc() el texto que puede venir de fuera y añade solo textos fijos y números.",
+  "texto y números de la app": "Condición que elige entre textos fijos de la app y números con formato (f, pc, sci…): no puede llevar texto del usuario ni de un archivo."
+ },
+ "lista": [
+  {
+   "archivo": "js/app.js",
+   "tipo": "letra o código",
+   "expr": "m.id"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "m.disponible ? '' : 'disabled'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "letra o código",
+   "expr": "v"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "letra o código",
+   "expr": "id"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "escapado dentro",
+   "expr": "c.saltos.map((x) => `<th scope=\"col\">Salto ${x.id} · ${esc(nombre(x))}</th>`).join('')"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Distancia', (x) => `${f(x.dKm, x.dKm < 10 ? 2 : 1)} km`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Pérdidas totales', (x, e) => `${f(x.resModelo.perdida + e.J, 1)} dB`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Potencia recibida', (x, e) => `${f(x.pres.prx - e.J, 1)} dBm`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Margen', (x, e) => `${f(e.margenCorregido, 1)} dB`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Despeje mínimo', (x) => (x.an?.peor ? `${f(x.an.peor.relacion * 100, 0)} % de r₁` : '—'))"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Distancia', `${f(x1.dKm, 3)} km`, `${f(x2.dKm, 3)} km`, `${f(c.dKm, 3)} km`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Frecuencia', fq(x1), fq(x2))"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Potencia transmitida', `${f(x1.s.ptxDbm, 1)} dBm`, `${f(x2.s.ptxDbm, 1)} dBm`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Ganancias (tx · rx)', `${f(x1.e.gtx, 1)} · ${f(x1.e.grx, 1)} dBi`, `${f(x2.e.gtx, 1)} · ${f(x2.e.grx, 1)} dBi`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Pérdidas del trayecto', `${f(x1.resModelo.perdida + (x1.gases?.A || 0) + (x1.e.lpol || 0) + evs[0].J, 1)} dB`, `${f(x2.resModelo.perdida + (x2.gases?.A || 0) + (x2.e.lpol || 0) + evs[1].J, 1)} dB`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Potencia recibida', `${f(x1.pres.prx - evs[0].J, 1)} dBm`, `${f(x2.pres.prx - evs[1].J, 1)} dBm`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Umbral del receptor', `${f(x1.s.sens, 1)} dBm (R)`, `${f(x2.s.sens, 1)} dBm (B)`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('<b>Margen</b>', `<b>${f(evs[0].margenCorregido, 1)} dB</b>`, `<b>${f(evs[1].margenCorregido, 1)} dB</b>`, `<b>${f(c.margen, 1)} dB</b> (salto ${c.peor})`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Despeje mínimo', x1.an?.peor ? `${f(x1.an.peor.relacion * 100, 0)} % de r₁` : '—', x2.an?.peor ? `${f(x2.an.peor.relacion * 100, 0)} % de r₁` : '—')"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Indisponibilidad (P.530)', pc(U(x1)), pc(U(x2)), c.U == null ? '—' : `${pc(c.U)} · ${textoTiempo(c.min, f)}/año`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "letra o código",
+   "expr": "c.peor"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "letra o código",
+   "expr": "c.domina"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Distancia', `${f(x1.dKm, x1.dKm < 10 ? 2 : 1)} km`, `${f(x2.dKm, x2.dKm < 10 ? 2 : 1)} km`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Pérdidas del tramo', `${f(perdidaTramo(x1, c.J1), 1)} dB`, `${f(perdidaTramo(x2, c.J2), 1)} dB`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Potencia al final', `${f(c.prxR, 1)} dBm (en R)`, `${f(c.prxB, 1)} dBm (en B)`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Distancia', `${f(x1.dKm, 3)} km`, `${f(x2.dKm, 3)} km`, `${f(c.dKm, 3)} km (recta A–B ${f(c.dAB, 3)} km)`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Frecuencia', fq(x1), fq(x2), 'una sola')"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Ganancias', `A ${f(x1.e.gtx, 1)} · R ${f(x1.e.grx, 1)} dBi`, `R ${f(x2.e.gtx, 1)} · B ${f(x2.e.grx, 1)} dBi`, `latiguillo de R: ${f(c.lc, 1)} dB`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Pérdidas del trayecto', `${f(perdidaTramo(x1, c.J1), 1)} dB`, `${f(perdidaTramo(x2, c.J2), 1)} dB`, `${f(perdidaTramo(x1, c.J1) + perdidaTramo(x2, c.J2), 1)} dB`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Potencia al principio', `${f(x1.s.ptxDbm, 1)} dBm (A)`, `${f(c.ptx2, 1)} dBm (R, tras el latiguillo)`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Potencia al final', `${f(c.prxR, 1)} dBm (R)`, `${f(c.prxB, 1)} dBm (B)`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('<b>Margen</b>', '—', '—', `<b>${f(c.margen, 1)} dB</b> (en B, umbral ${f(c.sens, 1)} dBm)`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Multitrayecto (P.530 § 2.3)', pc(d?.mp.p1), pc(d?.mp.p2), pc(d?.mp.pAnual))"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Lluvia (P.530 § 2.4.6.4)', '—', '—', d ? `${pc(d.ll.p)} (d₁ + d₂${d.ll.nota1 ? ', Nota 1' : ''})` : '—')"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fila('Indisponibilidad', '', '', c.U == null ? '—' : `${pc(c.U)} · ${textoTiempo(c.min, f)}/año`)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "c.peorTramo ? `; peor despeje en el tramo ${c.peorTramo}` : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "ac.clima === 'tropical' && alt?.criterio?.paso3.fraccion === 0.6 ? '0,6' : ac.obstaculo === 'extendido' ? '0,3' : '0,0'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "alt?.ke ? `, aquí k<sub>e</sub> = 157/(144 + 2 670/d) = ${f(alt.ke, 3)}` : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "número",
+   "expr": "txt(x.h)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "x.h <= 0 ? '— (ya despeja)' : donde(x.punto)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "itm ? 'Pérdidas Longley–Rice (L<sub>b</sub>)' : 'Pérdidas en espacio libre'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "an.estado === 'obstruido' ? 'el relieve corta la línea de visión' : 'el relieve invade la 1.ª zona de Fresnel'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "an.estado === 'obstruido' ? 'corta la línea de visión' : 'invade la 1.ª zona de Fresnel'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "c.J1 ? ` (${f(c.prxR, 1)} dBm con la difracción del tramo)` : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "ok ? `En B la señal supera el umbral en ${f(c.margen, 1)} dB` : `En B faltan ${f(-c.margen, 1)} dB para alcanzar el umbral`"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "c.J1 || c.J2 ? ' (con la difracción de los dos tramos)' : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "s.limitado ? ` → ${f(dif.J, 1)} dB (criterio de la app: no menos que el principal solo)` : ` = ${f(dif.J, 1)} dB`"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "html de la app",
+   "expr": "fuera"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "s ? 'mismos dos obstáculos' : 'datos de este perfil'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "filas.map(([m, fu, L, t]) => `<tr><td>${m}</td><td>${fu}</td><td class=\"num\">${f(L, 1)} dB</td><td>${t}</td></tr>`).join('')"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "o.cumple ? 'cumple' : 'no cumple'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "o.saltos ? ', suma de los dos saltos' : o.pasivo ? ', repetidor pasivo: multitrayecto de los dos tramos y lluvia del recorrido' : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "dif ? `; ${dif} de margen${cada}` : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "html de la app",
+   "expr": "clase"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "o.cumple ? 'Cumple' : 'No cumple'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "o.alcanzable ? (o.dF >= 0 ? `Sobran ${f(o.dF, 1)} dB de margen${cada}.` : `Faltan ${f(-o.dF, 1)} dB de margen${cada}.`) : 'No se alcanza con el método de la P.530.'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "escapado dentro",
+   "expr": "o.f1703 ? `<p class=\"nota\">Objetivo de la <b>UIT-R F.1703</b> para un enlace de <b>${esc(o.f1703.nombre)}</b> de ${f(o.f1703.Lef, 1)} km${o.f1703.dKm < o.f1703.Lef ? ' (la Recomendación toma como mínimo 50 km)' : ''}: AR = ${esc(textoObjetivo(o.f1703.AR * 100, f))} (${esc(textoTiempo(o.f1703.minAR, f))} al año) y unos ${f(o.f1703.OI, 0)} cortes al año, por <b>todas las causas</b> y en cada sentido. La Recomendación no reparte ese tiempo entre la propagación y los equipos: aquí se deja el ${f(o.f1703.reparto, 0)} % para la propagación${o.f1703.reparto === 100 ? ', así que cumplirlo es una <b>condición necesaria</b> (los cortes por equipos van aparte)' : ''}. La OI no se comprueba: la P.530 no da el número de cortes.</p>` : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "o.saltos ? `<div><dt>Corte de cada salto (U<sub>1</sub> · U<sub>2</sub>)</dt><dd>${pc(o.U1)} · ${pc(o.U2)}</dd></div> <div><dt>Margen F de cada salto</dt><dd>${f(o.F1, 1)} · ${f(o.F2, 1)} dB</dd></div> <div><dt>Margen necesario (mismo Δ en cada salto)</dt><dd>${o.alcanzable ? `${f(o.F1 - o.dF, 1)} · ${f(o.F2 - o.dF, 1)} dB` : '—'}</dd></div>` : `<div><dt>Margen F</dt><dd>${f(o.F, 1)} dB</dd></div> <div><dt>Margen necesario F<sub>nec</sub></dt><dd>${o.alcanzable ? `${f(o.Fnec, 1)} dB` : '—'}</dd></div>`"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "o.domina === 'lluvia' ? 'a la lluvia' : 'al multitrayecto'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "o.f1703 ? '' : ' El 99,999 % («cinco nueves») es un criterio de diseño habitual del sector, no un valor de la UIT; aquí se compara solo con los cortes por propagación (los de los equipos, la alimentación o el mantenimiento van aparte).'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "o.avisos.length ? `<p class=\"aviso-texto\">⚠ ${o.avisos.map(esc).join('<br>⚠ ')}</p>` : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "html de la app",
+   "expr": "textos[2]"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "inv.length === 1 ? 'el tramo' : `${inv.length} tramos`"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "t.obstruye ? ' (corta la línea de visión)' : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "fu.enlace ? ` · <a href=\"${fu.enlace}\" target=\"_blank\" rel=\"noopener\">más información</a>` : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "número",
+   "expr": "p.puntos.length"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "avisos.length ? `<p class=\"aviso-texto\">⚠ ${avisos.map(esc).join('<br>⚠ ')}</p>` : '<p class=\"ok-texto\">✓ No falta ninguna cota.</p>'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "!['plano', 'pendiente'].includes(fu.id) ? '<p class=\"nota\">El MDT representa el suelo desnudo: no incluye edificios ni árboles. Tenlo en cuenta en zonas urbanas o con arbolado.</p>' : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "letra o código",
+   "expr": "p.grupo"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "html de la app",
+   "expr": "cab"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "letra o código",
+   "expr": "p.id"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "abiertos.has(p.id) ? 'open' : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "número",
+   "expr": "i + 1"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "html de la app",
+   "expr": "p.titulo"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "html de la app",
+   "expr": "p.corta || p.formula"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "html de la app",
+   "expr": "p.resultado"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "p.datos ? `<div class=\"fila-det\"><span class=\"etq\">Datos</span><div${p.datosOcultos ? ' class=\"oculta izq\"' : ''}>${p.datos}</div></div>` : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "html de la app",
+   "expr": "p.formula"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "html de la app",
+   "expr": "p.sustitucion"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "p.nota ? `<p class=\"nota\">${p.nota}</p>` : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "escapado dentro",
+   "expr": "x.url ? ` <a href=\"${x.url}\" target=\"_blank\" rel=\"noopener\">${esc(x.url.replace('https://', ''))}</a>` : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "html de la app",
+   "expr": "x.texto"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "letra o código",
+   "expr": "x.unidad"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "ok ? '<span class=\"ok-texto\">✓ coincide</span>' : '<span class=\"aviso-texto\">datos modificados</span>'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "estado.ejercicio ? '<span class=\"txt-largo\">Salir del modo ejercicio</span><span class=\"txt-corto\">Salir</span>' : '<span class=\"txt-largo\">Modo ejercicio</span><span class=\"txt-corto\">Ejercicio</span>'"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "yaInstalada ? '<b>✓ App instalada</b> en este dispositivo: se abre desde su icono y funciona sin conexión.' : '<b>Instala la app</b> para abrirla desde un icono a pantalla completa y usarla sin conexión.'"
+  },
+  {
+   "archivo": "js/busqueda-r-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "cab + '<p class=\"aviso-texto\">Ninguna posición cumple el despeje con ese mástil: prueba con un mástil máximo mayor.</p>'"
+  },
+  {
+   "archivo": "js/busqueda-r-ui.js",
+   "tipo": "html de la app",
+   "expr": "th.map((x) => `<th>${x}</th>`).join('')"
+  },
+  {
+   "archivo": "js/busqueda-r-ui.js",
+   "tipo": "html de la app",
+   "expr": "filas"
+  },
+  {
+   "archivo": "js/busqueda-r-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "pas ? ' En el pasivo, el desvío en R es el ángulo entre los dos tramos; por encima de 5° la lluvia se calcula con la Nota 1 de la UIT-R P.530-19 § 2.4.6.4.1.' : ''"
+  },
+  {
+   "archivo": "js/busqueda-r-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "r.avisos.length ? `<p class=\"aviso-texto\">${r.avisos.map(esc).join(' ')}</p>` : ''"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "letra o código",
+   "expr": "c"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "letra o código",
+   "expr": "String(c).replace('.', ',')"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "letra o código",
+   "expr": "k"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "html de la app",
+   "expr": "c.nombre"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "c.clase ? `clase ${c.clase}` : 'sin clase en la norma'"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "letra o código",
+   "expr": "c.cs"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "letra o código",
+   "expr": "String(c.cs).replace('.', ',')"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "letra o código",
+   "expr": "r.banda.banda"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "letra o código",
+   "expr": "r.banda.anexo"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "html de la app",
+   "expr": "NORMA"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "x.etsi?.derivado ? '<sup title=\"Derivada del canal más próximo (nota del § 4.1.6)\">*</sup>' : ''"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "x.cumpleRIC === false ? ' <span class=\"aviso-texto\" title=\"Rb no llega a la RIC mínima\">⚠</span>' : ''"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "r.usadas.length ? '<p class=\"nota\">La disponibilidad de cada modulación aparece cuando el perfil del terreno está listo y el punto medio está en la zona de los mapas (o hay datos climáticos propios en «Disponibilidad del enlace»).</p>' : '<p class=\"aviso-texto\">⚠ Marca al menos una modulación con umbral.</p>'"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "número",
+   "expr": "obj"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "g ? `${f(g.Rb, 0)} Mbit/s · ${g.nombre}` : '0 Mbit/s'"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "r.usadas.length === 1 ? `${r.usadas[0].nombre} (fija)` : `${r.usadas.length} (adaptativa)`"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "g ? '' : `<p class=\"aviso-texto\">⚠ Ninguna modulación marcada alcanza el ${obj} % de disponibilidad: hace falta más margen (antenas, potencia o un canal más estrecho).</p>`"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "letra o código",
+   "expr": "r"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "número",
+   "expr": "p.N"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "html de la app",
+   "expr": "textoAntenas(p.antenas)"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "escapado dentro",
+   "expr": "textoBandas(resultado.params.sens).map(([col, t]) => `<li><i style=\"background:${col ? C.hex(col) : 'rgba(120,120,120,.6)'}\"></i>${esc(t)}</li>`).join('')"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "número",
+   "expr": "resultado.params.radioKm"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "resultado.desactualizado ? ' · <b>desactualizado</b>' : ''"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "sin ? ` · ${nn(sin)} sin cálculo (${motivos.join(', ')})` : ''"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "s.conCopernicus ? ` · ${nn(s.conCopernicus)} con cotas de Copernicus` : ''"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "r.params.terreno === 'plano' ? ' · terreno plano teórico' : ` · relieve: ${r.rel.teselas} zonas del MDT25${r.rel.bloques ? ` y ${r.rel.bloques} bloques de Copernicus` : ''}${r.rel.red ? ` (${r.rel.red} descargadas ahora)` : ' (ya guardadas)'}`"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "número",
+   "expr": "r + 1"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "número",
+   "expr": "c + 1"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "html de la app",
+   "expr": "cuerpo"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "R0.params.rx.h !== h.entradas().hB || R0.params.rx.g !== h.entradas().grx || R0.params.rx.l !== h.entradas().lrx ? ' y toma la antena receptora del mapa' : ''"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "R0.params.antenas ? ', orientada hacia A, y A se queda apuntada como en el mapa' : ''"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "escapado dentro",
+   "expr": "zonas.map((z) => `<li><span><b>${esc(z.nombre)}</b> · radio ${z.radioKm} km · ${new Date(z.fecha).toLocaleDateString('es-ES')} · ${mb(z.bytes || 0)}</span> <button type=\"button\" class=\"boton secundario\" data-borrar=\"${esc(z.id)}\">Borrar</button></li>`).join('')"
+  },
+  {
+   "archivo": "js/cobertura-ui.js",
+   "tipo": "html de la app",
+   "expr": "usado"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "letra o código",
+   "expr": "s.toUpperCase()"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "letra o código",
+   "expr": "s"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "letra o código",
+   "expr": "nombre(s)"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "letra o código",
+   "expr": "m"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "modo === m ? 'checked' : ''"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "{ ninguno: 'Sin diagrama', norma: 'De norma', archivo: 'De archivo' }[m]"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "letra o código",
+   "expr": "o"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "html de la app",
+   "expr": "polaresDe(s, 150)"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "x.diag ? ` (φ′ = ${f(x.dir.phi, 2)}°, θ′ = ${f(x.dir.theta, 2)}°)` : ''"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "x.diag ? ` · contrapolar ${f(x.g.x, 2)} dBi` : ''"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "r.rep ? ' en el salto R → B' : ''"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "(r?.avisos || []).map(esc).join('<br>')"
+  },
+  {
+   "archivo": "js/diagramas-ui.js",
+   "tipo": "html de la app",
+   "expr": "polaresDe(s, 320)"
+  },
+  {
+   "archivo": "js/disponibilidad-ui.js",
+   "tipo": "html de la app",
+   "expr": "filasClima()"
+  },
+  {
+   "archivo": "js/disponibilidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "mp.aplica ? `${sci(mp.pwMes)} %` : '— (d ≤ 5 km)'"
+  },
+  {
+   "archivo": "js/disponibilidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "mp.aplica ? `${sci(mp.pAnual)} %` : '0 %'"
+  },
+  {
+   "archivo": "js/disponibilidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "ll.fuera === 'bajo' ? '&lt; 0,001 %' : ll.fuera === 'alto' ? `${sci(ll.p)} % (&gt; 1 %)` : `${sci(ll.p)} %`"
+  },
+  {
+   "archivo": "js/disponibilidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "r.avisos.length ? `<p class=\"aviso-texto\">⚠ ${r.avisos.map(esc).join('<br>⚠ ')}</p>` : ''"
+  },
+  {
+   "archivo": "js/disponibilidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "!s.gases && r.fGHz > 10 ? '<p class=\"aviso-texto\">⚠ Por encima de unos 10 GHz la P.530 (§ 2.1) pide incluir la atenuación por gases: marca «Sumar la atenuación por gases».</p>' : ''"
+  },
+  {
+   "archivo": "js/disponibilidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "ll.caso === 3 ? 'Se ha aplicado el método combinado de lluvia y nieve húmeda (§ 2.4.2): la capa de fusión puede cruzar el trayecto.' : ll.caso === 2 ? 'Las dos antenas quedan siempre por encima de la capa de fusión: la precipitación no atenúa (§ 2.4.2, caso 2).' : 'La capa de fusión queda siempre por encima del trayecto: solo lluvia (§ 2.4.1).'"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "letra o código",
+   "expr": "n"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "letra o código",
+   "expr": "creado.c"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "creado.s ? '' : ' · sin ver la solución'"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "vistaCreado ? ' · vista básica' : ''"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "html de la app",
+   "expr": "E.partesEnunciado(datos, g.n).map(parteHTML).join('')"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "coincide ? 'hidden' : ''"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "ver ? '<th>Solución</th>' : ''"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "escapado dentro",
+   "expr": "preg.map((p, i) => `<tr> <td><label for=\"resp-${p.clave}\">${esc(p.texto)}</label></td> <td>${campo(p)}</td> <td class=\"marca\" data-marca=\"${p.clave}\">${marca(corr?.[i])}</td> ${ver ? `<td class=\"num\">${solTexto(p)}</td>` : ''} </tr>`).join('')"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "corr ? `<p class=\"resumen-resp ${bien === preg.length ? 'ok-texto' : ''}\"><b>${bien} de ${preg.length}</b> correctas${bien === preg.length ? '. ¡Muy bien!' : '.'}</p>` : ''"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "g.s ? `<button type=\"button\" id=\"resp-solucion\" class=\"boton secundario\">${ver ? 'Ocultar la solución' : 'Ver la solución'}</button>` : '<p class=\"nota\">En este ejercicio no se puede ver la solución.</p>'"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "escapado dentro",
+   "expr": "e.id ? ` · ${esc(e.id)}` : ''"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "lectura ? '¿Llega la señal de A a cada punto? Mira los colores del mapa de cobertura (la leyenda indica el margen sobre la sensibilidad) y elige la respuesta de cada punto.' : '¿Llega la señal de A a cada punto? Pulsa «Estudiar» para ver el perfil del terreno desde A hasta ese punto (B se coloca allí con la antena receptora del mapa), razona con la línea de visión y Fresnel y elige la respuesta. El mapa se verá al final.'"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "html de la app",
+   "expr": "cuerpo"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "letra o código",
+   "expr": "cfg.c"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "cfg.modo === 'lectura' ? 'lectura del mapa' : 'predicción'"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "cfg.fijos ? `${cfg.fijos.length} puntos fijos` : `${cfg.n} puntos aleatorios por alumno`"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "cfg.s ? '' : ' · sin ver la solución'"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "cfg.basica ? ' · vista básica' : ''"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "cfg.fijos ? '' : '<div class=\"campo\"><label for=\"ejcob-ids\">Identificadores, uno por línea (si lo dejas vacío: del 1 al N)</label><textarea id=\"ejcob-ids\" rows=\"3\"></textarea></div>'"
+  },
+  {
+   "archivo": "js/ejercicios-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "cfg.fijos ? '' : '<div class=\"campo\"><label for=\"ejcob-num\">N</label><input id=\"ejcob-num\" type=\"text\" inputmode=\"numeric\" value=\"30\"></div>'"
+  },
+  {
+   "archivo": "js/lineas-ui.js",
+   "tipo": "letra o código",
+   "expr": "s"
+  },
+  {
+   "archivo": "js/lineas-ui.js",
+   "tipo": "letra o código",
+   "expr": "s.toUpperCase()"
+  },
+  {
+   "archivo": "js/lineas-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "calc ? '' : 'checked'"
+  },
+  {
+   "archivo": "js/lineas-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "calc ? 'checked' : ''"
+  },
+  {
+   "archivo": "js/lineas-ui.js",
+   "tipo": "escapado dentro",
+   "expr": "calc ? ` <div class=\"lin-config\"><span>Partir de:</span> ${Object.entries(L.CONFIGURACIONES).map(([id, c]) => `<button type=\"button\" class=\"boton secundario\" data-acc=\"config\" data-conf=\"${id}\" title=\"${esc(c.texto)}\">${esc(c.titulo)}</button>`).join('')} </div> <ul class=\"lin-lista\">${ln.elementos.map((el, i) => filaElemento(s, el, i)).join('') || '<li class=\"nota lin-vacia\">Sin elementos: 0 dB (radio junto a la antena).</li>'}</ul> <div class=\"lin-pie\"> <select data-acc=\"anadir\" aria-label=\"Añadir un elemento al lado ${s.toUpperCase()}\">${optAnadir()}</select> <button type=\"button\" class=\"boton secundario\" data-acc=\"copiar\">Copiar al lado ${s === 'a' ? 'B' : 'A'}</button> <p class=\"lin-total\">Total: <b data-salida=\"total\">—</b></p> </div> <p class=\"lin-error\" data-salida=\"error\" hidden></p>` : `<p class=\"nota\">Se usan las pérdidas escritas en la tabla de arriba (${f(lado(s).l, 2)} dB).</p>`"
+  },
+  {
+   "archivo": "js/lineas-ui.js",
+   "tipo": "escapado dentro",
+   "expr": "Object.values(L.CONFIGURACIONES).map((c) => `<b>${esc(c.titulo)}:</b> ${esc(c.texto)}`).join(' ')"
+  },
+  {
+   "archivo": "js/lineas-ui.js",
+   "tipo": "escapado dentro",
+   "expr": "filas.map((x) => `${esc(x.rango)} dB (${fe(x.f[0], 3)}–${fe(x.f[1], 3)} GHz, cuadro ${x.cuadro})`).join('; ')"
+  },
+  {
+   "archivo": "js/lineas-ui.js",
+   "tipo": "html de la app",
+   "expr": "CONSULTA"
+  },
+  {
+   "archivo": "js/lineas-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "lista ? `<ul class=\"lin-lista-fuentes\">${lista}</ul>` : '<p class=\"nota\">Elige «Calculadas» en un lado para ver aquí las fuentes de sus elementos.</p>'"
+  },
+  {
+   "archivo": "js/lineas-ui.js",
+   "tipo": "html de la app",
+   "expr": "FUENTE_F758.url"
+  },
+  {
+   "archivo": "js/mapa.js",
+   "tipo": "html de la app",
+   "expr": "CAPAS.map((c) => `<option value=\"${c.id}\">${c.nombre}</option>`).join('')"
+  },
+  {
+   "archivo": "js/mapa.js",
+   "tipo": "letra o código",
+   "expr": "etiqueta"
+  },
+  {
+   "archivo": "js/perfil.js",
+   "tipo": "html de la app",
+   "expr": "partes.join('')"
+  },
+  {
+   "archivo": "js/perfil.js",
+   "tipo": "letra o código",
+   "expr": "a"
+  },
+  {
+   "archivo": "js/perfil.js",
+   "tipo": "letra o código",
+   "expr": "b"
+  },
+  {
+   "archivo": "js/asistente/interfaz.js",
+   "tipo": "html de la app",
+   "expr": "svg"
+  }
+ ]
+}

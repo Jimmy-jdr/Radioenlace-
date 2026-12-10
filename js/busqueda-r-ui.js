@@ -12,9 +12,9 @@ import { contarFaltan, guardarZona } from './terreno.js';
 import { textoTiempo } from './objetivo.js';
 
 export function iniciarBusquedaR(h) {
-  // h = { mapa, contexto() → {ctx} | {error}, aplicar(c), estadoR(), restaurarR(r), toast, contar, f, basica(), ocultando() }
+  // h = { mapa, contexto() → {ctx} | {error}, aplicar(c), estadoR(), restaurarR(r), toast, contar, f, esc, basica(), ocultando() }
   const $ = (s) => document.querySelector(s);
-  const f = h.f;
+  const f = h.f, esc = h.esc;
   const mb = (bytes) => `${f(bytes / 1e6, bytes < 1e7 ? 1 : 0)} MB`;
   let trabajo = null;        // cálculo en marcha
   let confirmar = null;      // huella de una descarga pendiente de confirmar
@@ -199,7 +199,7 @@ export function iniciarBusquedaR(h) {
     }).join('');
     el.innerHTML = cab + `<div class="tabla-scroll"><table class="tabla-busq"><thead><tr>${th.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${filas}</tbody></table></div>
       <p class="nota">Las alturas son las mínimas para el despeje del criterio de <i>Datos</i> (con 3 m como mínimo práctico, criterio de la app), redondeadas al decímetro. <b>El modelo del terreno no ve los accesos, los permisos, la propiedad, los edificios ni la vegetación</b>: comprueba cada posición sobre el terreno antes de decidir.${pas ? ' En el pasivo, el desvío en R es el ángulo entre los dos tramos; por encima de 5° la lluvia se calcula con la Nota 1 de la UIT-R P.530-19 § 2.4.6.4.1.' : ''}</p>
-      ${r.avisos.length ? `<p class="aviso-texto">${r.avisos.join(' ')}</p>` : ''}`;
+      ${r.avisos.length ? `<p class="aviso-texto">${r.avisos.map(esc).join(' ')}</p>` : ''}`;
     $('#busq-quitar').hidden = false;
   }
 

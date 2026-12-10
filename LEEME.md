@@ -23,7 +23,8 @@ posición de R** (apartado 23) y la **1.7.9**, los **niveles 12 y 13 de ejercici
 respuestas de Radiolín sobre el repetidor y los «cinco nueves». La **1.8.0** cierra el plan del repetidor con la
 **3.ª edición del manual** (capítulo 7 «Enlace con repetidor», objetivo de disponibilidad, difracción de dos obstáculos,
 proyecto en archivo y niveles 12 y 13). La **1.8.1** lleva el código de Safe Creative de la 1.8.0 y la **exageración
-vertical «Automática»** de los planos.
+vertical «Automática»** de los planos. La **1.8.2** refuerza la **seguridad** (CSP, estadísticas sin código ajeno y
+revisión del HTML generado; apartado 15).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -522,6 +523,20 @@ Los niveles 10 y 11 de ejercicios (1.5.7), y el 12 y el 13 (1.7.9), usan los eve
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador
 visible: los datos se consultan en el panel <https://radioenlace.goatcounter.com>.
 Las pruebas en `localhost` no se cuentan.
+Desde la 1.8.2 la app no carga ningún código de GoatCounter (antes, `count.js` de gc.zgo.at): `js/contador.js` envía ella
+misma la petición «píxel» de GoatCounter (una imagen de 1×1 con la ruta o el nombre del evento), sin cookies y sin la consulta
+de la dirección.
+
+### Seguridad (1.8.2)
+- **Política de seguridad de contenidos (CSP)** en `index.html`: solo se ejecuta el código de la propia app; nada de scripts en
+  línea, `eval` ni scripts de otros sitios. Las imágenes solo de la app, del IGN, de OpenStreetMap y del contador, y los datos
+  solo de la app, del IGN (IDEE) y de Open-Meteo.
+- Todo texto que llega de fuera (nombres de los puntos, diagramas de antena, proyectos, enlaces compartidos, preguntas a
+  Radiolín) se muestra siempre como texto. La revisión, punto por punto, está en `pruebas/html-revisado.json` y la comprueba
+  `pruebas/prueba-seguridad.mjs`.
+- La app es estática y funciona dentro del navegador: no tiene servidor ni base de datos y no puede leer ni cambiar archivos
+  del equipo, salvo el que el usuario elige abrir o guardar. Lo más importante para su seguridad es proteger la cuenta de
+  GitHub que la publica (verificación en dos pasos).
 
 ---
 

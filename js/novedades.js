@@ -13,6 +13,12 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.8.2',
+    puntos: [
+      'Más seguridad: la app solo ejecuta su propio código (política de seguridad de contenidos), las estadísticas anónimas ya no cargan código de otro sitio y el nombre de un diagrama de antena leído de un archivo se muestra siempre como texto. Tus datos, proyectos y enlaces no cambian.',
+    ],
+  },
+  {
     version: '1.8.1',
     puntos: [
       'Planos (Descargas › Planos): exageración vertical «Automática», que elige la escala vertical para que el perfil llene el dibujo (por ejemplo, un salto llano de 32 km en A4 sale a V 1:1.000, ×200), y también ×50 y ×100. Por defecto sigue siendo ×10; si el perfil va a quedar muy bajo, la app sugiere la automática.',

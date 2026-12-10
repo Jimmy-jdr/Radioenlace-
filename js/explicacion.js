@@ -5,6 +5,9 @@
 import { C, R_TIERRA_KM, longitudOnda } from './radio.js';
 import { pasoLinea } from './lineas.js';
 
+// Versión 1.8.2: para el texto que llega de fuera (nombre de un diagrama). El CSV deshace las entidades (informe.js).
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
 // Notación científica legible: 5,8·10⁹
 function cientifica(x, f) {
   const e = Math.floor(Math.log10(Math.abs(x)));
@@ -96,7 +99,8 @@ export function construirPasos(ctx, f) {
   if (ant) {
     const lin = (s, o) => {
       const x = ant[s], d = x.diag;
-      const nom = !d ? 'sin diagrama' : d.origen === 'norma' ? d.nombre : d.origen === 'fijo' ? 'ganancia recibida en el enlace' : `archivo ${d.archivo || d.nombre}`;
+      // Versión 1.8.2: el nombre del diagrama (cabecera o nombre del archivo) se escapa: los pasos se pintan como HTML
+      const nom = !d ? 'sin diagrama' : d.origen === 'norma' ? esc(d.nombre) : d.origen === 'fijo' ? 'ganancia recibida en el enlace' : `archivo ${esc(d.archivo || d.nombre)}`;
       return `${s === 'a' ? nA : nB} (${nom}): hacia ${o} rumbo ${f(x.haciaAz, 2)}° y elevación ${f(x.haciaEl, 3)}°; apunta a ${f(x.apunt.az, 2)}° / ${f(x.apunt.el, 3)}°; ψ = ${f(x.dir.psi, 3)}°; G = ${f(x.g.co, 2)} dBi de ${f(x.gmax, 2)} dBi (L<sub>des</sub> = ${f(x.Ldes, 2)} dB)`;
     };
     pasos.push({

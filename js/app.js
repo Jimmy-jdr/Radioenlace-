@@ -384,6 +384,8 @@ function alCambiarCampo(ev) {
   recalcular();
 }
 
+// Versión 1.8.2: sin manejadores en línea (la CSP no los admite): el formulario nunca se envía
+$('#formulario').addEventListener('submit', (ev) => ev.preventDefault());
 document.addEventListener('input', (ev) => { if (ev.target.closest('#formulario')) alCambiarCampo(ev); });
 document.addEventListener('change', (ev) => { if (ev.target.matches('select') && ev.target.closest('#formulario')) alCambiarCampo(ev); });
 
@@ -1880,6 +1882,7 @@ async function compartir() {
   catch { $('#enlace-manual').hidden = false; $('#enlace-manual input').value = url; $('#enlace-manual input').select(); }
 }
 $('#btn-compartir').addEventListener('click', compartir);
+$('#enlace-manual button').addEventListener('click', () => { $('#enlace-manual').hidden = true; });
 $('#btn-qr').addEventListener('click', async () => ej.abrirQR(await enlaceCompartir(), estado.ejercicio ? 'Este ejercicio' : 'Este enlace'));
 $('#btn-ej-aleatorio').addEventListener('click', () => ej.abrirCrear());
 
@@ -1981,8 +1984,8 @@ $('#ayuda-ios button').addEventListener('click', () => { $('#ayuda-ios').hidden 
 
 // ---------------------------------------------------------------------
 // Estadísticas anónimas con GoatCounter (sin cookies y sin contador visible).
-// count.js se carga de forma asíncrona: los eventos esperan a que esté listo.
-// GoatCounter no cuenta las visitas desde localhost (pruebas locales).
+// Desde la 1.8.2, js/contador.js (sin código de terceros) prepara window.goatcounter antes que app.js;
+// se mantiene la espera por si no estuviera. No cuenta las visitas desde localhost (pruebas locales).
 // ---------------------------------------------------------------------
 function contar(evento, titulo) {
   let intentos = 0;
@@ -2143,7 +2146,7 @@ function contextoBusquedaR() {
   return { ctx: { est: JSON.parse(JSON.stringify(estado)), rep, terreno: estado.terreno === 'plano' ? 'plano' : 'ign', opc, objOpc, lrx2 } };
 }
 busq = iniciarBusquedaR({
-  mapa, f, toast, contar, ocultando,
+  mapa, f, esc, toast, contar, ocultando,
   basica,
   contexto: contextoBusquedaR,
   estadoR: () => ({ lat: estado.r.lat, lon: estado.r.lon, hA: estado.r.hA, hB: estado.r.hB }),

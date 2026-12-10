@@ -115,7 +115,8 @@ export function iniciarCobertura(h) {
   }
   // Versión 1.5.5: descripción de las antenas del mapa
   function textoAntenas(an) {
-    const nom = (d) => (!d ? 'sin diagrama' : d.origen === 'fijo' ? 'ganancia recibida en el enlace' : d.nombre || d.archivo || 'diagrama');
+    // Versión 1.8.2: el nombre viene de la cabecera o del nombre del archivo del diagrama: se escapa
+    const nom = (d) => esc(!d ? 'sin diagrama' : d.origen === 'fijo' ? 'ganancia recibida en el enlace' : d.nombre || d.archivo || 'diagrama');
     const t = [`antena A: ${nom(an.a.diag)}, apuntada a ${f(an.a.apunt.az, 1)}° de acimut y ${f(an.a.apunt.el, 2)}° de elevación${an.a.auto ? ' (hacia B)' : ''}`];
     if (an.b.diag) t.push(`receptor: ${nom(an.b.diag)}`);
     if (an.girada) t.push('receptor girado 90° (polarización cruzada)');
