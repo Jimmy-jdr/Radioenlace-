@@ -4,7 +4,7 @@
 import * as O from '../js/obstaculos.js';
 import * as R from '../js/radio.js';
 import * as M from '../js/difraccion.js';
-import { puntosPerfil } from '../js/terreno.js';
+import { puntosPerfil, RED } from '../js/terreno.js';
 import { obtenerModelo } from '../js/modelos.js';
 import { evaluarEnlace } from '../js/veredicto.js';
 import { construirPasos } from '../js/explicacion.js';
@@ -82,6 +82,34 @@ fallar = true;
 const rf = await O.cargarObstaculos(sinRed);
 fallar = false;
 comprobar('Si el servicio falla: aviso, ningún obstáculo y el perfil del MDT intacto', rf.errores.length > 0 && /No se pudieron descargar los árboles y edificios/.test(rf.avisos[0]) && sinRed.every((p) => p.edif === 0 && p.veg0 === 0 && p.z === 300));
+
+// Versión 1.8.4: una petición que el servidor deja colgada ya no bloquea la descarga (límite de espera y reintentos)
+{
+  const fetchBueno = globalThis.fetch, esperaAntes = RED.espera;
+  RED.espera = 60;
+  let colgar = 1, intentos = 0;
+  globalThis.fetch = (url, opc = {}) => {
+    intentos++;
+    if (colgar > 0) {
+      colgar--;   // esta no contesta nunca: solo termina si se corta por tiempo
+      return new Promise((_, no) => opc.signal?.addEventListener('abort', () => no(new DOMException('Cortada', 'AbortError'))));
+    }
+    return fetchBueno(url, opc);
+  };
+  const pc = puntosPerfil({ lat: 40, lon: -4.0006 }, { lat: 40.05, lon: -4.0006 }, 'ign').puntos.map((p) => ({ ...p, z: 300 }));
+  const t0 = Date.now();
+  const rc = await O.cargarObstaculos(pc);
+  comprobar('Una petición colgada se corta por tiempo y se repite: la descarga termina completa y sin errores', !rc.errores.length && intentos === rc.peticiones + 1 && pc.some((p) => p.veg0 === 18), `${intentos} intentos, ${Date.now() - t0} ms`);
+  colgar = Infinity; intentos = 0;
+  const pd = puntosPerfil({ lat: 40, lon: -4.0007 }, { lat: 40.005, lon: -4.0007 }, 'ign').puntos.map((p) => ({ ...p, z: 300 }));
+  const rd = await O.cargarObstaculos(pd);
+  comprobar(`Si no contesta nunca: ${RED.intentos} intentos por petición, termina con aviso («no respondió») y el perfil del MDT intacto`,
+    rd.errores.length === rd.peticiones && intentos === rd.peticiones * RED.intentos && /no respondió en/.test(rd.errores[0]) && /3 intentos/.test(rd.errores[0]) && pd.every((p) => p.z === 300 && p.edif === 0), rd.errores[0]);
+  colgar = 0; intentos = 0;
+  const rd2 = await O.cargarObstaculos(pd);
+  comprobar('Después, al volver a pedirlo, no se reutiliza la petición fallida: se descarga de nuevo y sale bien', !rd2.errores.length && intentos === rd2.peticiones);
+  globalThis.fetch = fetchBueno; RED.espera = esperaAntes;
+}
 
 // Crecimiento de la vegetación
 O.aplicarCrecimiento(pts, 3);

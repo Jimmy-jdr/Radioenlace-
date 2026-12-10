@@ -284,14 +284,40 @@ function descargarUna(url, interpretar, validar) {
         if (r) { const t = await r.text(); return { dato: interpretar(t), bytes: t.length, red: false }; }
       } catch { cache = null; }
     }
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`${new URL(url).host.includes('open-meteo') ? 'Open-Meteo' : 'El IGN'} respondió ${r.status}`);
-    const t = await r.text();
+    const t = await descargarTexto(url);
     validar?.(t);
     const dato = interpretar(t);
     if (cache) { try { await cache.put(url, new Response(t, { headers: { 'content-type': 'text/plain; charset=utf-8' } })); } catch { /* sin espacio */ } }
     return { dato, bytes: t.length, red: true };
   })();
+}
+
+// Versión 1.8.4: límite de espera y reintentos. En la 1.8.3, una sola petición que el servidor dejaba colgada (sin
+// responder ni dar error) dejaba la descarga en el 99 % para siempre, y al reintentar se reutilizaba la misma promesa.
+// Ahora cada intento se corta a los RED.espera ms (también la lectura de la respuesta) y se repite hasta RED.intentos
+// veces si se agota el tiempo, falla la red o el servidor da un error 5xx; si no lo consigue, la tesela queda con error
+// (aviso y, en el relieve, respaldo de Copernicus) y la promesa se borra de la memoria, así que el siguiente intento es nuevo.
+export const RED = { espera: 20000, intentos: 3 };
+async function descargarTexto(url) {
+  const quien = new URL(url).host.includes('open-meteo') ? 'Open-Meteo' : 'El IGN';
+  let ultimo = null;
+  for (let i = 0; i < RED.intentos; i++) {
+    const ctl = new AbortController();
+    const reloj = setTimeout(() => ctl.abort(), RED.espera);
+    try {
+      const r = await fetch(url, { signal: ctl.signal });
+      if (!r.ok) {
+        ultimo = new Error(`${quien} respondió ${r.status}`);
+        if (r.status >= 500) continue;
+        throw ultimo;
+      }
+      return await r.text();
+    } catch (e) {
+      if (e === ultimo) throw e;
+      ultimo = e.name === 'AbortError' ? new Error(`${quien} no respondió en ${Math.round(RED.espera / 1000)} s`) : new Error(`${quien}: ${e.message || 'error de red'}`);
+    } finally { clearTimeout(reloj); }
+  }
+  throw new Error(`${ultimo.message} (${RED.intentos} intentos)`);
 }
 
 const validarIGN = (t) => {

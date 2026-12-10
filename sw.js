@@ -7,7 +7,7 @@
 // actualizar (zonas guardadas para usar sin conexión).
 // Al publicar una versión nueva, cambia el número de VERSION.
 // =====================================================================
-const VERSION = 'radioenlace-v1.8.3';
+const VERSION = 'radioenlace-v1.8.4';
 // Las dos últimas líneas de NUCLEO (1.6.3 a 1.7.0) son Radiolín, el asistente sin conexión (estilos, motor, interfaz, contexto,
 // configuración, base, figura y arranque), y el aviso de novedades (novedades.js). La 1.7.2 añade objetivo.js, la 1.7.3 repetidor.js (motor del repetidor) la 1.7.4 antenas.js (ganancia de cada antena hacia el otro extremo, común al enlace A–B y a cada salto del repetidor) la 1.7.5 proyecto.js (proyecto en archivo) la 1.7.7 difraccion.js (difracción de uno o dos obstáculos, UIT-R P.526-16) y la 1.7.8 la búsqueda automática de R (busqueda-r.js, su worker y su interfaz).
 const NUCLEO = [

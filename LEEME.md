@@ -25,7 +25,7 @@ respuestas de Radiolín sobre el repetidor y los «cinco nueves». La **1.8.0** 
 proyecto en archivo y niveles 12 y 13). La **1.8.1** lleva el código de Safe Creative de la 1.8.0 y la **exageración
 vertical «Automática»** de los planos. La **1.8.2** refuerza la **seguridad** (CSP, estadísticas sin código ajeno y
 revisión del HTML generado; apartado 15). La **1.8.3** añade el **candado del mapa** y los **árboles y edificios** del
-LiDAR del IGN en el perfil.
+LiDAR del IGN en el perfil; la **1.8.4** corrige una descarga que podía quedarse en el 99 % (límite de espera y reintentos).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.

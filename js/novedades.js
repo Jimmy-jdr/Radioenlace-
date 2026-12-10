@@ -13,6 +13,12 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.8.4',
+    puntos: [
+      'Corregido: la descarga de los árboles y edificios (y la del relieve) podía quedarse en el 99 % si el servidor del IGN dejaba una petición sin contestar. Ahora cada petición se corta a los 20 s y se repite hasta tres veces; si aun así no llega, se avisa y se sigue sin esos datos.',
+    ],
+  },
+  {
     version: '1.8.3',
     puntos: [
       'El mapa tiene un candado y empieza bloqueado: al bajar por la página con la rueda o con el dedo ya no se mueve sin querer. Para ampliarlo usa Ctrl + rueda (⌘ + rueda en el Mac) o dos dedos, o abre el candado. A, B y R se siguen colocando y arrastrando igual.',
