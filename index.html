@@ -5,8 +5,8 @@
   <meta charset="utf-8">
   <!-- Versión 1.8.2: política de seguridad de contenidos (CSP). Solo se ejecuta el código de la propia app (ni scripts en
        línea, ni eval, ni de otros sitios); las imágenes, de la app, de las teselas del IGN y de OpenStreetMap y del contador;
-       las peticiones de datos, a la app, al relieve del IGN (IDEE) y a Open-Meteo. Los estilos en línea se permiten. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ign.es https://tile.openstreetmap.org https://radioenlace.goatcounter.com; connect-src 'self' https://servicios.idee.es https://api.open-meteo.com; worker-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'">
+       las peticiones de datos, a la app, al relieve del IGN (IDEE), a sus árboles y edificios (1.8.3) y a Open-Meteo. Los estilos en línea se permiten. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.ign.es https://tile.openstreetmap.org https://radioenlace.goatcounter.com; connect-src 'self' https://servicios.idee.es https://wcs-mds.idee.es https://api.open-meteo.com; worker-src 'self'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Radioenlace PtP</title>
   <meta name="description" content="Radioenlace PtP (Point-to-Point): planificación y estudio de radioenlaces punto a punto con el perfil del terreno del IGN, zona de Fresnel, curvatura terrestre, presupuesto de enlace, modelo Longley–Rice, mapas de cobertura y ejercicios aleatorios con comprobación, paso a paso.">
@@ -163,6 +163,8 @@
         <li><i class="l-inv"></i>Invasión del 60 %</li>
         <li><i class="l-falta"></i>Cota que falta</li>
         <li id="ley-altmin" hidden><i class="l-altmin"></i>Altura mínima (60 %)</li>
+        <li class="ley-lidar" hidden><i class="l-vegetacion"></i>Árboles (LiDAR)</li>
+        <li class="ley-lidar" hidden><i class="l-edificios"></i>Edificios (LiDAR)</li>
       </ul>
       <div class="rapidos">
         <label><span id="r-ha-etq">Antena A</span><input id="r-ha" type="range" min="0" max="120" step="1"><b id="v-ha"></b></label>
@@ -466,6 +468,15 @@
             <label for="pend-b">Cota del terreno en B (m)</label>
             <input id="pend-b" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small>
           </div>
+          <!-- Versión 1.8.3: árboles y edificios del LiDAR del IGN sobre el relieve real -->
+          <div class="campo lidar-campo">
+            <label class="interruptor"><input type="checkbox" id="lidar-activo"> Incluir árboles y edificios (LiDAR del IGN)</label>
+            <small class="nota">Se dibujan sobre el perfil. Los edificios cuentan como obstáculo sólido; los árboles, en el despeje (no suman pérdida). Datos de 2008 a 2015. No se usan en los ejercicios.</small>
+          </div>
+          <div class="campo lidar-campo" id="lidar-crec-campo" hidden>
+            <label for="lidar-crec">Crecimiento de la vegetación (m)</label>
+            <input id="lidar-crec" type="text" inputmode="decimal" enterkeyhint="done"><small class="error"></small>
+          </div>
           <div class="campo solo-completa">
             <label for="modelo">Modelo de propagación</label>
             <select id="modelo"></select>
@@ -746,7 +757,7 @@
     <article class="tarjeta acerca">
       <div class="acerca-cab">
         <img src="iconos/icono-192.png" alt="" width="64" height="64">
-        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.8.2</span> · planificador didáctico de radioenlaces punto a punto</p></div>
+        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.8.3</span> · planificador didáctico de radioenlaces punto a punto</p></div>
       </div>
       <p>Radioenlace PtP sirve para diseñar y comprobar un radioenlace entre dos puntos: se colocan las antenas en el mapa, la app descarga el relieve real del terreno y calcula si la señal llega, con cuánto margen y durante qué parte del año. Funciona en el móvil y en el ordenador, se puede instalar y trabaja sin conexión.</p>
       <h3>Para quién es</h3>
@@ -770,7 +781,7 @@
       </ul>
       <p class="nota">Cada resultado se explica en <a href="#calculos" class="enlace-vista">Cálculos</a> con su fórmula, la sustitución numérica y la fuente. Es una herramienta didáctica: para un proyecto real hay que contrastar los resultados con los datos de los equipos y con las herramientas profesionales de planificación.</p>
       <h3>Datos y fuentes</h3>
-      <p>Relieve: MDT25/MDT200 © Instituto Geográfico Nacional (IGN) · CNIG, servicio WCS de la IDEE. Mapas: IGN/CNIG y © colaboradores de OpenStreetMap. Respaldo de cotas: Copernicus GLO-90 (ESA) vía Open-Meteo. Mapas climáticos: © UIT (Recomendaciones UIT-R P.530-19, P.836-6, P.837-8, P.839-4 y P.1510-1). Modelo Longley–Rice traducido de la implementación de referencia del NTIA/ITS. Fichas de cables y guías de onda de sus fabricantes. La lista completa está en <a href="#calculos" class="enlace-vista">Cálculos → Fuentes y criterios de cálculo</a>.</p>
+      <p>Relieve: MDT25/MDT200 © Instituto Geográfico Nacional (IGN) · CNIG, servicio WCS de la IDEE. Árboles y edificios: MDS normalizados del PNOA-LiDAR © IGN · CNIG (wcs-mds.idee.es). Mapas: IGN/CNIG y © colaboradores de OpenStreetMap. Respaldo de cotas: Copernicus GLO-90 (ESA) vía Open-Meteo. Mapas climáticos: © UIT (Recomendaciones UIT-R P.530-19, P.836-6, P.837-8, P.839-4 y P.1510-1). Modelo Longley–Rice traducido de la implementación de referencia del NTIA/ITS. Fichas de cables y guías de onda de sus fabricantes. La lista completa está en <a href="#calculos" class="enlace-vista">Cálculos → Fuentes y criterios de cálculo</a>.</p>
       <p>Herramienta inspirada en el flujo de trabajo de Radio Mobile; no comparte código con él.</p>
       <h3>Privacidad</h3>
       <p>Los enlaces que diseñas se guardan solo en este dispositivo y, si quieres, en un archivo de proyecto que guardas tú donde elijas (pestaña Descargas). La app cuenta las visitas y el uso de sus funciones de forma anónima y sin cookies (GoatCounter); nunca envía los datos de los enlaces ni los nombres de los alumnos.</p>
@@ -782,7 +793,7 @@
   </main>
 
   <footer class="pie">
-    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.8.2</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
+    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.8.3</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
   </footer>
 </div>
 

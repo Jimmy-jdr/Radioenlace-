@@ -166,6 +166,16 @@ h2 { font-size: 18px; margin: 0; line-height: 1.2; display: flex; align-items: c
 .colocar button.pastilla-n { font-size: 14px; font-weight: 700; padding: 0 10px; }
 .colocar button[aria-pressed="true"].pastilla-n { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
 .mapa-marcador.fijo { cursor: inherit; }
+/* Versión 1.8.3: candado del mapa. Bloqueado, un dedo hace bajar la página (dos dedos los atiende mapa.js) */
+.mapa.bloqueado, .mapa.bloqueado .mapa-marcador.fijo { touch-action: pan-x pan-y; }
+.mapa-candado { display: grid; place-items: center; }
+.mapa-candado[aria-pressed="false"] { background: var(--senal); border-color: var(--senal); color: #fff; }
+.mapa-aviso {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: min(80%, 320px); padding: 10px 14px;
+  border-radius: 10px; background: rgba(20, 33, 42, .85); color: #fff; font-size: 15px; line-height: 1.35; text-align: center;
+  pointer-events: none; opacity: 0; transition: opacity .2s;
+}
+.mapa-aviso.visible { opacity: 1; }
 .mapa-marcador.editable span { box-shadow: 0 0 0 4px rgba(255, 255, 255, .85), 0 0 0 6px rgba(0, 0, 0, .25), 0 2px 6px rgba(0, 0, 0, .35); }
 
 .resumen-enlace { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
@@ -227,6 +237,11 @@ svg .eje-x { fill: var(--suave); text-anchor: middle; font-variant-numeric: tabu
 svg .eje-titulo { fill: var(--suave); font-size: 12px; }
 svg .terreno { fill: var(--tierra); }
 svg .terreno-borde { fill: none; stroke: var(--tierra-borde); stroke-width: 1.5; }
+/* Versión 1.8.3: árboles y edificios del LiDAR sobre el relieve */
+svg .vegetacion { fill: #3f9b4f; opacity: .85; }
+svg .edificios { fill: #7d8790; }
+.l-vegetacion { background: #3f9b4f; }
+.l-edificios { background: #7d8790; }
 svg .terreno-plano { fill: none; stroke: var(--tierra-borde); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
 svg .fresnel { fill: var(--fresnel); }
 svg .fresnel-borde { fill: none; stroke: var(--senal); stroke-width: 1; opacity: .55; }

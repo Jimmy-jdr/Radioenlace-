@@ -8,8 +8,17 @@
 // Versión 1.3: capa del mapa de cobertura (imagen en latitud/longitud que
 // se reproyecta a Web Mercator fila a fila), círculo del radio y píxel
 // seleccionado.
+// Versión 1.8.3: candado. El mapa arranca siempre bloqueado (sin memoria): la rueda del ratón y un dedo hacen
+// bajar la página; el mapa se amplía con Ctrl + rueda (⌘ + rueda en el Mac; el pellizco del panel táctil llega
+// así) y en pantallas táctiles se mueve y se amplía con dos dedos, como Google Maps. Con el ratón se puede
+// seguir arrastrando (no se hace sin querer). Bloqueado o no, A, R y B se colocan tocando y se arrastran.
 // =====================================================================
 const T = 256;
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || '');
+export const AVISO_RUEDA = `Para ampliar o reducir el mapa usa ${MAC ? '⌘' : 'Ctrl'} + rueda o abre el candado.`;
+export const AVISO_DEDOS = 'Usa dos dedos para mover el mapa o abre el candado.';
+const ICONO_CANDADO = (cerrado) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/>` +
+  `<path d="${cerrado ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.5-1.9'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 export function proyectar(lat, lon, z) {
   const s = T * Math.pow(2, z);
@@ -51,6 +60,7 @@ export class Mapa {
     this.punto = null;     // punto crítico
     this.punteros = new Map();
     this.gesto = null;
+    this.bloqueado = true;   // versión 1.8.3: siempre arranca bloqueado
 
     el.classList.add('mapa');
     el.innerHTML = `
@@ -59,6 +69,7 @@ export class Mapa {
       <svg class="mapa-capa-svg" aria-hidden="true"><path class="mapa-haz mapa-haz-a"/><path class="mapa-haz mapa-haz-b"/><path class="mapa-haz mapa-haz-r mapa-haz-ra"/><path class="mapa-haz mapa-haz-r mapa-haz-rb"/><path class="mapa-radio"/><path class="mapa-pixel"/><line class="mapa-linea"/><line class="mapa-linea mapa-linea-2"/><circle class="mapa-critico" r="7"/></svg>
       <div class="mapa-marcadores"></div>
       <div class="mapa-botones">
+        <button type="button" class="mapa-btn mapa-candado" data-acc="candado"></button>
         <button type="button" class="mapa-btn" data-acc="mas" aria-label="Acercar">+</button>
         <button type="button" class="mapa-btn" data-acc="menos" aria-label="Alejar">−</button>
         <button type="button" class="mapa-btn" data-acc="encuadrar" aria-label="Ver el enlace completo" title="Ver el enlace completo">⤢</button>
@@ -66,7 +77,8 @@ export class Mapa {
       <label class="mapa-selector"><span class="oculto">Capa del mapa</span>
         <select>${CAPAS.map((c) => `<option value="${c.id}">${c.nombre}</option>`).join('')}</select>
       </label>
-      <div class="mapa-atrib"></div>`;
+      <div class="mapa-atrib"></div>
+      <div class="mapa-aviso" role="status" aria-live="polite" hidden></div>`;
     this.capaTeselas = el.querySelector('.mapa-teselas');
     this.lienzo = el.querySelector('.mapa-cobertura');
     this.svgRadio = el.querySelector('.mapa-radio');
@@ -88,6 +100,7 @@ export class Mapa {
       if (acc === 'mas') this.ampliarEn(this.zoom + 1);
       if (acc === 'menos') this.ampliarEn(this.zoom - 1);
       if (acc === 'encuadrar' && this.linea) this.encuadrar(this.linea, 40);
+      if (acc === 'candado') this.bloquear(!this.bloqueado);
     });
     el.querySelector('.mapa-botones').addEventListener('pointerdown', (e) => e.stopPropagation());
     el.querySelector('.mapa-selector').addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -97,12 +110,20 @@ export class Mapa {
     el.addEventListener('pointerup', (e) => this.#arriba(e));
     el.addEventListener('pointercancel', (e) => this.#arriba(e, true));
     el.addEventListener('wheel', (e) => {
+      // Versión 1.8.3: bloqueado, la rueda sola hace bajar la página (no se toca el evento); Ctrl/⌘ + rueda amplía
+      if (this.bloqueado && !e.ctrlKey && !e.metaKey) { this.avisar(AVISO_RUEDA); return; }
       e.preventDefault();
       const r = el.getBoundingClientRect();
       this.ampliarEn(this.zoom - Math.sign(e.deltaY) * 0.5, { x: e.clientX - r.left, y: e.clientY - r.top });
     }, { passive: false });
     // Evita el zoom de página por gestos en Safari
     el.addEventListener('gesturestart', (e) => e.preventDefault());
+    // Versión 1.8.3: bloqueado, un dedo deja bajar la página (touch-action: pan-x pan-y) y dos dedos son del mapa
+    el.addEventListener('touchmove', (e) => {
+      if (this.bloqueado && e.touches.length >= 2) e.preventDefault();
+    }, { passive: false });
+    this.aviso = el.querySelector('.mapa-aviso');
+    this.bloquear(true);
     new ResizeObserver(() => {
       // Un encuadre pedido con el mapa oculto (otra pestaña) se aplica al mostrarlo
       if (this.encuadrePendiente && el.clientWidth > 0) { const [p, m] = this.encuadrePendiente; this.encuadrePendiente = null; this.encuadrar(p, m); }
@@ -110,6 +131,26 @@ export class Mapa {
     }).observe(el);
     this.ponerCapa(this.capa.id);
   }
+
+  // Versión 1.8.3: candado del mapa
+  bloquear(si) {
+    this.bloqueado = !!si;
+    this.el.classList.toggle('bloqueado', this.bloqueado);
+    const b = this.el.querySelector('.mapa-candado');
+    b.innerHTML = ICONO_CANDADO(this.bloqueado);
+    b.setAttribute('aria-pressed', String(this.bloqueado));
+    const t = this.bloqueado ? 'Mapa bloqueado: pulsa para moverlo y ampliarlo libremente' : 'Mapa desbloqueado: pulsa para bloquearlo';
+    b.setAttribute('aria-label', t); b.title = t;
+    if (!this.bloqueado) this.ocultarAviso();
+  }
+  avisar(texto) {
+    this.aviso.textContent = texto;
+    this.aviso.hidden = false;
+    this.aviso.classList.add('visible');
+    clearTimeout(this.tAviso);
+    this.tAviso = setTimeout(() => this.ocultarAviso(), 1800);
+  }
+  ocultarAviso() { clearTimeout(this.tAviso); this.aviso.classList.remove('visible'); this.aviso.hidden = true; }
 
   ponerCapa(id) {
     this.capa = CAPAS.find((c) => c.id === id) || CAPAS[0];
@@ -325,11 +366,13 @@ export class Mapa {
     const marcador = e.target.closest?.('.mapa-marcador');
     // Solo se arrastra el marcador elegido; sobre los demás el gesto desplaza el mapa
     const arrastrable = marcador && marcador.dataset.id === this.editable;
+    const tactil = e.pointerType === 'touch' || e.pointerType === 'pen';
     if (this.punteros.size === 1) {
-      this.gesto = { tipo: arrastrable ? 'marcador' : 'mover', id: marcador?.dataset.id, inicio: p, ultimo: p, t: Date.now(), movido: false };
+      this.gesto = { tipo: arrastrable ? 'marcador' : 'mover', id: marcador?.dataset.id, inicio: p, ultimo: p, t: Date.now(), movido: false, tactil };
     } else if (this.punteros.size === 2) {
       const [a, b] = [...this.punteros.values()];
-      this.gesto = { tipo: 'pellizco', dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.zoom, movido: true };
+      // versión 1.8.3: con dos dedos el mapa se amplía y además se desplaza con el punto medio (como Google Maps)
+      this.gesto = { tipo: 'pellizco', dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.zoom, medio: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, movido: true, tactil };
     }
     e.preventDefault();
   }
@@ -342,12 +385,21 @@ export class Mapa {
     if (g.tipo === 'pellizco' && this.punteros.size >= 2) {
       const [a, b] = [...this.punteros.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (g.dist > 0) this.ampliarEn(g.zoom + Math.log2(d / g.dist), { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (g.medio) {
+        const c = proyectar(this.centro.lat, this.centro.lon, this.zoom);
+        this.centro = desproyectar(c.x - (m.x - g.medio.x), c.y - (m.y - g.medio.y), this.zoom);
+        g.medio = m;
+      }
+      if (g.dist > 0) this.ampliarEn(g.zoom + Math.log2(d / g.dist), m);
+      else this.dibujar();
       return;
     }
     if (Math.hypot(p.x - g.inicio.x, p.y - g.inicio.y) > 6) g.movido = true;
     if (!g.movido) return;
     if (g.tipo === 'mover') {
+      // versión 1.8.3: bloqueado, un dedo no mueve el mapa (la página baja); el ratón sí lo arrastra
+      if (this.bloqueado && g.tactil) return;
       const c = proyectar(this.centro.lat, this.centro.lon, this.zoom);
       this.centro = desproyectar(c.x - (p.x - g.ultimo.x), c.y - (p.y - g.ultimo.y), this.zoom);
       g.ultimo = p;
@@ -367,11 +419,12 @@ export class Mapa {
     if (!g) return;
     if (this.punteros.size > 0) { // de pellizco a un dedo: seguir desplazando sin saltos
       const p = [...this.punteros.values()][0];
-      this.gesto = { tipo: 'mover', inicio: p, ultimo: p, t: Date.now(), movido: true };
+      this.gesto = { tipo: 'mover', inicio: p, ultimo: p, t: Date.now(), movido: true, tactil: g.tactil };
       return;
     }
     this.gesto = null;
-    if (cancelado) return;
+    // versión 1.8.3: un dedo sobre el mapa bloqueado → el navegador baja la página (cancela el gesto): se avisa
+    if (cancelado) { if (this.bloqueado && g.tactil && g.tipo === 'mover') this.avisar(AVISO_DEDOS); return; }
     const p = this.#local(e);
     if (g.tipo === 'marcador' && g.movido) this.alSoltarMarcador?.(g.id, this.aGeo(p.x, p.y));
     else if (!g.movido && Date.now() - g.t < 600) this.alTocar?.(this.aGeo(p.x, p.y), g.id);

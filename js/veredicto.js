@@ -32,6 +32,14 @@ export function evaluarEnlace(pres, an, dif, f = fmt, res = null) {
   const qd = queDifraccion(dif);
   const mas = dif?.fuera > 0 ? ` Hay ${dif.n} obstáculos y la norma combina como máximo dos.` : '';
   const r = { J, margenCorregido: Mc, clave: an.estado };
+  // Versión 1.8.3: lo que invade es vegetación (árboles del LiDAR): cuenta en el despeje pero la app no suma su pérdida
+  if (an.estado !== 'despejado' && an.peor?.causa === 'vegetacion') {
+    const corta = an.estado === 'obstruido';
+    const base = `${corta ? 'Los árboles tapan la línea de visión' : 'Los árboles invaden la 1.ª zona de Fresnel'} (LiDAR del IGN). La app no suma pérdida por vegetación, porque no es un obstáculo opaco, pero puede ser alta, sobre todo en frecuencias altas y con hojas: conviene subir las antenas o evitar los árboles.`;
+    return Mc >= 0
+      ? { ...r, nivel: 'aviso', titulo: corta ? 'Dudoso: árboles en la línea de visión' : 'Viable con reservas: árboles en la zona de Fresnel', texto: `${base} Sin contar la vegetación${J > 0 ? `, con ${qd} (${f(J, 1)} dB),` : ''} el margen es de ${f(Mc, 1)} dB.` }
+      : { ...r, nivel: 'mal', titulo: 'Enlace no viable', texto: `${base} Incluso sin contar la vegetación faltan ${f(-Mc, 1)} dB.` };
+  }
   if (an.estado === 'despejado') {
     return Mc >= 0
       ? { ...r, nivel: 'bien', titulo: 'Enlace viable', texto: `Trayecto despejado (≥ 60 % de r1) y margen de ${f(Mc, 1)} dB sobre la sensibilidad.` }

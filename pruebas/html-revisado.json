@@ -1,5 +1,5 @@
 {
- "nota": "Revisión, uno a uno, de los valores que se intercalan en el HTML generado (innerHTML, outerHTML e insertAdjacentHTML de js/). La comprueba pruebas/prueba-seguridad.mjs: si se añade o cambia una de esas líneas, hay que revisarla y ponerla aquí (node pruebas/prueba-seguridad.mjs --listar muestra las que faltan). Revisada para la 1.8.2 (10-12-2026).",
+ "nota": "Revisión, uno a uno, de los valores que se intercalan en el HTML generado (innerHTML, outerHTML e insertAdjacentHTML de js/). La comprueba pruebas/prueba-seguridad.mjs: si se añade o cambia una de esas líneas, hay que revisarla y ponerla aquí (node pruebas/prueba-seguridad.mjs --listar muestra las que faltan). Revisada para la 1.8.2 y la 1.8.3 (10-12-2026).",
  "tipos": {
   "letra o código": "Letra del lado o del punto (a, b, R, P1…), valor de una lista propia de la app o código de ejercicio ya validado con codigoValido (seis caracteres de un alfabeto fijo).",
   "número": "Un número calculado por la app (contadores, índices, radios, tamaños).",
@@ -342,11 +342,6 @@
    "archivo": "js/app.js",
    "tipo": "texto y números de la app",
    "expr": "avisos.length ? `<p class=\"aviso-texto\">⚠ ${avisos.map(esc).join('<br>⚠ ')}</p>` : '<p class=\"ok-texto\">✓ No falta ninguna cota.</p>'"
-  },
-  {
-   "archivo": "js/app.js",
-   "tipo": "texto y números de la app",
-   "expr": "!['plano', 'pendiente'].includes(fu.id) ? '<p class=\"nota\">El MDT representa el suelo desnudo: no incluye edificios ni árboles. Tenlo en cuenta en zonas urbanas o con arbolado.</p>' : ''"
   },
   {
    "archivo": "js/app.js",
@@ -907,6 +902,26 @@
    "archivo": "js/asistente/interfaz.js",
    "tipo": "html de la app",
    "expr": "svg"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "escapado dentro",
+   "expr": "p.lidar ? `<div><dt>Árboles y edificios</dt><dd>${esc(textoLidar(p))}</dd></div>` : ''"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "p.lidar ? '<p class=\"nota\">Los árboles (en verde) y los edificios (en gris) son del LiDAR del IGN, volado entre 2008 y 2015 según la zona: pueden haber cambiado. Los edificios cuentan como obstáculo sólido; los árboles, en el despeje y la zona de Fresnel, pero no suman pérdida.</p>' : !['plano', 'pendiente', 'obstaculo'].includes(fu.id) ? '<p class=\"nota\">El MDT representa el suelo desnudo: no incluye edificios ni árboles. Para verlos, activa «Incluir árboles y edificios» en Datos (junto al relieve).</p>' : ''"
+  },
+  {
+   "archivo": "js/mapa.js",
+   "tipo": "html de la app",
+   "expr": "ICONO_CANDADO(this.bloqueado)"
+  },
+  {
+   "archivo": "js/app.js",
+   "tipo": "texto y números de la app",
+   "expr": "an.puntos.some((x) => x.veg > 0 || x.edif > 0) ? 'El relieve, los árboles o los edificios invaden' : 'El relieve invade'"
   }
  ]
 }

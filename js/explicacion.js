@@ -180,16 +180,18 @@ export function construirPasos(ctx, f) {
 
   const p = an.peor;
   if (p) {
+    const o = p.zEf - p.flecha - p.z;   // versión 1.8.3: altura del árbol o edificio (0 sin LiDAR)
     pasos.push({
       grupo: 'Despeje del trayecto',
       id: 'peor',
       titulo: 'Despeje en el punto más comprometido',
       corta: 'c / r<sub>1</sub> ≥ 0,6',
-      datos: `d<sub>1</sub> = ${f(p.d / 1000, 3)} km desde ${nA}; cota del terreno z = ${f(p.z, 2)} m; d = ${f(an.D / 1000, 3)} km`,
-      formula: 'y<sub>LOS</sub> = y<sub>A</sub> + (y<sub>B</sub> − y<sub>A</sub>)·d<sub>1</sub>/d ;  c = y<sub>LOS</sub> − (z + h) ;  despeje = c / r<sub>1</sub>',
+      // Versión 1.8.3: con árboles y edificios del LiDAR, o = altura del obstáculo sobre el suelo en ese punto
+      datos: `d<sub>1</sub> = ${f(p.d / 1000, 3)} km desde ${nA}; cota del terreno z = ${f(p.z, 2)} m${o > 0.001 ? `; ${p.causa === 'vegetacion' ? 'árboles' : 'edificio'} de o = ${f(o, 2)} m sobre el suelo (LiDAR del IGN)` : ''}; d = ${f(an.D / 1000, 3)} km`,
+      formula: `y<sub>LOS</sub> = y<sub>A</sub> + (y<sub>B</sub> − y<sub>A</sub>)·d<sub>1</sub>/d ;  c = y<sub>LOS</sub> − (z${o > 0.001 ? ' + o' : ''} + h) ;  despeje = c / r<sub>1</sub>`,
       sustitucion:
         `d<sub>1</sub> = ${f(p.d / 1000, 3)} km; y<sub>A</sub> = ${f(an.zA, 1)} + ${f(e.hA, 1)} = ${f(an.yA, 1)} m; y<sub>B</sub> = ${f(an.zB, 1)} + ${f(e.hB, 1)} = ${f(an.yB, 1)} m<br>` +
-        `y<sub>LOS</sub> = ${f(p.los, 2)} m; z = ${f(p.z, 2)} m; h = ${f(p.flecha, 2)} m → c = ${f(p.los, 2)} − ${f(p.zEf, 2)} = ${f(p.despeje, 2)} m<br>` +
+        `y<sub>LOS</sub> = ${f(p.los, 2)} m; z = ${f(p.z, 2)} m;${o > 0.001 ? ` o = ${f(o, 2)} m;` : ''} h = ${f(p.flecha, 2)} m → c = ${f(p.los, 2)} − ${f(p.zEf, 2)} = ${f(p.despeje, 2)} m<br>` +
         `r<sub>1</sub> = ${f(p.r1, 2)} m → despeje = ${f(p.despeje, 2)} / ${f(p.r1, 2)}`,
       resultado: `${f(p.relacion * 100, 1)} % de r<sub>1</sub> (criterio: ≥ 60 %)`,
       nota: 'y<sub>A</sub> e y<sub>B</sub> son las cotas de las antenas sobre el nivel del mar (cota del terreno + altura del mástil). El punto más comprometido es el de menor relación c/r<sub>1</sub> a lo largo del trayecto; si es negativa, el relieve corta la línea de visión. El criterio del 60 % es el límite a partir del cual la UIT-R P.526 considera despreciable la difracción (pérdida ≈ 0 dB). Para diseñar enlaces reales, la UIT-R P.530 aplica criterios más exigentes: 100 % de r<sub>1</sub> con k = 4/3 y un despeje mínimo con el k más desfavorable.',

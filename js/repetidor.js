@@ -190,7 +190,9 @@ export function calcularSalto(s, o) {
   const res = { id: s.id, s, e, dKm, modelo: mod, resModelo, gases: gas, pres, an: null, dif: null, ant: ant?.activo ? ant : null, antTodas: ant };
   if (!puntos) { res.ev = evaluarEnlace(pres, null, null, undefined, resModelo); res.margen = res.ev.margenCorregido; res.disp = { pendiente: 'Esperando el perfil del terreno.' }; return res; }
   const an = R.analizarPerfil({ perfil: puntos, hA: s.hA, hB: s.hB, fMHz: s.fMHz, k });
-  const dif = resModelo.incluyeTerreno ? null : difraccionMultiobstaculo(an, s.fMHz);   // 1.7.7: P.526-16 § 4.3 en cada salto o tramo
+  // 1.7.7: P.526-16 § 4.3 en cada salto o tramo; 1.8.3: sin la vegetación (no es opaca)
+  const dif = resModelo.incluyeTerreno ? null : difraccionMultiobstaculo(puntos.some((p) => p.veg > 0)
+    ? R.analizarPerfil({ perfil: puntos, hA: s.hA, hB: s.hB, fMHz: s.fMHz, k, conVegetacion: false }) : an, s.fMHz);
   const ev = evaluarEnlace(pres, an, dif, undefined, resModelo);
   // Altura mínima con el criterio elegido (alturasSegunCriterio de app.js)
   const alt = o.p530

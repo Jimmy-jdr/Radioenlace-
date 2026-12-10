@@ -16,6 +16,25 @@
 import { aUTM, epsgETRS89 } from './utm.js';
 import { NOMBRE, VERSION, AUTOR, LICENCIA, REGISTRO as CODIGO } from './version.js';
 import { evaluarEnlace } from './veredicto.js';
+import { resumenObstaculos } from './obstaculos.js';
+
+// Versión 1.8.3: árboles y edificios del LiDAR. Tramos seguidos de puntos con altura h(p) > 0, como polígonos cerrados
+// desde el suelo (zSuelo, con la curvatura) hasta suelo + h; X e Y pasan de (d, cota) a coordenadas del dibujo.
+export function poligonosObstaculo(tr, h, X, Y) {
+  const res = []; let run = [];
+  const cerrar = () => {
+    if (run.length) {
+      // un punto aislado (un árbol o un edificio de una sola cota) se dibuja con el ancho de medio paso a cada lado
+      const r = run.length > 1 ? run : [{ ...run[0], d: run[0].d - 1 }, { ...run[0], d: run[0].d + 1 }];
+      res.push([...r.map((p) => [X(p.d), Y(p.zSuelo + h(p))]), ...r.slice().reverse().map((p) => [X(p.d), Y(p.zSuelo)])]);
+    }
+    run = [];
+  };
+  for (const p of tr) { if (h(p) > 0 && p.zSuelo != null) run.push(p); else cerrar(); }
+  cerrar();
+  return res;
+}
+const altoVeg = (p) => p.veg || 0, altoEdif = (p) => p.edif || 0;
 
 const REGISTRO = `Safe Creative ${CODIGO}`;
 const FIRMA = `${NOMBRE} ${VERSION}`;
@@ -39,6 +58,12 @@ function marcas(min, max, cuantas) {
 }
 
 // Resumen común a los tres formatos
+// Versión 1.8.3: fila del resumen con los árboles y edificios del LiDAR y qué hay en el punto crítico
+const CAUSA = { vegetacion: 'árboles', edificio: 'un edificio', terreno: 'el relieve' };
+export function textoObstaculosPlano(puntos, peor) {
+  const r = resumenObstaculos(puntos);
+  return `LiDAR IGN 2008–2015 · árboles hasta ${n(r.veg, 1)} m · edificios hasta ${n(r.edif, 1)} m${peor?.causa ? ` · en el punto crítico, ${CAUSA[peor.causa]}` : ''}`;
+}
 export function resumenPlano(c) {
   const an = c.an, p = an?.peor, dif = c.dif, res = c.resModelo;
   const itm = res.incluyeTerreno;
@@ -60,6 +85,7 @@ export function resumenPlano(c) {
     ...(p ? [[`Punto crítico (desde ${eA})`, `${n(p.d / 1000, 3)} km`], ['Despeje c / r1', `${n(p.despeje, 2)} m / ${n(p.relacion * 100, 1)} %`]] : []),
     ...(dif?.secundario ? [[`2.º obstáculo (desde ${eA})`, `${n(dif.secundario.x / 1000, 3)} km`]] : []),
     ...(an ? [['Trayecto', ESTADOS[an.estado]]] : []),
+    ...(c.perfil?.lidar ? [['Árboles y edificios', textoObstaculosPlano(c.perfil.puntos, p)]] : []),
     ...filasAntenas(c),
     ['Evaluación', evaluarEnlace(c.pres, an, dif, undefined, res).titulo],
   ];
@@ -198,6 +224,7 @@ const CAPAS = [
   ['TEXTOS', 7, 'CONTINUOUS'], ['ENLACE', 5, 'CONTINUOUS'], ['EMPLAZAMIENTOS', 7, 'CONTINUOUS'], ['CUADRICULA_UTM', 8, 'CONTINUOUS'],
   ['HAZ', 3, 'DASHED'],   // versión 1.5.6: haz a −3 dB de las antenas con diagrama (planta)
   ['OBSTACULOS', 30, 'DASHED'],   // versión 1.7.7: obstáculo secundario de la difracción y su subtrayecto
+  ['VEGETACION', 3, 'CONTINUOUS'], ['EDIFICIOS', 9, 'CONTINUOUS'],   // versión 1.8.3: árboles y edificios del LiDAR
 ];
 // Texto DXF: caracteres no ASCII como \U+XXXX (AutoCAD, LibreCAD, QCAD)
 const dxfTxt = (t) => String(t).replace(/[^\x20-\x7e]/g, (ch) => `\\U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
@@ -234,7 +261,7 @@ class DXF {
 // Perfil longitudinal en metros: x = distancia desde A, y = cota × exageración
 // Versión 1.7.7: el dibujo de un perfil está en perfilDXF() para dibujar los dos saltos del repetidor uno detrás de
 // otro (x desde A por el recorrido A–R–B), cada uno en sus capas (_S1, _S2).
-const CAPAS_SALTO = ['TERRENO', 'TERRENO_SIN_CURVATURA', 'LINEA_VISION', 'FRESNEL', 'LIMITE_60', 'INVASION_60', 'PUNTO_CRITICO', 'OBSTACULOS'];
+const CAPAS_SALTO = ['TERRENO', 'TERRENO_SIN_CURVATURA', 'LINEA_VISION', 'FRESNEL', 'LIMITE_60', 'INVASION_60', 'PUNTO_CRITICO', 'OBSTACULOS', 'VEGETACION', 'EDIFICIOS'];
 function rangoPerfilDXF(ans) {
   let zmin = Infinity, zmax = -Infinity;
   for (const an of ans) for (const p of an.puntos) { if (p.zEf != null) { zmin = Math.min(zmin, p.z, p.zEf); zmax = Math.max(zmax, p.zEf); } zmin = Math.min(zmin, p.los - p.r1); zmax = Math.max(zmax, p.los + p.r1); }
@@ -246,7 +273,9 @@ function perfilDXF(d, c, { x0 = 0, suf = '', Y, th, etq = ['A', 'B'], nombres = 
   for (const p of P) { if (p.zEf == null) { if (t.length) tramos.push(t); t = []; } else t.push(p); }
   if (t.length) tramos.push(t);
   for (const tr of tramos) {
-    d.polilinea(capa('TERRENO'), tr.map((p) => [x0 + p.d, Y(p.zEf)]));
+    d.polilinea(capa('TERRENO'), tr.map((p) => [x0 + p.d, Y(p.zSuelo ?? p.zEf)]));
+    for (const pts of poligonosObstaculo(tr, altoVeg, (x) => x0 + x, Y)) d.polilinea(capa('VEGETACION'), pts, true);
+    for (const pts of poligonosObstaculo(tr, altoEdif, (x) => x0 + x, Y)) d.polilinea(capa('EDIFICIOS'), pts, true);
     if (an.flechaMedio > 0.01) d.polilinea(capa('TERRENO_SIN_CURVATURA'), tr.map((p) => [x0 + p.d, Y(p.z)]));
   }
   d.polilinea(capa('FRESNEL'), P.map((p) => [x0 + p.d, Y(p.los + p.r1)]));
@@ -636,7 +665,7 @@ function laminaPDF(c, { formato = 'A4', exag = 10, fecha = new Date() } = {}) {
   for (const p of P) { if (p.zEf == null) { if (t.length) tramos.push(t); t = []; } else t.push(p); }
   if (t.length) tramos.push(t);
   for (const tr of tramos) {
-    const arriba = tr.map((p) => [X(p.d), Y(p.zEf)]);
+    const arriba = tr.map((p) => [X(p.d), Y(p.zSuelo ?? p.zEf)]);
     L.color(222, 203, 160, true).ruta([...arriba, [arriba[arriba.length - 1][0], Y(zb)], [arriba[0][0], Y(zb)]], true, 'f');
     L.color(122, 98, 54).grosor(0.3).ruta(arriba);
     if (an.flechaMedio > 0.05) L.color(122, 98, 54).grosor(0.15).discontinua(true).ruta(tr.map((p) => [X(p.d), Y(p.z)])).discontinua(false);
@@ -646,6 +675,11 @@ function laminaPDF(c, { formato = 'A4', exag = 10, fecha = new Date() } = {}) {
   const cerrar = () => { if (inv.length > 1) L.color(214, 64, 72, true).ruta([...inv.map((p) => [X(p.d), Y(Math.min(p.zEf, p.los + p.r1))]), ...inv.slice().reverse().map((p) => [X(p.d), Y(p.los - 0.6 * p.r1)])], true, 'f'); inv = []; };
   for (const p of P) { if (p.relacion != null && p.i > 0 && p.i < P.length - 1 && p.relacion < 0.6) inv.push(p); else cerrar(); }
   cerrar();
+  // Versión 1.8.3: árboles (verde) y edificios (gris) del LiDAR, encima de la invasión para que se vea su color
+  for (const tr of tramos) {
+    for (const pts of poligonosObstaculo(tr, altoVeg, X, Y)) L.color(63, 155, 79, true).ruta(pts, true, 'f');
+    for (const pts of poligonosObstaculo(tr, altoEdif, X, Y)) L.color(125, 135, 144, true).ruta(pts, true, 'f');
+  }
   // Fresnel, 60 % y línea de visión
   L.color(18, 87, 214).grosor(0.2).ruta(sup).ruta(inf);
   L.discontinua(true).grosor(0.3).ruta(P.map((p) => [X(p.d), Y(p.los - 0.6 * p.r1)])).discontinua(false);

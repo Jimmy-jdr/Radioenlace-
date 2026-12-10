@@ -92,8 +92,20 @@ export class GraficoPerfil {
     partes.push(`<path class="fresnel" d="${ruta([...sup, ...inf])}Z"/>`);
 
     // Relieve (con curvatura) y relieve sin curvatura
+    // Versión 1.8.3: con árboles y edificios (LiDAR), el relieve se dibuja desde el suelo (zSuelo) y encima, la
+    // vegetación en verde y los edificios en gris (las cotas de las dos capas, sobre el suelo y con la curvatura)
+    const conObst = P.some((p) => p.veg > 0 || p.edif > 0);
+    const obstaculos = [];   // se dibujan después de la invasión del 60 %, para que se vea su color
     for (const tr of tramos) {
-      const arriba = tr.map((p) => [X(p.d), Y(p.zEf)]);
+      const suelo = (p) => (p.zSuelo ?? p.zEf);
+      if (conObst) {
+        for (const [clase, alto] of [['vegetacion', (p) => p.veg || 0], ['edificios', (p) => p.edif || 0]]) {
+          const arr = tr.map((p) => [X(p.d), Y(suelo(p) + alto(p))]);
+          const abajo = tr.map((p) => [X(p.d), Y(suelo(p))]).reverse();
+          if (tr.some((p) => alto(p) > 0)) obstaculos.push(`<path class="${clase}" d="${ruta([...arr, ...abajo])}Z"/>`);
+        }
+      }
+      const arriba = tr.map((p) => [X(p.d), Y(suelo(p))]);
       partes.push(`<path class="terreno" d="${ruta([...arriba, [arriba[arriba.length - 1][0], H - m.b], [arriba[0][0], H - m.b]])}Z"/>`);
       partes.push(`<path class="terreno-borde" d="${ruta(arriba)}"/>`);
       if (an.flechaMedio > 0.05) partes.push(`<path class="terreno-plano" d="${ruta(tr.map((p) => [X(p.d), Y(p.z)]))}"/>`);
@@ -119,6 +131,8 @@ export class GraficoPerfil {
       }
       cerrarInv();
     }
+
+    partes.push(...obstaculos);
 
     // 60 % y línea de visión
     partes.push(`<path class="limite60" d="${ruta(P.map((p) => [X(p.d), Y(p.los - 0.6 * p.r1)]))}"/>`);

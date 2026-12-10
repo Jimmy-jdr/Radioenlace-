@@ -4,6 +4,7 @@
 // =====================================================================
 import * as R from './radio.js';
 import { obtenerPerfil, FUENTES } from './terreno.js';
+import { cargarObstaculos, aplicarCrecimiento, resumenObstaculos, MAX_CRECIMIENTO, FUENTE as FUENTE_LIDAR } from './obstaculos.js';
 import { MODELOS, obtenerModelo, parametrosITM, ITM_DEFECTO } from './modelos.js';
 import { NOMBRE, VERSION, URL_REGISTRO, REGISTRO } from './version.js';
 import { CLIMAS, SUELOS } from './itm.js';
@@ -108,6 +109,7 @@ function copiaEjemplo(id) {
     obstaculo: { d: 5, z: 50 }, pendiente: { a: 100, b: 300 }, altmin: 'b',
     disp: normalizarDisponibilidad(), gases: false, altcrit: { ...ALTCRIT_DEFECTO }, cap: normalizarCapacidad(),
     girada: false, xpd: XPD_DEFECTO, r: normalizarRepetidor(),
+    lidar: { activo: false, crec: 0 },   // versión 1.8.3: árboles y edificios del LiDAR del IGN (desactivado por defecto)
   }));
 }
 
@@ -162,6 +164,8 @@ function validar(s) {
   r.verHaz = s.verHaz === true;   // versión 1.5.6: haz de las antenas en el mapa
   r.xpd = Number.isFinite(+s.xpd) && s.xpd !== null && s.xpd !== '' && +s.xpd >= 0 && +s.xpd <= 60 ? +s.xpd : XPD_DEFECTO;
   r.obstaculo = { ...base.obstaculo, ...s.obstaculo };
+  // Versión 1.8.3: árboles y edificios (LiDAR); los datos sin este campo quedan como antes (desactivado)
+  r.lidar = { activo: s.lidar?.activo === true, crec: Number.isFinite(+s.lidar?.crec) ? Math.max(0, Math.min(MAX_CRECIMIENTO, +s.lidar.crec)) : 0 };
   if (!(Number.isFinite(+r.obstaculo.d) && Number.isFinite(+r.obstaculo.z))) r.obstaculo = { ...base.obstaculo };
   r.obstaculo = { d: +r.obstaculo.d, z: +r.obstaculo.z };
   // Versión 1.5.7: cotas de A y B del relieve teórico «pendiente uniforme» (nivel 10 de ejercicios)
@@ -287,7 +291,7 @@ const CAMPOS = [
   ['a-h', 'a.h', 1], ['b-h', 'b.h', 1], ['a-g', 'a.g', 2], ['b-g', 'b.g', 2], ['a-l', 'a.l', 2], ['b-l', 'b.l', 2],
   ['f-valor', 'f.v', 4], ['f-unidad', 'f.u'], ['p-valor', 'p.v', 4], ['p-unidad', 'p.u'],
   ['sens', 'sens', 2], ['k', 'k'], ['terreno', 'terreno'], ['obs-d', 'obstaculo.d', 3], ['obs-z', 'obstaculo.z', 1],
-  ['pend-a', 'pendiente.a', 1], ['pend-b', 'pendiente.b', 1], ['modelo', 'modelo'],
+  ['pend-a', 'pendiente.a', 1], ['pend-b', 'pendiente.b', 1], ['lidar-crec', 'lidar.crec', 1], ['modelo', 'modelo'],
   ['itm-clima', 'itm.clima'], ['itm-n0', 'itm.n0', 0], ['itm-suelo', 'itm.suelo'], ['itm-pol', 'itm.pol'], ['itm-tiempo', 'itm.tiempo'],
 ];
 const leerRuta = (ruta) => ruta.split('.').reduce((o, k) => o[k], estado);
@@ -317,9 +321,16 @@ function escribirFormulario(excepto) {
 function mostrarObstaculo() {
   $$('.obst-campo').forEach((el) => { el.hidden = estado.terreno !== 'obstaculo'; });
   $$('.pend-campo').forEach((el) => { el.hidden = estado.terreno !== 'pendiente'; });
+  // Versión 1.8.3: árboles y edificios, solo con el relieve real; el crecimiento, solo con la opción activada
+  $$('.lidar-campo').forEach((el) => { el.hidden = estado.terreno !== 'ign'; });
+  $('#lidar-activo').checked = !!estado.lidar.activo;
+  $('#lidar-crec-campo').hidden = estado.terreno !== 'ign' || !estado.lidar.activo;
 }
+// Versión 1.8.3: árboles y edificios del LiDAR. No en los ejercicios (todos los alumnos con los mismos datos).
+const lidarActivo = () => estado.terreno === 'ign' && !!estado.lidar?.activo && !estado.ejercicio && !estado.ejcob && !estado.generado;
+const conVegetacion = (puntos) => puntos.some((p) => p.veg > 0);
 const claveTerreno = () => (estado.terreno === 'obstaculo' ? `obstaculo:${estado.obstaculo.d}:${estado.obstaculo.z}`
-  : estado.terreno === 'pendiente' ? `pendiente:${estado.pendiente.a}:${estado.pendiente.b}` : estado.terreno === 'plano' ? 'plano' : 'ign');
+  : estado.terreno === 'pendiente' ? `pendiente:${estado.pendiente.a}:${estado.pendiente.b}` : estado.terreno === 'plano' ? 'plano' : lidarActivo() ? 'ign+lidar' : 'ign');
 
 // Las opciones de Longley–Rice solo se ven con ese modelo elegido
 function mostrarOpcionesModelo() {
@@ -337,7 +348,7 @@ const LIMITES = {
   'a.lat': [-85, 85], 'b.lat': [-85, 85], 'a.lon': [-180, 180], 'b.lon': [-180, 180],
   'a.h': [0, 500], 'b.h': [0, 500], 'a.g': [-10, 70], 'b.g': [-10, 70], 'a.l': [0, 100], 'b.l': [0, 100],
   'p.v': [-100, 100000], sens: [-160, 0], 'itm.n0': [250, 400], 'obstaculo.d': [0.001, 2000], 'obstaculo.z': [0, 9000],
-  'pendiente.a': [-500, 9000], 'pendiente.b': [-500, 9000],
+  'pendiente.a': [-500, 9000], 'pendiente.b': [-500, 9000], 'lidar.crec': [0, MAX_CRECIMIENTO],
 };
 
 function alCambiarCampo(ev) {
@@ -387,6 +398,8 @@ function alCambiarCampo(ev) {
 // Versión 1.8.2: sin manejadores en línea (la CSP no los admite): el formulario nunca se envía
 $('#formulario').addEventListener('submit', (ev) => ev.preventDefault());
 document.addEventListener('input', (ev) => { if (ev.target.closest('#formulario')) alCambiarCampo(ev); });
+// Versión 1.8.3: incluir árboles y edificios (cambia el perfil: se vuelve a pedir)
+$('#lidar-activo').addEventListener('change', (ev) => { estado.lidar.activo = ev.target.checked; mostrarObstaculo(); pedirPerfil(0); });
 document.addEventListener('change', (ev) => { if (ev.target.matches('select') && ev.target.closest('#formulario')) alCambiarCampo(ev); });
 
 // Distancia editable: mueve B sobre el mismo rumbo
@@ -508,6 +521,8 @@ async function descargarPerfil() {
       alProgreso: (x) => grafico.mensaje(`Descargando el relieve del IGN… ${Math.round(x * 100)} %`),
     });
     if (ctl.signal.aborted) return;
+    if (clave === 'ign+lidar') await anadirObstaculos(p, ctl, (x) => grafico.mensaje(`Descargando los árboles y edificios (LiDAR del IGN)… ${Math.round(x * 100)} %`));
+    if (ctl.signal.aborted) return;
     perfil = p;
     perfil.clave = clave;
     recalcular();
@@ -519,6 +534,14 @@ async function descargarPerfil() {
   } finally {
     if (controlDescarga === ctl) $('#app').classList.remove('cargando');
   }
+}
+
+// Versión 1.8.3: árboles y edificios del LiDAR sobre el perfil ya descargado (edificios en z; vegetación en veg0)
+async function anadirObstaculos(p, ctl, alProgreso) {
+  const r = await cargarObstaculos(p.puntos, { señal: ctl.signal, alProgreso });
+  p.lidar = { peticiones: r.peticiones, errores: r.errores.length };
+  p.avisos.push(...r.avisos);
+  if (p.porFuente?.copernicus) p.avisos.push('Donde el relieve no es del IGN (fuera de España) no hay datos LiDAR: allí no se ven árboles ni edificios.');
 }
 
 // ---------------------------------------------------------------------
@@ -557,6 +580,11 @@ async function descargarPerfilesR(ctl) {
       alProgreso: (v) => { prog[i] = v; grafico.mensaje(`Descargando el relieve del IGN de los dos saltos… ${Math.round(((prog[0] + prog[1]) / 2) * 100)} %`); },
     })));
     if (ctl.signal.aborted) return;
+    if (clave === 'ign+lidar') {
+      const pr = [0, 0];
+      await Promise.all(ps.map((p, i) => anadirObstaculos(p, ctl, (v) => { pr[i] = v; grafico.mensaje(`Descargando los árboles y edificios de los dos saltos… ${Math.round(((pr[0] + pr[1]) / 2) * 100)} %`); })));
+      if (ctl.signal.aborted) return;
+    }
     for (const p of ps) p.clave = clave;
     perfilesR = ps;
     recalcular();
@@ -874,6 +902,8 @@ function antenasCobertura() {
 }
 
 function recalcular() {
+  // Versión 1.8.3: margen de crecimiento de la vegetación (sin volver a descargar)
+  for (const x of [perfil, ...perfilesR]) if (x?.lidar) aplicarCrecimiento(x.puntos, estado.lidar.crec);
   aplicarLineas();
   aplicarDiagramas();
   lin?.alRecalcular();
@@ -931,9 +961,12 @@ function recalcular() {
   analisis = R.analizarPerfil({ perfil: perfil.puntos, hA: e.hA, hB: e.hB, fMHz: e.fMHz, k: e.k });
   // Con Longley–Rice el relieve ya está en la pérdida: no se suma la difracción P.526.
   // Versión 1.7.7: difracción de uno o dos obstáculos (UIT-R P.526-16 § 4.3); con uno, como antes.
-  const dif = resModelo.incluyeTerreno ? null : difraccionMultiobstaculo(analisis, e.fMHz);
+  // Versión 1.8.3: la difracción, sin la vegetación (cuenta en el despeje pero no es opaca; los edificios sí)
+  const dif = resModelo.incluyeTerreno ? null : difraccionMultiobstaculo(conVegetacion(perfil.puntos)
+    ? R.analizarPerfil({ perfil: perfil.puntos, hA: e.hA, hB: e.hB, fMHz: e.fMHz, k: e.k, conVegetacion: false }) : analisis, e.fMHz);
   const alt = alturasSegunCriterio(e, dKm);
   grafico.pintar(analisis, { ocultar: ocultando(), altura: dibujoAltura(analisis, alt), dif });
+  $$('.ley-lidar').forEach((el) => { el.hidden = !perfil.lidar; });
   pintarAlturas(alt);
   pintarPresupuesto(e, resModelo, pres, analisis);
   pintarFresnel(analisis);
@@ -1028,6 +1061,7 @@ function recalcularRep() {
     mapa.ponerPuntoCritico(null);
   } else {
     grafico.pintar(hs.an, { ocultar: ocultando(), altura: dibujoAltura(hs.an, hs.alt), etiquetas: sv.nombres, dif: hs.dif });
+    $$('.ley-lidar').forEach((el) => { el.hidden = !perfilesR[v - 1]?.lidar; });
     pintarAlturas(hs.alt);
     pintarPresupuesto(hs.e, hs.resModelo, hs.pres, hs.an, pasV);
     pintarFresnel(hs.an);
@@ -1572,10 +1606,15 @@ function pintarFresnel(an) {
   const p = an.peor;
   const v = $('#veredicto-fresnel');
   const chip = $('#chip-perfil');
+  // Versión 1.8.3: con árboles y edificios del LiDAR, el texto dice qué invade (el relieve, los árboles o un edificio)
+  const [quien, inv1, corta1, sobre] = p?.causa === 'vegetacion' ? ['Los árboles', 'invaden', 'cortan', 'Las copas sobresalen']
+    : p?.causa === 'edificio' ? ['Un edificio', 'invade', 'corta', 'El edificio sobresale'] : ['El relieve', 'invade', 'corta', 'El terreno sobresale'];
+  const perdida = p?.causa === 'vegetacion' ? 'La app no suma pérdida por vegetación (no es un obstáculo opaco), pero puede ser alta: sube las antenas o evita los árboles.'
+    : 'Hay pérdidas adicionales por difracción: sube las antenas o cambia el emplazamiento.';
   const textos = {
     despejado: ['bien', 'Despejado', `<b>Trayecto despejado.</b> En el punto más comprometido queda libre el ${f(p ? p.relacion * 100 : 100, 0)}&nbsp;% del radio de la 1.ª zona de Fresnel (se exige ≥ 60&nbsp;%).`],
-    fresnel: ['aviso', 'Fresnel invadido', `<b>El relieve invade la 1.ª zona de Fresnel.</b> Hay visión directa, pero solo queda libre el ${f(p ? p.relacion * 100 : 0, 0)}&nbsp;% de r₁ (se exige ≥ 60&nbsp;%). Hay pérdidas adicionales por difracción: sube las antenas o cambia el emplazamiento.`],
-    obstruido: ['mal', 'Sin visión directa', `<b>El relieve corta la línea de visión.</b> El terreno sobresale ${f(p ? -p.despeje : 0, 1)} m por encima del rayo directo. El margen en espacio libre no es válido: se estima la pérdida por difracción.`],
+    fresnel: ['aviso', 'Fresnel invadido', `<b>${quien} ${inv1} la 1.ª zona de Fresnel.</b> Hay visión directa, pero solo queda libre el ${f(p ? p.relacion * 100 : 0, 0)}&nbsp;% de r₁ (se exige ≥ 60&nbsp;%). ${perdida}`],
+    obstruido: ['mal', 'Sin visión directa', `<b>${quien} ${corta1} la línea de visión.</b> ${sobre} ${f(p ? -p.despeje : 0, 1)} m por encima del rayo directo. ${p?.causa === 'vegetacion' ? perdida : 'El margen en espacio libre no es válido: se estima la pérdida por difracción.'}`],
   }[an.estado];
   v.className = `veredicto solo-revelado ${textos[0]}`;
   v.innerHTML = textos[2];
@@ -1590,7 +1629,7 @@ function pintarFresnel(an) {
   const inv = an.invasiones;
   $('#aviso-perfil').hidden = !inv.length;
   $('#aviso-perfil').innerHTML = inv.length
-    ? `<b>⚠ El relieve invade el 60 % de la 1.ª zona de Fresnel</b> en ${inv.length === 1 ? 'el tramo' : `${inv.length} tramos`}: ` +
+    ? `<b>⚠ ${an.puntos.some((x) => x.veg > 0 || x.edif > 0) ? 'El relieve, los árboles o los edificios invaden' : 'El relieve invade'} el 60 % de la 1.ª zona de Fresnel</b> en ${inv.length === 1 ? 'el tramo' : `${inv.length} tramos`}: ` +
       inv.slice(0, 4).map((t) => `${f(t.desde / 1000, 2)}–${f(t.hasta / 1000, 2)} km${t.obstruye ? ' (corta la línea de visión)' : ''}`).join(', ') +
       (inv.length > 4 ? '…' : '') + '. Zonas marcadas en rojo en el perfil.'
     : '';
@@ -1608,9 +1647,19 @@ function pintarFuente(p, avisos) {
       <div><dt>Resolución</dt><dd>${esc(fu.resolucion)}</dd></div>
       <div><dt>Muestras</dt><dd>${p.puntos.length} cotas, una cada ${f(p.paso, 1)} m</dd></div>
       <div><dt>Origen de las cotas</dt><dd>${esc(porFuente)}</dd></div>
+      ${p.lidar ? `<div><dt>Árboles y edificios</dt><dd>${esc(textoLidar(p))}</dd></div>` : ''}
     </dl>
     ${avisos.length ? `<p class="aviso-texto">⚠ ${avisos.map(esc).join('<br>⚠ ')}</p>` : '<p class="ok-texto">✓ No falta ninguna cota.</p>'}
-    ${!['plano', 'pendiente'].includes(fu.id) ? '<p class="nota">El MDT representa el suelo desnudo: no incluye edificios ni árboles. Tenlo en cuenta en zonas urbanas o con arbolado.</p>' : ''}`;
+    ${p.lidar ? '<p class="nota">Los árboles (en verde) y los edificios (en gris) son del LiDAR del IGN, volado entre 2008 y 2015 según la zona: pueden haber cambiado. Los edificios cuentan como obstáculo sólido; los árboles, en el despeje y la zona de Fresnel, pero no suman pérdida.</p>'
+    : !['plano', 'pendiente', 'obstaculo'].includes(fu.id) ? '<p class="nota">El MDT representa el suelo desnudo: no incluye edificios ni árboles. Para verlos, activa «Incluir árboles y edificios» en Datos (junto al relieve).</p>' : ''}`;
+}
+
+// Versión 1.8.3: resumen de los árboles y edificios del perfil
+function textoLidar(p) {
+  const r = resumenObstaculos(p.puntos), c = estado.lidar.crec;
+  const veg = r.nVeg ? `vegetación en ${r.nVeg} de ${p.puntos.length} cotas (hasta ${f(r.veg, 1)} m${c > 0 ? `, con ${f(c, 1)} m de crecimiento` : ''})` : 'sin vegetación en el trazado';
+  const edif = r.nEdif ? `edificios en ${r.nEdif} (hasta ${f(r.edif, 1)} m)` : 'sin edificios';
+  return `${FUENTE_LIDAR}. Altura máxima cada 2 m del trazado, malla de 2,5 m: ${veg}; ${edif}.`;
 }
 
 function pintarPasos(pasos) {

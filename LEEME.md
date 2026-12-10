@@ -24,7 +24,8 @@ respuestas de Radiolín sobre el repetidor y los «cinco nueves». La **1.8.0** 
 **3.ª edición del manual** (capítulo 7 «Enlace con repetidor», objetivo de disponibilidad, difracción de dos obstáculos,
 proyecto en archivo y niveles 12 y 13). La **1.8.1** lleva el código de Safe Creative de la 1.8.0 y la **exageración
 vertical «Automática»** de los planos. La **1.8.2** refuerza la **seguridad** (CSP, estadísticas sin código ajeno y
-revisión del HTML generado; apartado 15).
+revisión del HTML generado; apartado 15). La **1.8.3** añade el **candado del mapa** y los **árboles y edificios** del
+LiDAR del IGN en el perfil.
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -530,7 +531,7 @@ de la dirección.
 ### Seguridad (1.8.2)
 - **Política de seguridad de contenidos (CSP)** en `index.html`: solo se ejecuta el código de la propia app; nada de scripts en
   línea, `eval` ni scripts de otros sitios. Las imágenes solo de la app, del IGN, de OpenStreetMap y del contador, y los datos
-  solo de la app, del IGN (IDEE) y de Open-Meteo.
+  solo de la app, del IGN (IDEE, y desde la 1.8.3 el servidor de árboles y edificios wcs-mds.idee.es) y de Open-Meteo.
 - Todo texto que llega de fuera (nombres de los puntos, diagramas de antena, proyectos, enlaces compartidos, preguntas a
   Radiolín) se muestra siempre como texto. La revisión, punto por punto, está en `pruebas/html-revisado.json` y la comprueba
   `pruebas/prueba-seguridad.mjs`.
@@ -612,6 +613,16 @@ En *Datos*, tarjeta **«Antenas: diagramas de radiación y apuntamiento»**. Par
 - **Planos** (desde la 1.5.6): los resultados del plano PDF y del perfil DXF indican el diagrama y el apuntamiento
   de cada antena, la ganancia hacia el otro extremo, la pérdida por desapuntamiento y el ancho del haz; el croquis de
   planta del PDF, la planta DXF (capa **HAZ**) y el KML dibujan el haz.
+- **Candado del mapa** (1.8.3): el mapa arranca siempre bloqueado (sin memoria). Bloqueado, la rueda y un dedo hacen
+  bajar la página (con un aviso); se amplía con Ctrl/⌘ + rueda y, en táctil, se mueve y amplía con dos dedos; con el
+  ratón se puede arrastrar. A, B y R se colocan y arrastran igual. Vale para el mapa de cobertura y la búsqueda de R.
+- **Árboles y edificios** (1.8.3, opción en Datos junto al relieve, desactivada por defecto): alturas sobre el suelo de
+  la vegetación y la edificación de los MDS normalizados del IGN (PNOA-LiDAR, 1.ª cobertura, 2008–2015, malla de
+  2,5 m; WCS `https://wcs-mds.idee.es/mds`, coberturas `mdsn_v025` y `mdsn_e025`), máximo cada 2 m del trazado.
+  Criterio de la app: los edificios son obstáculo sólido (despeje, difracción y Longley–Rice); los árboles cuentan en
+  el despeje, el punto crítico, la invasión del 60 % y la altura mínima, sin sumar pérdida (no son opacos); margen de
+  crecimiento de la vegetación de 0 a 30 m. No en los ejercicios, la cobertura ni la búsqueda de R. En el perfil,
+  verde y gris; en el plano PDF, el DXF (capas VEGETACION y EDIFICIOS) y el informe CSV. Módulo `js/obstaculos.js`.
 - **Exageración vertical del perfil** (1.8.1): fija (×1, ×5, ×10, ×20, ×50 o ×100; ×10 de partida) o **Automática**.
   Con una fija, la escala horizontal es la mayor normalizada con la que caben el salto y su desnivel exagerado, y la
   vertical, la horizontal entre la exageración. La automática (criterio de la app) elige la mayor escala vertical

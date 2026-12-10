@@ -13,6 +13,13 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.8.3',
+    puntos: [
+      'El mapa tiene un candado y empieza bloqueado: al bajar por la página con la rueda o con el dedo ya no se mueve sin querer. Para ampliarlo usa Ctrl + rueda (⌘ + rueda en el Mac) o dos dedos, o abre el candado. A, B y R se siguen colocando y arrastrando igual.',
+      'Nueva opción en Datos, junto al relieve: «Incluir árboles y edificios (LiDAR del IGN)». Se dibujan sobre el perfil; los edificios cuentan como obstáculo y los árboles en el despeje (sin sumar pérdida). Puedes añadir un margen de crecimiento a la vegetación. Están también en los planos y en el informe.',
+    ],
+  },
+  {
     version: '1.8.2',
     puntos: [
       'Más seguridad: la app solo ejecuta su propio código (política de seguridad de contenidos), las estadísticas anónimas ya no cargan código de otro sitio y el nombre de un diagrama de antena leído de un archivo se muestra siempre como texto. Tus datos, proyectos y enlaces no cambian.',

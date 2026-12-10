@@ -298,6 +298,9 @@ const validarIGN = (t) => {
   if (/ServiceException|ExceptionReport/i.test(t.slice(0, 600))) throw new Error('El IGN devolvió un error de servicio');
 };
 
+// Versión 1.8.3: descarga (con la misma caché persistente) de una malla ArcGrid cualquiera del IGN (p. ej. árboles y edificios)
+export async function pedirMalla(url, señal) { return (await pedir(url, leerArcGrid, validarIGN, señal)).dato; }
+
 export async function descargarMallaIGN(fuente, caja, señal) {
   const ancho = Math.max(2, Math.round((caja[2] - caja[0]) / fuente.celda));
   const alto = Math.max(2, Math.round((caja[3] - caja[1]) / fuente.celda));
@@ -305,7 +308,7 @@ export async function descargarMallaIGN(fuente, caja, señal) {
 }
 
 // Ejecuta tareas asíncronas con un máximo de peticiones simultáneas
-async function enParalelo(tareas, max) {
+export async function enParalelo(tareas, max) {
   const res = new Array(tareas.length);
   let sig = 0;
   async function trabajador() {

@@ -109,6 +109,7 @@ export function filasInforme(ctx, opc = {}) {
     filas.push(fila(T, 'Número de cotas del perfil', '', '', String(perfil.puntos.length), '', true));
     filas.push(fila(T, 'Separación entre cotas', '', '', num(perfil.paso, 1), 'm'));
     filas.push(fila(T, 'Cotas sin dato', '', '', String(perfil.faltan || 0), '', true));
+    if (perfil.lidar) filas.push(fila(T, 'Árboles y edificios', '', '', 'LiDAR del IGN (MDS normalizados de vegetación y edificación, malla de 2,5 m, 2008–2015): edificios como obstáculo sólido; árboles en el despeje, sin pérdida', '', false));
     (perfil.avisos || []).forEach((av, i) => filas.push(fila(T, `Aviso ${i + 1}`, '', '', av, '', false)));
   } else {
     filas.push(fila(T, 'Perfil del terreno', '', '', 'No disponible: el informe no incluye el despeje', '', false));
@@ -262,7 +263,12 @@ export function filasInforme(ctx, opc = {}) {
         `y_LOS = ${numT(an.yA, 2)} + (${numT(an.yB, 2)} − ${numT(an.yA, 2)}) · ${numT(p.d / 1000, 3)} / ${numT(an.D / 1000, 3)}`, num(p.los, 2), 'm'));
       filas.push(fila(R, 'Radio de la 1.ª zona de Fresnel en ese punto (r1)', 'r1 = √(λ · d1 · d2 / d)',
         `r1 = √(${numT(299792458 / (e.fMHz * 1e6), 5)} m · ${numT(p.d, 1)} m · ${numT(an.D - p.d, 1)} m / ${numT(an.D, 1)} m)`, num(p.r1, 2), 'm'));
-      filas.push(fila(R, 'Despeje sobre el relieve (c)', 'c = y_LOS − (z + h)', `c = ${numT(p.los, 2)} − (${numT(p.z, 2)} + ${numT(p.flecha, 3)})`, num(p.despeje, 2), 'm'));
+      // Versión 1.8.3: con árboles y edificios del LiDAR, la cota que se compara es la del obstáculo (z + o)
+      const o = p.zEf - p.flecha - p.z;
+      if (o > 0.001) {
+        filas.push(fila(R, `Altura sobre el suelo de ${p.causa === 'vegetacion' ? 'los árboles' : 'el edificio'} en ese punto (o, LiDAR del IGN)`, '', '', num(o, 2), 'm'));
+        filas.push(fila(R, 'Despeje sobre el obstáculo (c)', 'c = y_LOS − (z + o + h)', `c = ${numT(p.los, 2)} − (${numT(p.z, 2)} + ${numT(o, 2)} + ${numT(p.flecha, 3)})`, num(p.despeje, 2), 'm'));
+      } else filas.push(fila(R, 'Despeje sobre el relieve (c)', 'c = y_LOS − (z + h)', `c = ${numT(p.los, 2)} − (${numT(p.z, 2)} + ${numT(p.flecha, 3)})`, num(p.despeje, 2), 'm'));
       filas.push(fila(R, 'Despeje relativo (c / r1)', 'c / r1 · 100', `${numT(p.despeje, 2)} / ${numT(p.r1, 2)} · 100`, num(p.relacion * 100, 1), '% de r1'));
       const req = 0.6 * p.r1;
       filas.push(fila(R, 'Despeje necesario para el 60 %', '0,6 · r1', `0,6 · ${numT(p.r1, 2)}`, num(req, 2), 'm'));
@@ -392,6 +398,9 @@ export function filasPerfil(an, perfil) {
   const cab = ['punto', 'distancia desde A (km)', 'latitud (°)', 'longitud (°)', 'cota del terreno (m)', 'origen de la cota',
     'flecha de la Tierra (m)', 'terreno + flecha (m)', 'línea de visión (m)', 'radio r1 (m)', 'límite del 60 % (m)',
     'despeje c (m)', 'despeje c/r1 (%)', 'invade el 60 %'];
+  // Versión 1.8.3: con árboles y edificios, dos columnas más (las otras no cambian de sitio)
+  const lidar = !!perfil.lidar;
+  if (lidar) { cab.push('vegetación sobre el suelo (m)', 'edificios sobre el suelo (m)'); cab[7] = 'terreno u obstáculo + flecha (m)'; }
   cab.numericas = [];
   const filas = [cab];
   for (const p of an.puntos) {
@@ -404,6 +413,7 @@ export function filasPerfil(an, perfil) {
       p.relacion == null || extremo ? '' : (p.relacion < 0.6 ? 'Sí' : 'No'),
     ];
     r.numericas = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12];
+    if (lidar) { r.push(num(p.veg, 2), num(p.edif, 2)); r.numericas.push(14, 15); }
     filas.push(r);
   }
   return filas;

@@ -109,7 +109,12 @@ export function presupuesto({ ptxDbm, gtx, grx, ltx, lrx, perdidaTrayecto, sensi
 // ---------- Análisis del perfil ----------
 // perfil: [{d (m), z (m) | null}] ordenado de A a B.
 // hA, hB: altura de cada antena sobre el suelo (m).
-export function analizarPerfil({ perfil, hA, hB, fMHz, k, despejeMinimo = 0.6 }) {
+// Versión 1.8.3 (árboles y edificios, obstaculos.js): si el punto trae zT (cota del terreno), z ya incluye los
+// edificios (obstáculo sólido) y veg es la altura de la vegetación. Con conVegetacion (por defecto) la cota que se
+// compara con el rayo es la más alta de z y zT + veg: así cuenta en el despeje, el punto crítico, la invasión del
+// 60 % y la altura mínima; la difracción pide el análisis sin vegetación (no es opaca). zSuelo = terreno + flecha
+// (para dibujar). Los extremos usan la cota del terreno (la antena se mide desde el suelo).
+export function analizarPerfil({ perfil, hA, hB, fMHz, k, despejeMinimo = 0.6, conVegetacion = true }) {
   const n = perfil.length;
   const D = perfil[n - 1].d;
   // Cotas de los extremos: si faltan se usa la cota válida más cercana
@@ -117,8 +122,8 @@ export function analizarPerfil({ perfil, hA, hB, fMHz, k, despejeMinimo = 0.6 })
     for (let i = desde; i >= 0 && i < n; i += paso) if (perfil[i].z != null) return perfil[i].z;
     return 0;
   };
-  const zA = perfil[0].z ?? cotaValida(0, 1);
-  const zB = perfil[n - 1].z ?? cotaValida(n - 1, -1);
+  const zA = perfil[0].zT ?? perfil[0].z ?? cotaValida(0, 1);
+  const zB = perfil[n - 1].zT ?? perfil[n - 1].z ?? cotaValida(n - 1, -1);
   const yA = zA + hA, yB = zB + hB;          // cota de cada antena sobre el nivel del mar
 
   const puntos = perfil.map((p, i) => {
@@ -126,10 +131,15 @@ export function analizarPerfil({ perfil, hA, hB, fMHz, k, despejeMinimo = 0.6 })
     const flecha = flechaTierra(d1, d2, k);
     const los = yA + ((yB - yA) * d1) / D;
     const r1 = radioFresnel(d1, d2, fMHz);
-    const zEf = p.z == null ? null : p.z + flecha;   // terreno + curvatura
+    const zT = p.zT ?? p.z;                          // cota del terreno (sin árboles ni edificios)
+    const edif = p.edif || 0, veg = conVegetacion ? (p.veg || 0) : 0;
+    const cima = p.z == null ? null : Math.max(p.z, zT + veg);   // terreno + edificios, o + vegetación si es más alta
+    const zEf = cima == null ? null : cima + flecha;  // terreno (y obstáculos) + curvatura
+    const zSuelo = zT == null ? null : zT + flecha;
     const despeje = zEf == null ? null : los - zEf;  // >0: terreno por debajo de la LOS
     const relacion = zEf == null || r1 === 0 ? null : despeje / r1;
-    return { i, d: p.d, lat: p.lat, lon: p.lon, z: p.z, flecha, zEf, los, r1, despeje, relacion };
+    const causa = cima == null ? null : veg > 0 && zT + veg > p.z ? 'vegetacion' : edif > 0 ? 'edificio' : 'terreno';
+    return { i, d: p.d, lat: p.lat, lon: p.lon, z: zT, flecha, zEf, zSuelo, edif, veg: p.veg || 0, causa, los, r1, despeje, relacion };
   });
 
   // Punto más comprometido: menor relación despeje/r1 (se excluyen los extremos)

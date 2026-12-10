@@ -147,7 +147,7 @@ const dir = Object.fromEntries(csp.split(';').map((x) => x.trim().split(/\s+/)).
 const ESPERADA = {
   'default-src': ["'self'"], 'script-src': ["'self'"], 'style-src': ["'self'", "'unsafe-inline'"],
   'img-src': ["'self'", 'data:', 'blob:', 'https://www.ign.es', 'https://tile.openstreetmap.org', 'https://radioenlace.goatcounter.com'],
-  'connect-src': ["'self'", 'https://servicios.idee.es', 'https://api.open-meteo.com'], 'worker-src': ["'self'"], 'font-src': ["'self'"],
+  'connect-src': ["'self'", 'https://servicios.idee.es', 'https://wcs-mds.idee.es', 'https://api.open-meteo.com'], 'worker-src': ["'self'"], 'font-src': ["'self'"],
   'manifest-src': ["'self'"], 'object-src': ["'none'"], 'base-uri': ["'self'"], 'form-action': ["'none'"], 'frame-src': ["'none'"],
 };
 comprobar('CSP en la cabecera, antes de cualquier script o estilo', csp && cab.indexOf('Content-Security-Policy') < Math.min(...['<script', '<link rel="stylesheet"'].map((t) => cab.indexOf(t)).filter((i) => i >= 0)));
