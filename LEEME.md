@@ -28,7 +28,8 @@ revisión del HTML generado; apartado 15). La **1.8.3** añade el **candado del 
 LiDAR del IGN en el perfil; la **1.8.4** corrige una descarga que podía quedarse en el 99 % (límite de espera y reintentos).
 La **1.8.5** pone el rótulo **«Ayuda»** a Radiolín (que se presenta solo la primera vez), dibuja los edificios en
 escalones, añade **«Borrar los datos de este dispositivo»** (al final de Datos), mejora la accesibilidad de las ventanas y
-de los deslizadores y hace que los proyectos y enlaces dañados no rompan la app.
+de los deslizadores y hace que los proyectos y enlaces dañados no rompan la app. La **1.8.6** añade la **entrega del
+ejercicio en PDF** para el alumno y aclara los rótulos de los planos («terreno + mástil = antena»).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -310,6 +311,13 @@ de *Datos*:
 ---
 
 ## 11. Ejercicios para clase
+
+**Entrega en PDF (desde la 1.8.6).** En «Tus resultados», el alumno pulsa **«Descargar la entrega (PDF)»**: una hoja A4
+(`js/entrega.js`) con su identificador, el código y el nivel, la fecha, su enunciado, los valores que ha escrito (o «sin
+contestar») y un recuadro para el profesor; nunca la solución ni la corrección de la app, aunque el ejercicio permita verla
+(decisión del autor). Lleva un **código de comprobación** (SHA-256 del ejercicio, el alumno y sus valores, 12 cifras): si
+alguien cambia una cifra del PDF deja de coincidir; para comprobarlo se abre el ejercicio con el mismo identificador, se
+escriben los mismos valores y se descarga otra vez. Se corrige con el solucionario CSV.
 
 **Ejercicio aleatorio** (*Descargas → Ejercicio aleatorio…* o *Datos → Cargar ejemplo*):
 

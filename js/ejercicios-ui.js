@@ -14,6 +14,7 @@ import { codificarQR, qrSVG } from './qr.js';
 import { aCSV, descargar } from './informe.js';
 import { distanciaKm } from './radio.js';
 import { pixelDe, PIXEL } from './cobertura.js';
+import { generarEntregaPDF, codigoEntrega, nombreEntrega } from './entrega.js';   // 1.8.6
 
 const $ = (s, el = document) => el.querySelector(s);
 
@@ -206,8 +207,10 @@ export function iniciarEjercicios(h) {
           ${ver ? `<td class="num">${solTexto(p)}</td>` : ''}
         </tr>`).join('')}</tbody></table></div>
       ${corr ? `<p class="resumen-resp ${bien === preg.length ? 'ok-texto' : ''}"><b>${bien} de ${preg.length}</b> correctas${bien === preg.length ? '. ¡Muy bien!' : '.'}</p>` : ''}
+      <p class="nota">Para entregar tus resultados al profesor, descarga la entrega en PDF: lleva tus datos, el enunciado y lo que has escrito (sin la solución).</p>
       <div class="botones-exportar">
         <button type="button" id="resp-comprobar" class="boton">Comprobar mis resultados</button>
+        <button type="button" id="resp-entrega" class="boton secundario">Descargar la entrega (PDF)</button>
         ${g.s ? `<button type="button" id="resp-solucion" class="boton secundario">${ver ? 'Ocultar la solución' : 'Ver la solución'}</button>` : '<p class="nota">En este ejercicio no se puede ver la solución.</p>'}
       </div>`;
   }
@@ -233,7 +236,20 @@ export function iniciarEjercicios(h) {
       h.contar('ejercicio-comprobado', 'Ejercicio aleatorio comprobado');
     }
     if (e.target.id === 'resp-solucion' && g.s) h.revelar(!h.revelado());
+    if (e.target.id === 'resp-entrega') descargarEntrega(g);
   });
+  // Versión 1.8.6: entrega en PDF (solo los valores del alumno; decisión del autor, 11-12-2026)
+  async function descargarEntrega(g) {
+    const d = datosGen();
+    if (!d) return;
+    const fecha = new Date();
+    try {
+      const codigo = await codigoEntrega(g);
+      const pdf = generarEntregaPDF(g, d.datos, { fecha, codigo, cambiado: !E.estadoCoincide(h.estado(), d.datos) });
+      const r = await descargar(pdf, nombreEntrega(g, fecha), 'application/pdf');
+      if (r !== 'cancelado') { h.toast(`Entrega descargada (código de comprobación ${codigo}).`); h.contar('ejercicio-entrega-pdf', 'Ejercicio: entrega en PDF'); }
+    } catch { h.toast('No se pudo generar la entrega en este navegador.'); }
+  }
 
   // =====================================================================
   // 2. Ejercicio con el mapa de cobertura

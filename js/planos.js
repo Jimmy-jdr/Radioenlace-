@@ -50,6 +50,9 @@ const ESTADOS = {
 
 // Números con coma decimal y signo menos ASCII (válido en todos los formatos)
 const n = (x, d = 2) => (x == null || !Number.isFinite(x) ? '—' : x.toFixed(d).replace('.', ','));
+// Versión 1.8.6: el rótulo de cada extremo dice qué es cada cota (aviso del autor, 11-12-2026: «cota 370,3 m» junto a la
+// antena se leía como la cota de la antena, que está 20 m más arriba): terreno + mástil = antena
+export const textoCotaAntena = (z, h) => `terreno ${n(z, 1)} m + mástil ${n(h, 1)} m = antena ${n(z + h, 1)} m`;
 const miles = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 function marcas(min, max, cuantas) {
@@ -292,8 +295,8 @@ function perfilDXF(d, c, { x0 = 0, suf = '', Y, th, etq = ['A', 'B'], nombres = 
   for (const p of P) { if (p.relacion != null && p.i > 0 && p.i < P.length - 1 && p.relacion < 0.6) inv.push(p); else cerrar(); }
   cerrar();
   // Mástiles y antenas
-  d.linea('ANTENAS', x0, Y(an.zA), x0, Y(an.yA)); d.circulo('ANTENAS', x0, Y(an.yA), th * 0.6); d.texto('TEXTOS', x0 + th, Y(an.yA) + th, th * 1.3, `${etq[0]} · ${nombres[0] || ''} · mástil ${n(c.e.hA, 1)} m · cota ${n(an.zA, 1)} m`);
-  d.linea('ANTENAS', x0 + D, Y(an.zB), x0 + D, Y(an.yB)); d.circulo('ANTENAS', x0 + D, Y(an.yB), th * 0.6); d.texto('TEXTOS', x0 + D - th, Y(an.yB) + th, th * 1.3, `${etq[1]} · ${nombres[1] || ''} · mástil ${n(c.e.hB, 1)} m · cota ${n(an.zB, 1)} m`, 2);
+  d.linea('ANTENAS', x0, Y(an.zA), x0, Y(an.yA)); d.circulo('ANTENAS', x0, Y(an.yA), th * 0.6); d.texto('TEXTOS', x0 + th, Y(an.yA) + th, th * 1.3, `${etq[0]} · ${nombres[0] || ''} · ${textoCotaAntena(an.zA, c.e.hA)}`);
+  d.linea('ANTENAS', x0 + D, Y(an.zB), x0 + D, Y(an.yB)); d.circulo('ANTENAS', x0 + D, Y(an.yB), th * 0.6); d.texto('TEXTOS', x0 + D - th, Y(an.yB) + th, th * 1.3, `${etq[1]} · ${nombres[1] || ''} · ${textoCotaAntena(an.zB, c.e.hB)}`, 2);
   // Punto crítico
   const p = an.peor;
   if (p) {
@@ -477,7 +480,7 @@ for (const [k, v] of Object.entries(AFM)) {
   for (let d = 0; d <= 9; d++) t[d] = 556;
   tablaAFM[k] = t;
 }
-function anchoExacto(t, tam, negrita) {
+export function anchoExacto(t, tam, negrita) {
   const tab = tablaAFM[negrita ? 'negrita' : 'normal'];
   let w = 0;
   for (const ch of String(t)) {
@@ -493,7 +496,7 @@ function recortar(t, tam, maxMm) {
   return t.length <= maxCar ? t : `${t.slice(0, Math.max(1, maxCar - 1)).trimEnd()}…`;
 }
 
-class Lienzo {
+export class Lienzo {   // 1.8.6: también lo usa entrega.js
   constructor(anchoMm, altoMm) { this.W = anchoMm; this.H = altoMm; this.k = 72 / 25.4; this.ops = []; }
   #p(x, y) { return `${(x * this.k).toFixed(2)} ${((this.H - y) * this.k).toFixed(2)}`; }
   color(r, g, b, relleno = false) { this.ops.push(`${(r / 255).toFixed(3)} ${(g / 255).toFixed(3)} ${(b / 255).toFixed(3)} ${relleno ? 'rg' : 'RG'}`); return this; }
@@ -526,7 +529,7 @@ class Lienzo {
 
 // PDF con una o varias láminas (versión 1.7.7: dos con el repetidor). Objetos: 1 catálogo, 2 páginas, después
 // página y contenido de cada lámina, las dos fuentes y el diccionario de información.
-function documentoPDF(laminas, titulo) {
+export function documentoPDF(laminas, titulo) {
   const obj = [];
   const np = laminas.length, fuente1 = 3 + 2 * np, fuente2 = fuente1 + 1;
   obj.push('<< /Type /Catalog /Pages 2 0 R >>');
@@ -713,8 +716,8 @@ function laminaPDF(c, { formato = 'A4', exag = 10, fecha = new Date() } = {}) {
   const ocupados = [[bx - 2, by - 4, bx + (barraM * 1000) / eh + 2, by + 2]];
   const rotulo = (t, tam, ax, ay, alin, col) => colocarRotulo(L, { t, tam, ax, ay, alin, col, P, X, Y, area: [px0, py0, px0 + pw, py0 + ph], ocupados });
   const rotulos = [
-    rotulo(`${eA} · mástil ${n(c.e.hA, 1)} m · cota ${n(an.zA, 1)} m`, 8 * s, X(0) + 1.5, Y(an.yA), 'i', [20, 33, 42]),
-    rotulo(`${eB} · mástil ${n(c.e.hB, 1)} m · cota ${n(an.zB, 1)} m`, 8 * s, X(D) - 1.5, Y(an.yB), 'd', [20, 33, 42]),
+    rotulo(`${eA} · ${textoCotaAntena(an.zA, c.e.hA)}`, 8 * s, X(0) + 1.5, Y(an.yA), 'i', [20, 33, 42]),
+    rotulo(`${eB} · ${textoCotaAntena(an.zB, c.e.hB)}`, 8 * s, X(D) - 1.5, Y(an.yB), 'd', [20, 33, 42]),
   ];
   if (pc) {
     rotulos.push(rotulo(`Punto crítico: ${n(pc.d / 1000, 3)} km · c = ${n(pc.despeje, 2)} m · c/r1 = ${n(pc.relacion * 100, 1)} %`,
@@ -730,14 +733,31 @@ function laminaPDF(c, { formato = 'A4', exag = 10, fecha = new Date() } = {}) {
   const xr = m, xpl = m + anchoRes, xc = xpl + anchoPlanta;
   L.linea(xpl, by0, xpl, H - m).linea(xc, by0, xc, H - m);
   // Resultados
-  const filas = resumenPlano(c);
-  const fs = 6.8 * s, lh = Math.min((bh - 9) / filas.length, 5.2 * s);
-  L.texto(xr + 3, by0 + 5, 'RESULTADOS', 7.5 * s, { negrita: true });
-  filas.forEach(([k, v], i) => {
-    const y = by0 + 9 + lh * (i + 0.7);
-    L.color(86, 101, 110, true).texto(xr + 3, y, k, fs);
-    L.color(20, 33, 42, true).texto(xr + anchoRes - 3, y, recortar(v, fs, anchoRes * 0.6), fs, { negrita: true, alin: 'd' });
+  const fs = 6.8 * s;
+  // Versión 1.8.6: un valor que no cabe junto a su nombre se parte en dos líneas por un « · » (antes se cortaba con
+  // «…»: la fila «Árboles y edificios» quedaba en «edif…»); esa fila ocupa dos renglones
+  const libre = (k) => anchoRes - 6 - anchoExacto(k, fs, false) / L.k - 3;
+  const filas = resumenPlano(c).map(([k, v]) => {
+    if (anchoExacto(v, fs, true) / L.k <= libre(k)) return [k, [v]];
+    const t = String(v).split(' · ');
+    let mejor = null;
+    for (let i = 1; i < t.length; i++) {
+      const a = t.slice(0, i).join(' · '), b = t.slice(i).join(' · ');
+      const peor = Math.max(anchoExacto(a, fs, true) / L.k, anchoExacto(b, fs, true) / L.k);
+      if (!mejor || peor < mejor.peor) mejor = { a, b, peor };
+    }
+    return mejor ? [k, [mejor.a, recortar(mejor.b, fs, anchoRes - 6)]] : [k, [recortar(v, fs, libre(k))]];
   });
+  const renglones = filas.reduce((s2, [, ls]) => s2 + ls.length, 0);
+  const lh = Math.min((bh - 9) / renglones, 5.2 * s);
+  L.texto(xr + 3, by0 + 5, 'RESULTADOS', 7.5 * s, { negrita: true });
+  let r = 0;
+  for (const [k, ls] of filas) {
+    const y = by0 + 9 + lh * (r + 0.7);
+    L.color(86, 101, 110, true).texto(xr + 3, y, k, fs);
+    ls.forEach((v, j) => L.color(20, 33, 42, true).texto(xr + anchoRes - 3, y + j * lh, v, fs, { negrita: true, alin: 'd' }));
+    r += ls.length;
+  }
   // Croquis de planta (UTM). Versión 1.7.7: con el repetidor, el recorrido A–R–B, con el salto de la lámina resaltado
   const huso = aUTM(c.a.lat, c.a.lon).huso;
   const rec = (c.recorrido || [{ ...c.a, et: 'A' }, { ...c.b, et: 'B' }]).map((q) => ({ ...q, u: aUTM(q.lat, q.lon, huso) }));

@@ -180,6 +180,7 @@ const dxf = generarDXFPerfil(c, 10);
 comprobar('DXF del perfil: capas VEGETACION y EDIFICIOS declaradas y con polilíneas cerradas', ['VEGETACION', 'EDIFICIOS'].every((k) => dxf.includes(`LAYER\n2\n${k}\n`) && dxf.includes(`POLYLINE\n8\n${k}\n66\n1\n10\n0\n20\n0\n30\n0\n70\n1\n`)));
 const pdf = Buffer.from(generarPDF(c, { fecha: new Date(2026, 11, 10) })).toString('latin1');
 comprobar('PDF del perfil: rellenos verde y gris de árboles y edificios y la fila del resumen', pdf.includes('0.247 0.608 0.310 rg') && pdf.includes('0.490 0.529 0.565 rg') && pdf.includes('(\\301rboles y edificios) Tj'), '');
+comprobar('PDF (1.8.6): la fila «Árboles y edificios» se parte en dos líneas y no se corta con «…»', !pdf.includes('\\205') && /\(LiDAR IGN 2008\\2262015 \\267 [^)]*\) Tj/.test(pdf) && /\([^)]*en el punto cr\\355tico, un edificio\) Tj/.test(pdf));
 comprobar('Fila del resumen: alturas máximas y qué hay en el punto crítico', textoObstaculosPlano(pts, anC.peor) === 'LiDAR IGN 2008–2015 · árboles hasta 18,0 m · edificios hasta 25,0 m · en el punto crítico, un edificio', textoObstaculosPlano(pts, anC.peor));
 const fp = filasPerfil(anC, perfil);
 const iv = fp[0].indexOf('vegetación sobre el suelo (m)'), ie = fp[0].indexOf('edificios sobre el suelo (m)');

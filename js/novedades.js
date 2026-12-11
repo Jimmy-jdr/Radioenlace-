@@ -13,6 +13,14 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.8.6',
+    puntos: [
+      'Ejercicios aleatorios: el alumno puede descargar su entrega en PDF («Descargar la entrega (PDF)», en Tus resultados) con su identificador, el enunciado y los valores que ha escrito, sin la solución, para entregarla al profesor. Lleva un código de comprobación que cambia si se modifica alguna cifra.',
+      'Planos: el rótulo de cada extremo dice ahora «terreno … m + mástil … m = antena … m», para que no se confunda la cota del terreno con la de la antena.',
+      'Planos: en «Resultados», un valor largo (como «Árboles y edificios») se parte en dos líneas en lugar de cortarse.',
+    ],
+  },
+  {
     version: '1.8.5',
     puntos: [
       'Radiolín, el asistente, lleva ahora el rótulo «Ayuda» junto a su icono, en la barra de pestañas. En un dispositivo nuevo se presenta solo la primera vez que se abre la app.',

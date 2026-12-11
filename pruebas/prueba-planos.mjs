@@ -69,7 +69,8 @@ for (const [id, c] of Object.entries(casos)) {
   writeFileSync(`${salida}/${id}_informe.csv`, csv);
   const pdfTxt = latin1(generarPDF(c, { formato: 'A4', exag: 10, fecha: new Date(2026, 10, 26) }));
   cierto('PDF: título con guion y sin «->»', pdfTxt.includes(`radioenlace ${c.a.nombre} \\226 ${c.b.nombre}`) && !/radioenlace [^)]*->/.test(pdfTxt));
-  cierto('PDF: rótulos «mástil … · cota …» de A y B', ['A', 'B'].every((x) => new RegExp(`\\(${x} \\\\267 m\\\\341stil [\\d,]+ m \\\\267 cota [\\d,]+ m\\)`).test(pdfTxt)));
+  // 1.8.6: «terreno … m + mástil … m = antena … m» (antes «mástil … · cota …», que se leía como la cota de la antena)
+  cierto('PDF: rótulos «terreno + mástil = antena» de A y B', ['A', 'B'].every((x) => new RegExp(`\\(${x} \\\\267 terreno [\\d,]+ m \\+ m\\\\341stil [\\d,]+ m = antena [\\d,]+ m\\)`).test(pdfTxt)));
   cierto('PDF: nombre nuevo y un único registro', pdfTxt.includes(`Radioenlace PtP ${VERSION}`) && pdfTxt.includes(REGISTRO) && !pdfTxt.includes('PxP') && !ANTIGUOS.some((c) => pdfTxt.includes(c)));
   for (const formato of ['A4', 'A3']) for (const exag of [1, 10]) {
     const pdf = generarPDF(c, { formato, exag, fecha: new Date(2026, 10, 26) });
