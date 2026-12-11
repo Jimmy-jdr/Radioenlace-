@@ -432,6 +432,9 @@ sub, sup { font-size: .72em; line-height: 0; }
 .botones-exportar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .botones-exportar .boton { margin-top: 0; flex: 1 1 14em; }
 .boton.secundario { background: var(--campo); color: var(--senal); border: 2px solid var(--senal); }
+/* Versión 1.8.5: acción que no se puede deshacer (borrar los datos); rojo fijo con contraste AA sobre blanco */
+.boton.peligro { background: #c62a3a; color: #fff; }
+#hoja-borrar .boton { display: block; width: 100%; }
 a.boton { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
 .boton { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--senal); color: #fff; font-weight: 700; margin-top: 8px; }
 @media (max-width: 520px) {

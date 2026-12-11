@@ -16,7 +16,7 @@
 import { aUTM, epsgETRS89 } from './utm.js';
 import { NOMBRE, VERSION, AUTOR, LICENCIA, REGISTRO as CODIGO } from './version.js';
 import { evaluarEnlace } from './veredicto.js';
-import { resumenObstaculos } from './obstaculos.js';
+import { resumenObstaculos, escalonesEdificio } from './obstaculos.js';
 
 // Versión 1.8.3: árboles y edificios del LiDAR. Tramos seguidos de puntos con altura h(p) > 0, como polígonos cerrados
 // desde el suelo (zSuelo, con la curvatura) hasta suelo + h; X e Y pasan de (d, cota) a coordenadas del dibujo.
@@ -35,6 +35,10 @@ export function poligonosObstaculo(tr, h, X, Y) {
   return res;
 }
 const altoVeg = (p) => p.veg || 0, altoEdif = (p) => p.edif || 0;
+// Versión 1.8.5: los edificios, en escalones (techo plano y paredes verticales); los árboles siguen en «pico»
+export function poligonosEdificio(tr, X, Y) {
+  return escalonesEdificio(tr, altoEdif, (p) => p.zSuelo ?? p.zEf).map((pol) => pol.map(([d, z]) => [X(d), Y(z)]));
+}
 
 const REGISTRO = `Safe Creative ${CODIGO}`;
 const FIRMA = `${NOMBRE} ${VERSION}`;
@@ -275,7 +279,7 @@ function perfilDXF(d, c, { x0 = 0, suf = '', Y, th, etq = ['A', 'B'], nombres = 
   for (const tr of tramos) {
     d.polilinea(capa('TERRENO'), tr.map((p) => [x0 + p.d, Y(p.zSuelo ?? p.zEf)]));
     for (const pts of poligonosObstaculo(tr, altoVeg, (x) => x0 + x, Y)) d.polilinea(capa('VEGETACION'), pts, true);
-    for (const pts of poligonosObstaculo(tr, altoEdif, (x) => x0 + x, Y)) d.polilinea(capa('EDIFICIOS'), pts, true);
+    for (const pts of poligonosEdificio(tr, (x) => x0 + x, Y)) d.polilinea(capa('EDIFICIOS'), pts, true);
     if (an.flechaMedio > 0.01) d.polilinea(capa('TERRENO_SIN_CURVATURA'), tr.map((p) => [x0 + p.d, Y(p.z)]));
   }
   d.polilinea(capa('FRESNEL'), P.map((p) => [x0 + p.d, Y(p.los + p.r1)]));
@@ -678,7 +682,7 @@ function laminaPDF(c, { formato = 'A4', exag = 10, fecha = new Date() } = {}) {
   // Versión 1.8.3: árboles (verde) y edificios (gris) del LiDAR, encima de la invasión para que se vea su color
   for (const tr of tramos) {
     for (const pts of poligonosObstaculo(tr, altoVeg, X, Y)) L.color(63, 155, 79, true).ruta(pts, true, 'f');
-    for (const pts of poligonosObstaculo(tr, altoEdif, X, Y)) L.color(125, 135, 144, true).ruta(pts, true, 'f');
+    for (const pts of poligonosEdificio(tr, X, Y)) L.color(125, 135, 144, true).ruta(pts, true, 'f');
   }
   // Fresnel, 60 % y línea de visión
   L.color(18, 87, 214).grosor(0.2).ruta(sup).ruta(inf);

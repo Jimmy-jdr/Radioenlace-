@@ -65,7 +65,7 @@ export const hex = (c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join
 export function normalizarCobertura(c = {}) {
   const r = { ...COB_DEFECTO, ...c };
   r.radio = RADIOS_KM.includes(+r.radio) ? +r.radio : COB_DEFECTO.radio;
-  if (!RESOLUCIONES[r.res]) r.res = COB_DEFECTO.res;
+  if (!Object.prototype.hasOwnProperty.call(RESOLUCIONES, r.res)) r.res = COB_DEFECTO.res;   // 1.8.5: ni «__proto__» ni «constructor»
   if (r.rx !== 'b' && r.rx !== 'propio') r.rx = 'b';
   for (const [k, lo, hi] of [['h', 0.5, 500], ['g', -10, 70], ['l', 0, 100]]) {
     r[k] = Number(r[k]);

@@ -6,6 +6,8 @@
 // cotas que faltan y, si se pide, la altura mínima de las antenas (1.4).
 // Al tocar o pasar el dedo muestra los valores.
 // =====================================================================
+import { escalonesEdificio } from './obstaculos.js';
+
 const NS = 'http://www.w3.org/2000/svg';
 
 function marcasBonitas(min, max, n) {
@@ -99,10 +101,13 @@ export class GraficoPerfil {
     for (const tr of tramos) {
       const suelo = (p) => (p.zSuelo ?? p.zEf);
       if (conObst) {
-        for (const [clase, alto] of [['vegetacion', (p) => p.veg || 0], ['edificios', (p) => p.edif || 0]]) {
-          const arr = tr.map((p) => [X(p.d), Y(suelo(p) + alto(p))]);
-          const abajo = tr.map((p) => [X(p.d), Y(suelo(p))]).reverse();
-          if (tr.some((p) => alto(p) > 0)) obstaculos.push(`<path class="${clase}" d="${ruta([...arr, ...abajo])}Z"/>`);
+        const alto = (p) => p.veg || 0;
+        const arr = tr.map((p) => [X(p.d), Y(suelo(p) + alto(p))]);
+        const abajo = tr.map((p) => [X(p.d), Y(suelo(p))]).reverse();
+        if (tr.some((p) => alto(p) > 0)) obstaculos.push(`<path class="vegetacion" d="${ruta([...arr, ...abajo])}Z"/>`);
+        // Versión 1.8.5: los edificios, en escalones (techo plano y paredes verticales del ancho de su tramo)
+        for (const pol of escalonesEdificio(tr, (p) => p.edif || 0, suelo)) {
+          obstaculos.push(`<path class="edificios" d="${ruta(pol.map(([d, z]) => [X(d), Y(z)]))}Z"/>`);
         }
       }
       const arriba = tr.map((p) => [X(p.d), Y(suelo(p))]);

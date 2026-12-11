@@ -504,12 +504,42 @@ export function desdeCompartido(o) {
   return desdeEnlace(o);
 }
 
+// Versión 1.8.5: un diagrama «de archivo» guardado (localStorage o proyecto) se comprueba entero antes de usarlo:
+// cada frecuencia con su frecuencia y ganancia numéricas (o vacías) y unos cortes con la forma que dejan las
+// funciones de lectura (listas de pares [ángulo, dB] finitos y ordenados por ángulo). Uno dañado no se usa (null):
+// la antena queda sin diagrama, con la ganancia de «Datos», en lugar de romper el cálculo.
+const MAX_MUESTRAS = 20000;
+const numOVacio = (x) => x == null || Number.isFinite(x);
+function corteValido(p) {
+  if (!Array.isArray(p) || p.length > MAX_MUESTRAS) return false;
+  for (let i = 0; i < p.length; i++) {
+    const q = p[i];
+    if (!Array.isArray(q) || q.length < 2 || !Number.isFinite(q[0]) || !Number.isFinite(q[1])) return false;
+    if (i && q[0] < p[i - 1][0]) return false;
+  }
+  return true;
+}
+function frecuenciaValida(f) {
+  if (!f || typeof f !== 'object' || !numOVacio(f.fMHz) || !numOVacio(f.gmax)) return false;
+  if (f.cortes) {
+    return ['H', 'V'].every((t) => f.cortes[t] && typeof f.cortes[t] === 'object' && corteValido(f.cortes[t].co) && (f.cortes[t].x == null || corteValido(f.cortes[t].x)));
+  }
+  const P = f.cortesPol;
+  if (!P || typeof P !== 'object' || ['H', 'V'].some((t) => !P[t] || typeof P[t] !== 'object')) return false;
+  const pols = ['H/H', 'V/V', 'H/V', 'V/H', 'X/X'];
+  if (!['H', 'V'].every((t) => Object.entries(P[t]).every(([k, v]) => pols.includes(k) && corteValido(v)))) return false;
+  return ['H', 'V'].some((t) => P[t]['H/H'] || P[t]['V/V'] || P[t]['X/X']);
+}
+export function archivoValido(d) {
+  return Array.isArray(d.frecuencias) && d.frecuencias.length > 0 && d.frecuencias.length <= 500 && d.frecuencias.every(frecuenciaValida);
+}
+
 // Valida un diagrama guardado (localStorage) o devuelve null
 export function normalizarDiagrama(d) {
   if (!d || typeof d !== 'object' || d.v !== 1) return null;
   if (d.origen === 'fijo') return Number.isFinite(d.co) && Number.isFinite(d.x) ? crearDiagramaFijo(d.co, d.x, d.nombre) : null;
   if (d.origen === 'norma') return crearDiagramaNorma({ norma: d.norma, ...d.params, xpd: d.xpd });
-  if (d.origen === 'archivo' && Array.isArray(d.frecuencias) && d.frecuencias.length) return d;
+  if (d.origen === 'archivo' && archivoValido(d)) return d;
   return null;
 }
 

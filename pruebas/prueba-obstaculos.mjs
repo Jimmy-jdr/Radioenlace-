@@ -9,7 +9,8 @@ import { obtenerModelo } from '../js/modelos.js';
 import { evaluarEnlace } from '../js/veredicto.js';
 import { construirPasos } from '../js/explicacion.js';
 import { filasInforme, filasPerfil } from '../js/informe.js';
-import { generarPDF, generarDXFPerfil, poligonosObstaculo, textoObstaculosPlano } from '../js/planos.js';
+import { generarPDF, generarDXFPerfil, poligonosObstaculo, poligonosEdificio, textoObstaculosPlano } from '../js/planos.js';
+import { escalonesEdificio } from '../js/obstaculos.js';
 
 let ok = 0, mal = 0;
 const comprobar = (nombre, cond, extra = '') => { if (cond) ok++; else mal++; console.log(`${cond ? 'OK   ' : 'FALLO'} ${nombre}${extra ? `  [${extra}]` : ''}`); };
@@ -142,7 +143,7 @@ comprobar('Los extremos usan la cota del terreno: y_A = zT(A) + hA', casi(an.yA,
 // Veredicto
 const pres = { margen: 20 };
 const v1 = evaluarEnlace(pres, an, difSin, f);
-comprobar('Veredicto con árboles: «Dudoso: árboles en la línea de visión», sin sumar su pérdida', v1.nivel === 'aviso' && v1.titulo === 'Dudoso: árboles en la línea de visión' && /no suma pérdida por vegetación/.test(v1.texto) && v1.margenCorregido === 20 - difSin.J, v1.titulo);
+comprobar('Veredicto con árboles: «Dudoso: árboles en la línea de visión», sin sumar su pérdida', v1.nivel === 'aviso' && v1.titulo === 'Dudoso: árboles en la línea de visión' && /no calcula la atenuación de los árboles/.test(v1.texto) && /UIT-R P.833-10/.test(v1.texto) && v1.margenCorregido === 20 - difSin.J, v1.titulo);
 const v2 = evaluarEnlace({ margen: -5 }, an, difSin, f);
 comprobar('Sin margen ni contando sin la vegetación: «Enlace no viable»', v2.nivel === 'mal' && /Incluso sin contar la vegetación/.test(v2.texto));
 const v3 = evaluarEnlace(pres, anE, difE, f);
@@ -162,6 +163,19 @@ const paso = c.pasos.find((p) => p.id === 'peor');
 comprobar('Paso «Despeje en el punto más comprometido»: c = y_LOS − (z + o + h) con la altura del obstáculo', /z \+ o \+ h/.test(paso.formula) && / o = /.test(paso.sustitucion) && /(árboles|edificio) de o = /.test(paso.datos), paso.datos.slice(0, 120));
 const poli = poligonosObstaculo(anC.puntos, (p) => p.veg || 0, (x) => x, (y) => y);
 comprobar('Planos: un polígono por tramo seguido de árboles (la franja y el árbol aislado)', poli.length === 2 && poli.every((q) => q.length >= 4));
+// Versión 1.8.5: los edificios, en escalones (techo plano y paredes verticales); el cálculo no cambia
+const tr0 = [{ d: 0, s: 100, e: 0 }, { d: 25, s: 102, e: 10 }, { d: 50, s: 104, e: 12 }, { d: 75, s: 106, e: 0 }];
+const esc = escalonesEdificio(tr0, (p) => p.e, (p) => p.s);
+comprobar('Escalones: un polígono con techo plano en cada cota (de mitad a mitad entre cotas) y paredes verticales',
+  esc.length === 1 && JSON.stringify(esc[0]) === JSON.stringify([[12.5, 101], [12.5, 112], [37.5, 112], [37.5, 116], [62.5, 116], [62.5, 105], [50, 104], [25, 102]]), JSON.stringify(esc));
+const esc1 = escalonesEdificio([{ d: 0, s: 50, e: 0 }, { d: 25, s: 50, e: 15 }, { d: 50, s: 50, e: 0 }], (p) => p.e, (p) => p.s);
+comprobar('Escalones: un edificio en una sola cota ocupa su tramo entero (25 m), no un pico de 2 m',
+  esc1.length === 1 && Math.max(...esc1[0].map((q) => q[0])) - Math.min(...esc1[0].map((q) => q[0])) === 25 && esc1[0].filter((q) => q[1] === 65).length === 2);
+comprobar('Escalones: en los extremos del tramo el borde es la propia cota; sin edificios, ningún polígono',
+  escalonesEdificio([{ d: 0, s: 0, e: 5 }, { d: 10, s: 0, e: 0 }], (p) => p.e, (p) => p.s)[0][0][0] === 0 && escalonesEdificio(tr0.map((p) => ({ ...p, e: 0 })), (p) => p.e, (p) => p.s).length === 0);
+const pe = poligonosEdificio(anC.puntos, (x) => x, (y) => y);
+const paredes = pe.reduce((n, q) => n + q.filter((v, i) => i && Math.abs(v[0] - q[i - 1][0]) < 1e-9 && Math.abs(v[1] - q[i - 1][1]) > 1).length, 0);
+comprobar('Planos: el bloque de edificios en escalones (con paredes verticales); los árboles siguen en pico', pe.length >= 1 && paredes >= 2 && poli.every((q) => q.every((v, i) => !i || Math.abs(v[0] - q[i - 1][0]) > 1e-9 || Math.abs(v[1] - q[i - 1][1]) < 1e-9 || i === q.length / 2)), `${pe.length} polígonos, ${paredes} paredes`);
 const dxf = generarDXFPerfil(c, 10);
 comprobar('DXF del perfil: capas VEGETACION y EDIFICIOS declaradas y con polilíneas cerradas', ['VEGETACION', 'EDIFICIOS'].every((k) => dxf.includes(`LAYER\n2\n${k}\n`) && dxf.includes(`POLYLINE\n8\n${k}\n66\n1\n10\n0\n20\n0\n30\n0\n70\n1\n`)));
 const pdf = Buffer.from(generarPDF(c, { fecha: new Date(2026, 11, 10) })).toString('latin1');

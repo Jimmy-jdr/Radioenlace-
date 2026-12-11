@@ -15,6 +15,9 @@
 .rl-boton:hover { border-color: var(--suave); }
 .rl-boton[aria-expanded="true"] { border-color: var(--senal); box-shadow: 0 0 0 2px var(--senal) inset; }
 .rl-boton:focus-visible, .rl-panel :focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+/* Versión 1.8.5: rótulo «Ayuda» junto al icono (como el texto de las pestañas) */
+.rl-rotulo { font-size: 12px; font-weight: 600; line-height: 1; color: var(--suave); white-space: nowrap; }
+.rl-boton[aria-expanded="true"] .rl-rotulo { color: var(--senal); }
 
 @media (max-width: 799px) {
   /* Barra inferior: el botón es el último hueco, a la derecha de las pestañas */
@@ -22,13 +25,22 @@
   .rl-boton {
     right: max(4px, env(safe-area-inset-right)); bottom: calc(4px + var(--inf)); width: 44px; height: 54px;
     border-radius: 12px; border-color: transparent; background: transparent;
+    align-content: center; gap: 2px;
   }
+  .rl-boton img { width: 22px; height: 22px; }
+  .rl-boton .rl-rotulo { line-height: 18px; }   /* icono y texto a la misma altura que los de las pestañas */
   .rl-boton[aria-expanded="true"] { background: color-mix(in srgb, var(--senal) 11%, transparent); border-color: transparent; box-shadow: none; }
 }
 @media (min-width: 800px) {
   /* Barra superior (pegajosa): el botón, al final; interfaz.js le pone la altura de la barra */
-  body.con-asistente .pestanas { padding-right: 76px; }
-  .rl-boton { right: max(16px, env(safe-area-inset-right)); top: 8px; width: 44px; height: 44px; border-radius: 99px; }
+  body.con-asistente .pestanas { padding-right: 134px; }
+  .rl-boton { right: max(16px, env(safe-area-inset-right)); top: 8px; height: 44px; border-radius: 99px;
+    display: flex; align-items: center; gap: 6px; padding: 0 14px 0 5px; }
+  .rl-boton .rl-rotulo { font-size: 15px; color: var(--tinta); }
+}
+@media (min-width: 800px) and (max-width: 959px) {
+  /* Versión 1.8.5: con el rótulo «Ayuda», las pestañas se estrechan un poco para que quepan en una línea */
+  body.con-asistente .pestanas a { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
 }
 
 /* ---------- Panel ---------- */

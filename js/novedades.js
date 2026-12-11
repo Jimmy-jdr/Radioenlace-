@@ -13,6 +13,17 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.8.5',
+    puntos: [
+      'Radiolín, el asistente, lleva ahora el rótulo «Ayuda» junto a su icono, en la barra de pestañas. En un dispositivo nuevo se presenta solo la primera vez que se abre la app.',
+      'Los edificios del LiDAR se dibujan en escalones (techo plano y paredes verticales) en el perfil y en los planos PDF y DXF; los árboles siguen igual. Los cálculos no cambian.',
+      'Texto más claro sobre los árboles: la vegetación sí atenúa, pero la app no calcula cuánto (UIT-R P.833-10), porque depende de datos que no tiene (especie, densidad, frecuencia…).',
+      'Al final de Datos, un botón para borrar los datos que la app guarda en este dispositivo, con confirmación.',
+      'Accesibilidad: todas las ventanas se cierran con Escape y devuelven el foco a donde estaba, y los deslizadores se leen con su unidad.',
+      'Los proyectos y enlaces dañados se rechazan o se corrigen sin romper la app.',
+    ],
+  },
+  {
     version: '1.8.4',
     puntos: [
       'Corregido: la descarga de los árboles y edificios (y la del relieve) podía quedarse en el 99 % si el servidor del IGN dejaba una petición sin contestar. Ahora cada petición se corta a los 20 s y se repite hasta tres veces; si aun así no llega, se avisa y se sigue sin esos datos.',
@@ -136,7 +147,7 @@ function mostrar(lista) {
   const cerrar = () => hoja.remove();
   const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'boton'; ok.textContent = 'Entendido'; ok.addEventListener('click', cerrar);
   botones.append(ok);
-  if (window.radiolin && lista.some((n) => n.version === '1.7.0')) {
+  if (window.radiolin && lista.some((n) => n.version === '1.7.0' || n.version === '1.8.5')) {   // 1.8.5: rótulo «Ayuda»
     const r = document.createElement('button'); r.type = 'button'; r.className = 'boton secundario'; r.textContent = 'Abrir Radiolín';
     r.addEventListener('click', () => { cerrar(); window.radiolin.abrir(); });
     botones.append(r);

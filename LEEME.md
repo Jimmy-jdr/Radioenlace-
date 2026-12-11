@@ -26,6 +26,9 @@ proyecto en archivo y niveles 12 y 13). La **1.8.1** lleva el código de Safe Cr
 vertical «Automática»** de los planos. La **1.8.2** refuerza la **seguridad** (CSP, estadísticas sin código ajeno y
 revisión del HTML generado; apartado 15). La **1.8.3** añade el **candado del mapa** y los **árboles y edificios** del
 LiDAR del IGN en el perfil; la **1.8.4** corrige una descarga que podía quedarse en el 99 % (límite de espera y reintentos).
+La **1.8.5** pone el rótulo **«Ayuda»** a Radiolín (que se presenta solo la primera vez), dibuja los edificios en
+escalones, añade **«Borrar los datos de este dispositivo»** (al final de Datos), mejora la accesibilidad de las ventanas y
+de los deslizadores y hace que los proyectos y enlaces dañados no rompan la app.
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -70,7 +73,7 @@ No necesita cuentas, claves ni servidor propio: son archivos estáticos.
 | `js/ejemplos.js` | Los dos ejemplos (aquí puedes añadir más) |
 | `js/app.js` | Une todas las piezas |
 | `manifest.webmanifest`, `sw.js`, `iconos/` | Lo que la hace instalable y usable sin conexión |
-| `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4; 3.ª edición desde la 1.8.0, 94 páginas; 2.ª edición de la 1.6.0 a la 1.7.9), que se descarga desde la pestaña *Descargas* |
+| `manual/manual-radioenlace-ptp.pdf` | **Manual de uso** (A4; 3.ª edición desde la 1.8.0; 2.ª edición de la 1.6.0 a la 1.7.9), que se descarga desde la pestaña *Descargas* |
 | `js/radiolin.js`, `js/asistente/motor.js`, `js/asistente/interfaz.js`, `js/asistente/contexto.js`, `css/asistente.css`, `js/radiolin.config.js`, `datos/radiolin.json`, `iconos/radiolin*.svg` | Radiolín, el asistente sin conexión (motor desde la 1.6.2; botón y panel desde la 1.6.3; contexto, último aviso y bloqueo del modo ejercicio desde la 1.6.4; arranque y eventos desde la 1.7.0). Textos, sugerencias y sinónimos, en `radiolin.config.js`. La base `radiolin.json` la genera `herramientas/asistente/generar_kb.py` del kit: no se edita a mano |
 | `js/novedades.js` | Aviso de novedades al abrir la app actualizada (desde la 1.7.0): se ve una sola vez y no en una instalación nueva |
 | `js/objetivo.js` | Objetivo de disponibilidad (desde la 1.7.2): tiempo de corte admitido, veredicto frente a la P.530, margen necesario y objetivos de la UIT-R F.1703 |
@@ -538,6 +541,16 @@ de la dirección.
 - La app es estática y funciona dentro del navegador: no tiene servidor ni base de datos y no puede leer ni cambiar archivos
   del equipo, salvo el que el usuario elige abrir o guardar. Lo más importante para su seguridad es proteger la cuenta de
   GitHub que la publica (verificación en dos pasos).
+- **Datos dañados (1.8.5)**: un proyecto, un enlace o unos datos guardados dañados (números en texto o infinitos, nombres
+  como `__proto__`, diagramas de archivo incompletos) se corrigen al leerlos con los mismos límites que los campos o no se
+  usan, en lugar de romper la app. Lo comprueban `pruebas/prueba-importacion.mjs` y `herramientas/prueba_v26.py`.
+
+### Borrar los datos de este dispositivo (1.8.5)
+Al final de la pestaña Datos, **«Borrar los datos de este dispositivo»** (con confirmación y «Guardar antes el proyecto»)
+borra las claves de localStorage que empiezan por `radioenlace-` (el dominio `github.io` lo comparten otras apps) y las
+cachés de datos (`radioenlace-relieve`, las de teselas y la de novedades). Conserva los archivos
+de la app (caché `radioenlace-v…`), así que sigue funcionando sin conexión, y arranca con el ejemplo de Talavera. No se ve en
+modo ejercicio.
 
 ---
 
@@ -727,12 +740,18 @@ Pensada para el **nivel de Grado Medio de Formación Profesional** (desde la 1.7
 
 ## 19. Radiolín, el asistente (desde la 1.7.0)
 
-El botón de la torreta, al final de la barra de pestañas, abre **Radiolín**: responde preguntas sobre el uso de la app
-y sobre radioenlaces con la base de conocimiento revisada por el autor y con los apartados del manual (anexo E).
+El botón **«Ayuda»** (la torreta con ese rótulo desde la 1.8.5), al final de la barra de pestañas, abre **Radiolín**:
+responde preguntas sobre el uso de la app y sobre radioenlaces con la base de conocimiento revisada por el autor y con
+los apartados del manual (anexo E).
+
+- **Presentación (1.8.5)**: la primera vez que se abre la app en un dispositivo, Radiolín se abre solo con un saludo
+  («estoy aquí para ayudarte en tus comienzos»). Se guarda la marca `radioenlace-radiolin-presentado` en localStorage
+  para no repetirlo. No se presenta en un ejercicio compartido (`?g=`), en modo ejercicio ni con otra ventana abierta (se
+  presentará la próxima vez); tras una actualización tampoco: lo ofrece el aviso de novedades («Abrir Radiolín»).
 
 - **Sin conexión y sin IA externa**: busca en `datos/radiolin.json`, que el service worker guarda al instalar.
 - **Privacidad**: la pregunta no sale del dispositivo ni se guarda. GoatCounter solo cuenta, sin texto, que se abre,
-  que una pregunta no encuentra respuesta y que se usa «Llévame ahí».
+  que una pregunta no encuentra respuesta, que se usa «Llévame ahí» y que se ha presentado solo (1.8.5).
 - **Nunca inventa**: si no está seguro pregunta «¿Te refieres a…?»; si no sabe, lo dice y propone apartados del manual.
 - **Vista básica y modo ejercicio**: respeta la vista (también desde un enlace o un QR) y en modo ejercicio no da los
   resultados del enlace.

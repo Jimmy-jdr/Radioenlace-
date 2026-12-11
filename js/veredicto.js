@@ -33,9 +33,11 @@ export function evaluarEnlace(pres, an, dif, f = fmt, res = null) {
   const mas = dif?.fuera > 0 ? ` Hay ${dif.n} obstáculos y la norma combina como máximo dos.` : '';
   const r = { J, margenCorregido: Mc, clave: an.estado };
   // Versión 1.8.3: lo que invade es vegetación (árboles del LiDAR): cuenta en el despeje pero la app no suma su pérdida
+  // Versión 1.8.5: redacción más exacta (criterio de la app): no es que la vegetación no atenúe, sino que su
+  // atenuación (UIT-R P.833-10) necesita datos (especie, densidad, humedad, profundidad, frecuencia) que la app no tiene
   if (an.estado !== 'despejado' && an.peor?.causa === 'vegetacion') {
     const corta = an.estado === 'obstruido';
-    const base = `${corta ? 'Los árboles tapan la línea de visión' : 'Los árboles invaden la 1.ª zona de Fresnel'} (LiDAR del IGN). La app no suma pérdida por vegetación, porque no es un obstáculo opaco, pero puede ser alta, sobre todo en frecuencias altas y con hojas: conviene subir las antenas o evitar los árboles.`;
+    const base = `${corta ? 'Los árboles tapan la línea de visión' : 'Los árboles invaden la 1.ª zona de Fresnel'} (LiDAR del IGN). La app no calcula la atenuación de los árboles, porque depende de la especie, la densidad, la humedad, los metros de arbolado que cruza el haz y la frecuencia (UIT-R P.833-10), datos que no tiene; puede ser alta, sobre todo en frecuencias altas y con hojas: conviene subir las antenas o evitar los árboles.`;
     return Mc >= 0
       ? { ...r, nivel: 'aviso', titulo: corta ? 'Dudoso: árboles en la línea de visión' : 'Viable con reservas: árboles en la zona de Fresnel', texto: `${base} Sin contar la vegetación${J > 0 ? `, con ${qd} (${f(J, 1)} dB),` : ''} el margen es de ${f(Mc, 1)} dB.` }
       : { ...r, nivel: 'mal', titulo: 'Enlace no viable', texto: `${base} Incluso sin contar la vegetación faltan ${f(-Mc, 1)} dB.` };

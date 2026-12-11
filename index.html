@@ -521,6 +521,12 @@
       </form>
       <p class="nota">Los cambios se aplican al momento: el perfil y los resultados se recalculan solos.</p>
     </section>
+    <!-- Versión 1.8.5: borrar los datos que la app guarda en este dispositivo -->
+    <section id="s-borrar" class="tarjeta solo-sin-ejercicio" aria-labelledby="s-borrar-tit">
+      <h2 id="s-borrar-tit">Datos guardados en este dispositivo</h2>
+      <p class="nota">La app guarda solo aquí, sin enviarlos a ningún sitio, el último enlace, tus preferencias y lo descargado para usar sin conexión (relieve, árboles y edificios, zonas guardadas y teselas del mapa). Puedes borrarlo todo; la app seguirá funcionando y empezará con el ejemplo de Talavera, como recién instalada.</p>
+      <button type="button" id="btn-borrar-datos" class="boton secundario">Borrar los datos de este dispositivo</button>
+    </section>
   </section>
 
   <!-- ============ CÁLCULOS ============ -->
@@ -744,7 +750,7 @@
     <!-- Versión 1.5.1: manual de uso -->
     <article id="manual" class="tarjeta">
       <div class="tarjeta-cab"><h2>Manual de uso</h2></div>
-      <p class="nota">Guía completa en PDF (A4, 2.ª edición, unas 65 páginas): instalación, cada pestaña paso a paso, diagramas y orientación de las antenas, vista básica, ejemplos resueltos con las cifras de la app, ejercicios para clase, resolución de problemas y fuentes. Corresponde a esta versión de la app.</p>
+      <p class="nota">Guía completa en PDF (A4, 3.ª edición): instalación, cada pestaña paso a paso, diagramas y orientación de las antenas, vista básica, ejemplos resueltos con las cifras de la app, ejercicios para clase, resolución de problemas y fuentes. Corresponde a esta versión de la app.</p>
       <div class="botones-exportar">
         <a id="btn-manual" class="boton" href="manual/manual-radioenlace-ptp.pdf" download="Manual-Radioenlace-PtP.pdf">Manual de uso (PDF)</a>
         <a id="btn-manual-ver" class="boton secundario" href="manual/manual-radioenlace-ptp.pdf" target="_blank" rel="noopener">Abrir en el navegador</a>
@@ -757,7 +763,7 @@
     <article class="tarjeta acerca">
       <div class="acerca-cab">
         <img src="iconos/icono-192.png" alt="" width="64" height="64">
-        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.8.4</span> · planificador didáctico de radioenlaces punto a punto</p></div>
+        <div><h2 id="pie-nombre">Radioenlace PtP</h2><p class="nota">Versión <span id="pie-version">1.8.5</span> · planificador didáctico de radioenlaces punto a punto</p></div>
       </div>
       <p>Radioenlace PtP sirve para diseñar y comprobar un radioenlace entre dos puntos: se colocan las antenas en el mapa, la app descarga el relieve real del terreno y calcula si la señal llega, con cuánto margen y durante qué parte del año. Funciona en el móvil y en el ordenador, se puede instalar y trabaja sin conexión.</p>
       <h3>Para quién es</h3>
@@ -769,7 +775,7 @@
       <p>La <b>vista básica</b> (botón de la cabecera, junto a «Modo ejercicio») está pensada para el nivel de Grado Medio de Formación Profesional: deja el mapa, el perfil con la línea de visión y la zona de Fresnel, el presupuesto sencillo, la altura mínima, la orientación de las antenas, el mapa de cobertura y los ejercicios de los niveles 1 a 4, 11 y 12, y oculta sin borrarlo lo avanzado. Un enlace o un código QR creado en esa vista la abre directamente.</p>
       <h3>Qué calcula</h3>
       <ul>
-        <li><b>Perfil del terreno</b> con el relieve del IGN, curvatura de la Tierra (factor k) y zona de Fresnel.</li>
+        <li><b>Perfil del terreno</b> con el relieve del IGN, curvatura de la Tierra (factor k) y zona de Fresnel y, si se quiere, los árboles y edificios del LiDAR del IGN.</li>
         <li><b>Pérdidas de propagación</b>: espacio libre (UIT-R P.525), difracción en filo de cuchillo (UIT-R P.526) y modelo Longley–Rice (ITM del NTIA).</li>
         <li><b>Presupuesto del enlace</b>: PIRE, potencia recibida y margen, con las pérdidas de cables, guías de onda y accesorios de cada lado y, si se quiere, la atenuación por gases (UIT-R P.676).</li>
         <li><b>Altura mínima de las antenas</b> con el criterio del 60 % de la zona de Fresnel o el completo de la UIT-R P.530.</li>
@@ -777,7 +783,7 @@
         <li><b>Capacidad</b> según la modulación (de QPSK a 4096QAM), con los umbrales de la norma ETSI EN 302 217-2 y modulación adaptativa.</li>
         <li><b>Enlace con repetidor activo</b> A–R–B: cada salto con su perfil, su presupuesto y su P.530; el margen del peor salto, la indisponibilidad suma de los dos frente al objetivo y la capacidad del salto más lento.</li>
         <li><b>Mapas de cobertura</b> alrededor de una antena.</li>
-        <li><b>Ejercicios aleatorios</b> en once niveles (del presupuesto a la disponibilidad, la capacidad y la orientación de las antenas), código QR para repartirlos e informes y planos para descargar (CSV, PDF, DXF y KML).</li>
+        <li><b>Ejercicios aleatorios</b> en trece niveles (del presupuesto a la disponibilidad, la capacidad y la orientación de las antenas), código QR para repartirlos e informes y planos para descargar (CSV, PDF, DXF y KML).</li>
       </ul>
       <p class="nota">Cada resultado se explica en <a href="#calculos" class="enlace-vista">Cálculos</a> con su fórmula, la sustitución numérica y la fuente. Es una herramienta didáctica: para un proyecto real hay que contrastar los resultados con los datos de los equipos y con las herramientas profesionales de planificación.</p>
       <h3>Datos y fuentes</h3>
@@ -793,7 +799,7 @@
   </main>
 
   <footer class="pie">
-    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.8.4</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
+    <p class="pie-mini"><span id="pie-mini-nombre">Radioenlace PtP</span> <span id="pie-mini-version">1.8.5</span> · © 2026 Jaime Díaz Rodríguez · <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" target="_blank" rel="noopener license">CC BY-NC-ND 4.0</a> · <a href="#acerca" class="enlace-vista">Acerca de</a></p>
   </footer>
 </div>
 
@@ -814,6 +820,15 @@
       <li>Pulsa <b>Añadir</b>. La app se abrirá a pantalla completa.</li>
     </ol>
     <button type="button" class="boton">Entendido</button>
+  </div>
+</div>
+<div id="hoja-borrar" class="hoja" hidden>
+  <div role="dialog" aria-modal="true" aria-labelledby="hoja-borrar-tit" aria-describedby="hoja-borrar-texto">
+    <h3 id="hoja-borrar-tit">¿Borrar los datos de este dispositivo?</h3>
+    <p id="hoja-borrar-texto">Se borrarán el enlace actual, tus preferencias (vista básica…), las zonas guardadas y el relieve, los árboles y edificios y las teselas del mapa ya descargados. <b>No se puede deshacer.</b> Si quieres conservar el enlace, guárdalo antes como proyecto (pestaña Descargas). Los archivos de proyecto que ya guardaste no se tocan.</p>
+    <button type="button" id="borrar-guardar" class="boton secundario">Guardar antes el proyecto</button>
+    <button type="button" id="borrar-si" class="boton peligro">Borrar todo</button>
+    <button type="button" id="borrar-cancelar" class="boton secundario">Cancelar</button>
   </div>
 </div>
 <div id="enlace-manual" class="hoja" hidden>

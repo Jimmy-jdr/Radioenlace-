@@ -35,3 +35,31 @@ radiolin.panel.addEventListener('asistente:abierto', () => {
 });
 radiolin.panel.addEventListener('asistente:respuesta', (e) => { if (e.detail?.tipo === 'sin-respuesta') contar(E.sinRespuesta, 'Radiolín sin respuesta'); });
 radiolin.panel.addEventListener('asistente:llevame', () => contar(E.llevame, 'Radiolín: «Llévame ahí»'));
+
+// ---------------------------------------------------------------------
+// Versión 1.8.5: la primera vez que se abre la app en este dispositivo, Radiolín se presenta solo, para que
+// quien empieza sepa que tiene ayuda (idea del autor). Se guarda una marca propia en localStorage (no toca los
+// datos de la app) en cuanto se presenta o cuando no hace falta:
+//   · si al arrancar aparece el aviso de novedades, quien abre ya usaba la app (se actualizó): no se abre y se
+//     marca como presentado (las novedades de la 1.8.5 ofrecen su propio botón «Abrir Radiolín»);
+//   · en un ejercicio compartido (?g=), en modo ejercicio o con otra hoja abierta no se abre ni se marca: se
+//     presentará la próxima vez que se abra la app de forma normal;
+//   · sin almacenamiento (modo privado estricto) no se abre, para no repetirse en cada visita.
+const PV = cfg.primeraVez;
+const busquedaInicial = location.search;   // app.js la quita de la barra de direcciones al arrancar
+function presentar() {
+  let marca = null;
+  try { marca = localStorage.getItem(PV.clave); } catch { return; }
+  if (marca) return;
+  const marcar = (v) => { try { localStorage.setItem(PV.clave, v); } catch { /* sin almacenamiento */ } };
+  if (document.getElementById('novedades')) { marcar('actualizacion'); return; }
+  const otraHoja = [...document.querySelectorAll('.hoja')].some((h) => !h.hidden && h.getClientRects().length);
+  if (new URLSearchParams(busquedaInicial || location.search).has('g') || radiolin.contexto.estado().ejercicio || otraHoja || radiolin.abierto) return;
+  marcar('presentado');
+  radiolin.abrir({ auto: true });
+  contar('radiolin-presentado', 'Radiolín: presentación de la primera vez');
+}
+if (PV) {
+  const empezar = () => setTimeout(presentar, PV.espera);
+  if (document.readyState === 'complete') empezar(); else addEventListener('load', empezar, { once: true });
+}

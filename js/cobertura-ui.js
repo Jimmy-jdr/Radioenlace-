@@ -63,6 +63,7 @@ export function iniciarCobertura(h) {
     $('#cob-propio').hidden = c.rx !== 'propio';
     $('#cob-visible').checked = c.visible;
     $('#cob-opacidad').value = String(c.opacidad);
+    $('#cob-opacidad').setAttribute('aria-valuetext', `${c.opacidad} %`);   // Versión 1.8.5: valor con su unidad
     pintarDetalle();
   }
   const leer = (t) => Number(String(t).trim().replace(',', '.').replace('−', '-'));
@@ -80,7 +81,7 @@ export function iniciarCobertura(h) {
       if (okv) c[k] = v;
     }
     if (el.id === 'cob-visible') c.visible = el.checked;
-    if (el.id === 'cob-opacidad') c.opacidad = +el.value;
+    if (el.id === 'cob-opacidad') { c.opacidad = +el.value; el.setAttribute('aria-valuetext', `${c.opacidad} %`); }
     $('#cob-propio').hidden = c.rx !== 'propio';
     quitarConfirmacion();
     h.guardar();

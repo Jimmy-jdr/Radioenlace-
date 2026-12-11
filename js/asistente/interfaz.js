@@ -44,7 +44,9 @@ export function iniciarAsistente(cfg) {
 
   // ---------------------------------------------------------- Botón
   const boton = crear('button', { type: 'button', id: `${pref}-boton`, class: `${pref}-boton`, 'aria-label': T.abrir, title: T.abrir,
-    'aria-expanded': 'false', 'aria-controls': `${pref}-panel` }, crear('img', { src: cfg.icono, alt: '', width: 32, height: 32, decoding: 'async' }));
+    'aria-expanded': 'false', 'aria-controls': `${pref}-panel` }, crear('img', { src: cfg.icono, alt: '', width: 32, height: 32, decoding: 'async' }),
+    // Versión 1.8.5: rótulo visible («Ayuda»); forma parte del nombre accesible (aria-label lo empieza igual)
+    T.rotulo ? crear('span', { class: `${pref}-rotulo`, 'aria-hidden': 'true', texto: T.rotulo }) : null);
   const nav = document.querySelector('.pestanas');
   (nav ?? document.body.lastElementChild).after(boton);
   document.body.classList.add('con-asistente');
@@ -126,8 +128,9 @@ export function iniciarAsistente(cfg) {
     burbuja('radiolin', ...partes);
   }
 
-  function bienvenida() {
-    const m = motor.mensaje('bienvenida');
+  // Versión 1.8.5: la primera vez (apertura automática) saluda con el mensaje «Primera vez» de la hoja
+  function bienvenida(clave = 'bienvenida') {
+    const m = motor.mensaje(clave) ?? motor.mensaje('bienvenida');
     const p = [crear('p', { texto: m?.texto ?? '' })];
     if (ctx().ejercicio) p.push(crear('p', { class: `${pref}-nota`, texto: T.ejercicio }));
     burbuja('radiolin', ...p);
@@ -219,13 +222,16 @@ export function iniciarAsistente(cfg) {
   }
 
   // ---------------------------------------------------------- Abrir y cerrar
-  async function abrir() {
+  // Versión 1.8.5: abrir({ auto: true }) es la presentación automática de la primera vez: el foco va al
+  // título (no salta el teclado ni se escribe sin querer) y el saludo es el de «Primera vez»
+  async function abrir(op = {}) {
+    const auto = op?.auto === true;
     panel.hidden = false;
     boton.setAttribute('aria-expanded', 'true');
     document.body.classList.add('asistente-abierto');
     rotulo(); ajustarAbajo();
     // En pantallas táctiles el foco va al título (sin abrir el teclado); con teclado, al campo de la pregunta
-    if (matchMedia('(pointer: coarse)').matches) titulo.focus(); else entrada.focus();
+    if (auto || matchMedia('(pointer: coarse)').matches) titulo.focus(); else entrada.focus();
     panel.dispatchEvent(new CustomEvent('asistente:abierto'));
     if (motor) { pintarSugerencias(); return; }
     if (!carga) {
@@ -233,7 +239,7 @@ export function iniciarAsistente(cfg) {
       estado.textContent = T.cargando;
       carga = cargarBase(cfg.base).then((kb) => {
         motor = crearMotor(kb, cfg);
-        rotulo(); ponerEstado('reposo'); bienvenida(); pintarSugerencias();
+        rotulo(); ponerEstado('reposo'); bienvenida(auto ? 'primera-vez' : 'bienvenida'); pintarSugerencias();
       }).catch(() => {
         carga = null; rotulo(); ponerEstado('nolose');
         burbuja('radiolin', crear('p', { texto: T.sinBase }));
@@ -248,6 +254,7 @@ export function iniciarAsistente(cfg) {
     if (devolverFoco) boton.focus();
   }
   boton.addEventListener('click', () => (panel.hidden ? abrir() : cerrar(true)));
+  // (el clic no pasa el evento a abrir(): la apertura con el botón nunca es «automática»)
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(true); } });
 
   // Barras fijas del móvil (modo ejercicio): el panel se queda encima de ellas
@@ -269,5 +276,5 @@ export function iniciarAsistente(cfg) {
   if (app) obs.observe(app, { attributes: true, attributeFilter: ['class'] });
   if (barra) obs.observe(barra, { attributes: true, attributeFilter: ['hidden'] });
 
-  return { abrir, cerrar: () => cerrar(true), preguntar, explicarUltimo, contexto, get motor() { return motor; }, boton, panel };
+  return { abrir, cerrar: () => cerrar(true), get abierto() { return !panel.hidden; }, preguntar, explicarUltimo, contexto, get motor() { return motor; }, boton, panel };
 }

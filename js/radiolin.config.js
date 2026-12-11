@@ -27,6 +27,10 @@ export default {
     acerca: [11, 66, 63, 14, 3],
   },
 
+  // Versión 1.8.5: la primera vez que se abre la app, Radiolín se presenta solo (una vez por dispositivo).
+  // No se abre en un ejercicio compartido (?g=), en modo ejercicio ni si hay otra hoja abierta (novedades…).
+  primeraVez: { clave: 'radioenlace-radiolin-presentado', espera: 1500 },
+
   // Eventos de GoatCounter (radiolin.js): solo el nombre, nunca el texto de la pregunta
   eventos: { abierto: 'radiolin-abierto', sinRespuesta: 'radiolin-sin-respuesta', llevame: 'radiolin-llevame', claveSesion: 'radiolin-abierto' },
 
@@ -47,7 +51,8 @@ export default {
   },
 
   textos: {
-    abrir: 'Abrir Radiolín',
+    abrir: 'Ayuda: abrir Radiolín',
+    rotulo: 'Ayuda',                     // Versión 1.8.5: texto visible junto al icono del botón
     cerrar: 'Cerrar Radiolín',
     titulo: 'Radiolín',
     subtitulo: 'Ayuda de Radioenlace PtP',

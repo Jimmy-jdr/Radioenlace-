@@ -17,7 +17,8 @@
 // petición se guarda en la misma caché persistente que el relieve (sin conexión).
 // Uso en el cálculo (decisión del autor, 10-12-2026): los EDIFICIOS son obstáculo sólido en todo (se suman al
 // terreno: despeje, difracción y modelos con perfil); la VEGETACIÓN cuenta en el despeje (punto crítico, aviso
-// de Fresnel y altura mínima de las antenas) pero no suma pérdida, porque no es opaca. A la vegetación se le
+// de Fresnel y altura mínima de las antenas) pero no suma pérdida: su atenuación (UIT-R P.833-10) depende de la
+// especie, la densidad, la humedad, la profundidad atravesada y la frecuencia, datos que la app no tiene. A la vegetación se le
 // puede sumar un margen de crecimiento (m), 0 por defecto.
 // =====================================================================
 import { pedirMalla, enParalelo } from './terreno.js';
@@ -147,4 +148,38 @@ export function resumenObstaculos(puntos) {
     if (p.edif > 0) { nEdif++; edif = Math.max(edif, p.edif); }
   }
   return { veg, edif, nVeg, nEdif };
+}
+
+// Versión 1.8.5: los edificios se dibujan en escalones (techo plano y paredes verticales), no en «pico».
+// Cada cota del perfil representa el tramo que va del punto medio con la cota anterior al punto medio con la
+// siguiente; su altura es la máxima de ese tramo (la que usa el cálculo). Devuelve un polígono cerrado por cada
+// grupo de cotas seguidas con edificio, en coordenadas del perfil [d (m), z (m)]: arriba, el techo de cada tramo;
+// abajo, el suelo (las mismas rectas entre cotas que dibuja el relieve). Solo cambia el dibujo, no el cálculo.
+// tr: cotas de un tramo sin huecos; alto(p): altura sobre el suelo; suelo(p): cota del suelo.
+export function escalonesEdificio(tr, alto, suelo) {
+  const res = [];
+  const n = tr.length;
+  const medio = (i, j) => [(tr[i].d + tr[j].d) / 2, (suelo(tr[i]) + suelo(tr[j])) / 2];
+  const hay = (p) => alto(p) > 0 && suelo(p) != null;
+  for (let i = 0; i < n; i++) {
+    if (!hay(tr[i])) continue;
+    let j = i;
+    while (j + 1 < n && hay(tr[j + 1])) j++;
+    // bordes del grupo: a mitad de camino con la cota vecina (o la propia cota en los extremos del tramo)
+    const izq = i > 0 ? medio(i - 1, i) : [tr[i].d, suelo(tr[i])];
+    const der = j < n - 1 ? medio(j, j + 1) : [tr[j].d, suelo(tr[j])];
+    const techo = [];
+    for (let k = i; k <= j; k++) {
+      const x0 = k === i ? izq[0] : (tr[k - 1].d + tr[k].d) / 2;
+      const x1 = k === j ? der[0] : (tr[k].d + tr[k + 1].d) / 2;
+      const z = suelo(tr[k]) + alto(tr[k]);
+      techo.push([x0, z], [x1, z]);
+    }
+    const base = [der];
+    for (let k = j; k >= i; k--) base.push([tr[k].d, suelo(tr[k])]);
+    base.push(izq);
+    res.push([[izq[0], izq[1]], ...techo, ...base.slice(0, -1)]);
+    i = j;
+  }
+  return res;
 }

@@ -143,10 +143,31 @@ async function estadoInicial() {
   return copiaEjemplo('talavera');
 }
 
+// Versión 1.8.5: número finito dentro de [lo, hi] (también si llega como texto: «40») o null
+const numEn = (v, lo, hi) => (v === null || v === '' || typeof v === 'boolean' || typeof v === 'object' ? null
+  : Number.isFinite(+v) && +v >= lo && +v <= hi ? +v : null);
+
 function validar(s) {
   const base = copiaEjemplo('talavera');
-  if (!s || !s.a || !s.b || !isFinite(s.a.lat) || !isFinite(s.b.lat)) return base;
-  const r = { ...base, ...s, a: { ...base.a, ...s.a }, b: { ...base.b, ...s.b }, f: { ...base.f, ...s.f }, p: { ...base.p, ...s.p }, plano: { ...base.plano, ...s.plano } };
+  if (!s || typeof s !== 'object' || !s.a || !s.b || typeof s.a !== 'object' || typeof s.b !== 'object') return base;
+  // Versión 1.8.5: las coordenadas, en número y dentro de los límites de los campos; si no, el ejemplo
+  for (const x of ['a', 'b']) if (numEn(s[x].lat, ...LIMITES[`${x}.lat`]) == null || numEn(s[x].lon, ...LIMITES[`${x}.lon`]) == null) return base;
+  const obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+  const r = { ...base, ...s, a: { ...base.a, ...obj(s.a) }, b: { ...base.b, ...obj(s.b) }, f: { ...base.f, ...obj(s.f) }, p: { ...base.p, ...obj(s.p) }, plano: { ...base.plano, ...obj(s.plano) } };
+  // Versión 1.8.5: cada número de los datos con los mismos límites que su campo (un proyecto o un enlace dañados no
+  // rompen la app: lo que no vale se sustituye por el valor del ejemplo de Talavera)
+  for (const x of ['a', 'b']) {
+    for (const k of ['lat', 'lon', 'h', 'g', 'l']) r[x][k] = numEn(r[x][k], ...LIMITES[`${x}.${k}`]) ?? base[x][k];
+    r[x].nombre = typeof r[x].nombre === 'string' ? r[x].nombre.slice(0, 60) : base[x].nombre;
+  }
+  if (!['MHz', 'GHz'].includes(r.f.u)) r.f = { ...base.f };
+  r.f.v = numEn(r.f.v, -Infinity, Infinity);
+  if (r.f.v == null || R.aMHz(r.f.v, r.f.u) < 1 || R.aMHz(r.f.v, r.f.u) > 300000) r.f = { ...base.f };
+  if (!['W', 'dBm'].includes(r.p.u)) r.p = { ...base.p };
+  r.p.v = numEn(r.p.v, ...LIMITES['p.v']);
+  if (r.p.v == null || (r.p.u === 'W' && r.p.v <= 0)) r.p = { ...base.p };
+  r.sens = numEn(r.sens, ...LIMITES.sens) ?? base.sens;
+  { const k = R.leerK(r.k); if (typeof r.k !== 'string' && typeof r.k !== 'number' || !(k > 0)) r.k = base.k; }
   if (!['A', 'B', 'R', 'ninguno'].includes(r.colocar)) r.colocar = 'ninguno';
   if (!['ign', 'plano', 'obstaculo', 'pendiente'].includes(r.terreno)) r.terreno = 'ign';
   // Versión 1.5: línea y accesorios de cada lado (sin ella, las pérdidas guardadas siguen como valor manual)
@@ -166,11 +187,11 @@ function validar(s) {
   r.obstaculo = { ...base.obstaculo, ...s.obstaculo };
   // Versión 1.8.3: árboles y edificios (LiDAR); los datos sin este campo quedan como antes (desactivado)
   r.lidar = { activo: s.lidar?.activo === true, crec: Number.isFinite(+s.lidar?.crec) ? Math.max(0, Math.min(MAX_CRECIMIENTO, +s.lidar.crec)) : 0 };
-  if (!(Number.isFinite(+r.obstaculo.d) && Number.isFinite(+r.obstaculo.z))) r.obstaculo = { ...base.obstaculo };
+  if (numEn(r.obstaculo.d, ...LIMITES['obstaculo.d']) == null || numEn(r.obstaculo.z, ...LIMITES['obstaculo.z']) == null) r.obstaculo = { ...base.obstaculo };   // 1.8.5: con los límites del campo
   r.obstaculo = { d: +r.obstaculo.d, z: +r.obstaculo.z };
   // Versión 1.5.7: cotas de A y B del relieve teórico «pendiente uniforme» (nivel 10 de ejercicios)
   const pd = { ...base.pendiente, ...s.pendiente };
-  r.pendiente = Number.isFinite(+pd.a) && Number.isFinite(+pd.b) && pd.a !== null && pd.b !== null && pd.a !== '' && pd.b !== '' ? { a: +pd.a, b: +pd.b } : { ...base.pendiente };
+  r.pendiente = numEn(pd.a, ...LIMITES['pendiente.a']) != null && numEn(pd.b, ...LIMITES['pendiente.b']) != null ? { a: +pd.a, b: +pd.b } : { ...base.pendiente };   // 1.8.5: límites del campo
   if (!['a', 'b', 'igual'].includes(r.altmin)) r.altmin = 'b';
   // Versión 1.5: disponibilidad (P.530), gases (P.676) y criterio de despeje de la altura mínima
   r.disp = normalizarDisponibilidad(s.disp);
@@ -201,7 +222,9 @@ function validar(s) {
   return r;
 }
 
+let borrandoDatos = false;   // Versión 1.8.5: mientras se borran los datos, no se vuelve a guardar nada
 function guardar() {
+  if (borrandoDatos) return;
   try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch { /* modo privado */ }
 }
 
@@ -419,11 +442,12 @@ const F_MIN = Math.log10(30), F_MAX = Math.log10(100000); // 30 MHz – 100 GHz
 function sincronizarDeslizadores() {
   // Versión 1.7.4: con el repetidor, las alturas de los extremos del salto que se ve
   const [I, D] = extremosSalto();
-  $('#r-ha').value = I.get(); $('#v-ha').textContent = `${f(I.get(), 0)} m`;
-  $('#r-hb').value = D.get(); $('#v-hb').textContent = `${f(D.get(), 0)} m`;
+  // Versión 1.8.5: el lector de pantalla lee el valor con su unidad (aria-valuetext), no la posición del deslizador
+  const poner = (id, valor, texto) => { const r = $(`#r-${id}`); r.value = valor; r.setAttribute('aria-valuetext', texto); $(`#v-${id}`).textContent = texto; };
+  poner('ha', I.get(), `${f(I.get(), 0)} m`);
+  poner('hb', D.get(), `${f(D.get(), 0)} m`);
   const fMHz = R.aMHz(estado.f.v, estado.f.u);
-  $('#r-f').value = Math.round(((Math.log10(fMHz) - F_MIN) / (F_MAX - F_MIN)) * 1000);
-  $('#v-f').textContent = fMHz >= 1000 ? `${f(fMHz / 1000, 2)} GHz` : `${f(fMHz, 0)} MHz`;
+  poner('f', Math.round(((Math.log10(fMHz) - F_MIN) / (F_MAX - F_MIN)) * 1000), fMHz >= 1000 ? `${f(fMHz / 1000, 2)} GHz` : `${f(fMHz, 0)} MHz`);
 }
 $('#r-ha').addEventListener('input', (e) => { extremosSalto()[0].set(+e.target.value); escribirFormulario(); recalcular(); });
 $('#r-hb').addEventListener('input', (e) => { extremosSalto()[1].set(+e.target.value); escribirFormulario(); recalcular(); });
@@ -1609,7 +1633,7 @@ function pintarFresnel(an) {
   // Versión 1.8.3: con árboles y edificios del LiDAR, el texto dice qué invade (el relieve, los árboles o un edificio)
   const [quien, inv1, corta1, sobre] = p?.causa === 'vegetacion' ? ['Los árboles', 'invaden', 'cortan', 'Las copas sobresalen']
     : p?.causa === 'edificio' ? ['Un edificio', 'invade', 'corta', 'El edificio sobresale'] : ['El relieve', 'invade', 'corta', 'El terreno sobresale'];
-  const perdida = p?.causa === 'vegetacion' ? 'La app no suma pérdida por vegetación (no es un obstáculo opaco), pero puede ser alta: sube las antenas o evita los árboles.'
+  const perdida = p?.causa === 'vegetacion' ? 'La app no calcula la atenuación de los árboles: depende de la especie, la densidad, la humedad, los metros de arbolado que cruza el haz y la frecuencia (UIT-R P.833-10), datos que no tiene. Puede ser alta: sube las antenas o evita los árboles.'
     : 'Hay pérdidas adicionales por difracción: sube las antenas o cambia el emplazamiento.';
   const textos = {
     despejado: ['bien', 'Despejado', `<b>Trayecto despejado.</b> En el punto más comprometido queda libre el ${f(p ? p.relacion * 100 : 100, 0)}&nbsp;% del radio de la 1.ª zona de Fresnel (se exige ≥ 60&nbsp;%).`],
@@ -1650,7 +1674,7 @@ function pintarFuente(p, avisos) {
       ${p.lidar ? `<div><dt>Árboles y edificios</dt><dd>${esc(textoLidar(p))}</dd></div>` : ''}
     </dl>
     ${avisos.length ? `<p class="aviso-texto">⚠ ${avisos.map(esc).join('<br>⚠ ')}</p>` : '<p class="ok-texto">✓ No falta ninguna cota.</p>'}
-    ${p.lidar ? '<p class="nota">Los árboles (en verde) y los edificios (en gris) son del LiDAR del IGN, volado entre 2008 y 2015 según la zona: pueden haber cambiado. Los edificios cuentan como obstáculo sólido; los árboles, en el despeje y la zona de Fresnel, pero no suman pérdida.</p>'
+    ${p.lidar ? '<p class="nota">Los árboles (en verde) y los edificios (en gris) son del LiDAR del IGN, volado entre 2008 y 2015 según la zona: pueden haber cambiado. Los edificios cuentan como obstáculo sólido; los árboles, en el despeje y la zona de Fresnel, pero la app no calcula su atenuación (UIT-R P.833-10 pide datos de especie, densidad y frecuencia que no tiene).</p>'
     : !['plano', 'pendiente', 'obstaculo'].includes(fu.id) ? '<p class="nota">El MDT representa el suelo desnudo: no incluye edificios ni árboles. Para verlos, activa «Incluir árboles y edificios» en Datos (junto al relieve).</p>' : ''}`;
 }
 
@@ -1993,6 +2017,66 @@ $('#proyecto-abrir-sin').addEventListener('click', () => {
 });
 $('#proyecto-cancelar').addEventListener('click', cerrarHojaProyecto);
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('#hoja-proyecto').hidden) cerrarHojaProyecto(); });
+
+// ---------------------------------------------------------------------
+// Versión 1.8.5: borrar los datos guardados en este dispositivo (Datos)
+// Se borra solo lo de esta app: las claves de localStorage que empiezan por «radioenlace-» (el mismo dominio
+// github.io lo comparten otras apps del autor) y las cachés de datos (relieve,
+// árboles y edificios, teselas del mapa y marca de novedades). Los archivos de la app (caché «radioenlace-v…»)
+// se conservan para que siga funcionando sin conexión. Después se recarga: arranca como recién instalada.
+// ---------------------------------------------------------------------
+const CACHES_DATOS = (n) => n === 'radioenlace-relieve' || n === 'radioenlace-novedades' || /^radioenlace-.*-teselas$/.test(n);
+async function borrarDatosLocales() {
+  borrandoDatos = true;
+  try {
+    const claves = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith('radioenlace-')) claves.push(k); }
+    for (const k of claves) localStorage.removeItem(k);
+  } catch { /* sin almacenamiento */ }
+  try { if ('caches' in window) for (const n of await caches.keys()) if (CACHES_DATOS(n)) await caches.delete(n); } catch { /* sin caché */ }
+  contar('datos-borrados', 'Datos del dispositivo borrados');
+  await new Promise((r) => setTimeout(r, 300));   // da tiempo a enviar el contador (anónimo, sin datos)
+  location.replace(location.pathname);
+}
+$('#btn-borrar-datos').addEventListener('click', () => { $('#hoja-borrar').hidden = false; $('#borrar-cancelar').focus(); });
+$('#borrar-cancelar').addEventListener('click', () => { $('#hoja-borrar').hidden = true; });
+$('#borrar-guardar').addEventListener('click', () => guardarProyecto());
+$('#borrar-si').addEventListener('click', () => { $('#borrar-si').disabled = true; borrarDatosLocales(); });
+
+// ---------------------------------------------------------------------
+// Versión 1.8.5: accesibilidad de las hojas (diálogos), común a todas (WCAG 2.1, 2.1.2 y 2.4.3)
+// · Al abrirse, si el foco no está dentro, va a su primer control; al cerrarse, vuelve a donde estaba
+//   (si sigue en la página y se ve), salvo que el código ya lo haya llevado a otro sitio.
+// · Escape cierra las que aún no lo hacían, con su botón de cerrar o cancelar (hace lo mismo que pulsarlo).
+//   Las demás ya tienen su Escape (proyecto, ejercicios, QR, diagrama, novedades, Radiolín).
+// ---------------------------------------------------------------------
+const ESCAPE_HOJAS = { 'ayuda-ios': '#ayuda-ios button', 'enlace-manual': '#enlace-manual button', 'hoja-id': '#id-cancelar', 'hoja-borrar': '#borrar-cancelar' };
+const CONTROLES = 'button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea, a[href], [tabindex]:not([tabindex="-1"])';
+const seVe = (el) => el?.isConnected && el.getClientRects().length > 0;
+// El último control con foco fuera de las hojas (el observador se entera de la apertura después de que el código de
+// cada hoja haya movido ya el foco dentro, así que «a donde estaba» se apunta antes, al recibir el foco)
+let focoFuera = null;
+document.addEventListener('focusin', (e) => { if (!e.target.closest?.('.hoja')) focoFuera = e.target; });
+for (const hoja of document.querySelectorAll('.hoja')) {
+  let origen = null;
+  new MutationObserver(() => {
+    if (!hoja.hidden) {
+      const a = document.activeElement;
+      origen = a && a !== document.body && !hoja.contains(a) ? a : focoFuera;
+      setTimeout(() => { if (!hoja.hidden && !hoja.contains(document.activeElement)) hoja.querySelector(CONTROLES)?.focus(); }, 60);
+    } else {
+      const a = document.activeElement;
+      if ((!a || a === document.body || hoja.contains(a)) && seVe(origen)) origen.focus();
+      origen = null;
+    }
+  }).observe(hoja, { attributes: true, attributeFilter: ['hidden'] });
+}
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape' || ev.defaultPrevented) return;
+  for (const [id, boton] of Object.entries(ESCAPE_HOJAS)) {
+    if (!$(`#${id}`).hidden) { ev.preventDefault(); $(boton)?.click(); return; }
+  }
+});
 
 let avisoToast = 0;
 function toast(texto) {

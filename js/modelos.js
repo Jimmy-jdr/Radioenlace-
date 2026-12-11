@@ -30,10 +30,10 @@ const esp = (dKm, fMHz) => perdidasEspacioLibre(dKm, fMHz);
 export function parametrosITM(p = {}) {
   const r = { ...ITM_DEFECTO, ...p };
   r.clima = Number(r.clima);
-  if (!CLIMAS[r.clima]) r.clima = ITM_DEFECTO.clima;
+  if (!Object.prototype.hasOwnProperty.call(CLIMAS, r.clima)) r.clima = ITM_DEFECTO.clima;   // 1.8.5: solo claves propias
   r.n0 = Number(r.n0);
   if (!(r.n0 >= 250 && r.n0 <= 400)) r.n0 = ITM_DEFECTO.n0;
-  if (!SUELOS[r.suelo]) r.suelo = ITM_DEFECTO.suelo;
+  if (!Object.prototype.hasOwnProperty.call(SUELOS, r.suelo)) r.suelo = ITM_DEFECTO.suelo;
   if (r.pol !== 'H' && r.pol !== 'V') r.pol = ITM_DEFECTO.pol;
   r.tiempo = Number(r.tiempo);
   if (!ITM_TIEMPOS.includes(r.tiempo)) r.tiempo = ITM_DEFECTO.tiempo;

@@ -911,7 +911,7 @@
   {
    "archivo": "js/app.js",
    "tipo": "texto y números de la app",
-   "expr": "p.lidar ? '<p class=\"nota\">Los árboles (en verde) y los edificios (en gris) son del LiDAR del IGN, volado entre 2008 y 2015 según la zona: pueden haber cambiado. Los edificios cuentan como obstáculo sólido; los árboles, en el despeje y la zona de Fresnel, pero no suman pérdida.</p>' : !['plano', 'pendiente', 'obstaculo'].includes(fu.id) ? '<p class=\"nota\">El MDT representa el suelo desnudo: no incluye edificios ni árboles. Para verlos, activa «Incluir árboles y edificios» en Datos (junto al relieve).</p>' : ''"
+   "expr": "p.lidar ? '<p class=\"nota\">Los árboles (en verde) y los edificios (en gris) son del LiDAR del IGN, volado entre 2008 y 2015 según la zona: pueden haber cambiado. Los edificios cuentan como obstáculo sólido; los árboles, en el despeje y la zona de Fresnel, pero la app no calcula su atenuación (UIT-R P.833-10 pide datos de especie, densidad y frecuencia que no tiene).</p>' : !['plano', 'pendiente', 'obstaculo'].includes(fu.id) ? '<p class=\"nota\">El MDT representa el suelo desnudo: no incluye edificios ni árboles. Para verlos, activa «Incluir árboles y edificios» en Datos (junto al relieve).</p>' : ''"
   },
   {
    "archivo": "js/mapa.js",
