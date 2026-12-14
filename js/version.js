@@ -12,5 +12,5 @@ export const LICENCIA = 'CC BY-NC-SA 4.0';
 
 // Código de Safe Creative de la ÚLTIMA versión registrada (solo uno).
 // Al registrar una versión nueva, cambia únicamente este número.
-export const REGISTRO = '2612097894400';   // 1.8.0, registrada el 09-12-2026
+export const REGISTRO = '2612147937231';   // 1.8.7, registrada el 14-12-2026 (CC BY-NC-SA 4.0)
 export const URL_REGISTRO = `https://www.safecreative.org/work/${REGISTRO}`;
