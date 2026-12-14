@@ -1,4 +1,4 @@
-/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es */
+/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es */
 // =====================================================================
 // radio.js — Cálculos de radioenlaces punto a punto (sin dependencias)
 // Todas las funciones son puras: reciben números y devuelven números u

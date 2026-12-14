@@ -1,4 +1,4 @@
-/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es */
+/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es */
 // =====================================================================
 // busqueda-r-ui.js — Panel «Buscar la mejor posición de R» (versión 1.7.8, R6), en Datos › Repetidor R.
 // 1) Malla de posiciones en la elipse A–B (busqueda-r.js). 2) Relieve de la zona: las teselas del MDT25 (con

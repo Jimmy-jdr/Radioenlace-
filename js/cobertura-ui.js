@@ -1,4 +1,4 @@
-/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es */
+/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es */
 // =====================================================================
 // cobertura-ui.js — Mapa de cobertura en la interfaz
 //   · Panel plegable bajo el mapa (pestaña Enlace): radio, resolución,

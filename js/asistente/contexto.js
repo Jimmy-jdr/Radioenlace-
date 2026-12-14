@@ -1,4 +1,4 @@
-/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es */
+/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es */
 // =====================================================================
 // asistente/contexto.js — Lo que el asistente sabe de la app en cada
 // momento, leído del DOM sin tocar el código de la app (común a los

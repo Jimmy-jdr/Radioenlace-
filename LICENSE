@@ -4,22 +4,27 @@ Registrada en Safe Creative: código 2612097894400
 https://www.safecreative.org/work/2612097894400
 
 Esta obra (código fuente, diseño, textos, ejemplos e iconos) se publica bajo la
-licencia Creative Commons Reconocimiento-NoComercial-SinObraDerivada 4.0
-Internacional (CC BY-NC-ND 4.0).
+licencia Creative Commons Reconocimiento-NoComercial-CompartirIgual 4.0
+Internacional (CC BY-NC-SA 4.0).
 
-Texto legal completo: https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode.es
-Resumen:              https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es
+Texto legal completo: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.es
+Resumen:              https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es
 
 En resumen, puedes copiar y redistribuir la obra en cualquier medio o formato,
-siempre que:
-  - RECONOCIMIENTO: cites al autor (Jaime Díaz Rodríguez), enlaces a la licencia
-    e indiques el origen (https://jimmy-jdr.github.io/Radioenlace-/);
+y adaptarla (remezclarla, transformarla y crear a partir de ella), siempre que:
+  - RECONOCIMIENTO: cites al autor (Jaime Díaz Rodríguez), enlaces a la licencia,
+    indiques el origen (https://jimmy-jdr.github.io/Radioenlace-/) y si has hecho
+    cambios;
   - NO COMERCIAL: no la uses con fines comerciales;
-  - SIN OBRA DERIVADA: no la modifiques, adaptes ni distribuyas versiones
-    modificadas.
+  - COMPARTIR IGUAL: si la adaptas, distribuyas tu versión con esta misma
+    licencia (CC BY-NC-SA 4.0).
 
-Cualquier uso no cubierto por esta licencia (por ejemplo, adaptaciones o uso
-comercial) requiere autorización previa y por escrito del autor. Contacto:
+Hasta la versión 1.8.6 la obra se publicó con la licencia CC BY-NC-ND 4.0; esas
+versiones conservan la licencia con la que se publicaron. Desde la 1.8.7 se
+publica con la CC BY-NC-SA 4.0.
+
+Cualquier uso no cubierto por esta licencia (por ejemplo, el uso comercial)
+requiere autorización previa y por escrito del autor. Contacto:
 https://github.com/Jimmy-jdr
 
 Datos de terceros (se rigen por sus propias licencias y deben citarse):
@@ -30,4 +35,4 @@ Datos de terceros (se rigen por sus propias licencias y deben citarse):
 Modelo Longley–Rice (js/itm.js): traducción a JavaScript de la implementación
 de referencia del Irregular Terrain Model del NTIA/ITS (https://github.com/NTIA/itm),
 obra del Gobierno de EE. UU. en dominio público (17 U.S.C. § 105). La licencia
-CC BY-NC-ND 4.0 se aplica a la traducción, su integración y el resto de la obra.
+CC BY-NC-SA 4.0 se aplica a la traducción, su integración y el resto de la obra.

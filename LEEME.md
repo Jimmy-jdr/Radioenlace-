@@ -29,7 +29,9 @@ LiDAR del IGN en el perfil; la **1.8.4** corrige una descarga que podía quedars
 La **1.8.5** pone el rótulo **«Ayuda»** a Radiolín (que se presenta solo la primera vez), dibuja los edificios en
 escalones, añade **«Borrar los datos de este dispositivo»** (al final de Datos), mejora la accesibilidad de las ventanas y
 de los deslizadores y hace que los proyectos y enlaces dañados no rompan la app. La **1.8.6** añade la **entrega del
-ejercicio en PDF** para el alumno y aclara los rótulos de los planos («terreno + mástil = antena»).
+ejercicio en PDF** para el alumno y aclara los rótulos de los planos («terreno + mástil = antena»). La **1.8.7** añade
+la **entrega del ejercicio de cobertura**, pone el **logotipo** en la hoja de entrega (en una sola hoja y todo en negro) y
+cambia la **licencia a CC BY-NC-SA 4.0** (hasta la 1.8.6, CC BY-NC-ND 4.0).
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.
@@ -318,6 +320,12 @@ contestar») y un recuadro para el profesor; nunca la solución ni la correcció
 (decisión del autor). Lleva un **código de comprobación** (SHA-256 del ejercicio, el alumno y sus valores, 12 cifras): si
 alguien cambia una cifra del PDF deja de coincidir; para comprobarlo se abre el ejercicio con el mismo identificador, se
 escriben los mismos valores y se descarga otra vez. Se corrige con el solucionario CSV.
+Desde la 1.8.7 la hoja lleva el **logotipo** de la app en color (dibujado con trazos, dentro del cuadrado oscuro del icono),
+**todo el texto y las líneas en negro** (sin fondos de color) y **cabe en una hoja**: el recuadro del profesor y su nota se
+reservan juntos y, si no cabe, se reducen la letra y los espacios por pasos (el cuerpo, hasta 8 pt) antes de pasar de hoja.
+El **ejercicio de cobertura** tiene su propia entrega (mismo botón, en la tarjeta del ejercicio): datos del mapa, cada punto
+con sus coordenadas y su distancia a A, y la respuesta elegida; código de comprobación propio (con las coordenadas de cada
+punto). Si los puntos son fijos y el alumno no escribió su identificador, la app se lo pide sin borrar sus respuestas.
 
 **Ejercicio aleatorio** (*Descargas → Ejercicio aleatorio…* o *Datos → Cargar ejemplo*):
 
@@ -529,7 +537,7 @@ desde la 1.4, los ejercicios, las alturas aplicadas y los códigos QR (eventos `
 `descarga-cobertura-kmz`, `descarga-cobertura-png`, `descarga-cobertura-csv`,
 `alturas-aplicadas`, `ejercicio-creado`, `ejercicio-iniciado`, `ejercicio-comprobado`,
 `descarga-solucionario-csv`, `ejercicio-cobertura-creado`, `ejercicio-cobertura-iniciado`,
-`ejercicio-cobertura-comprobado`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
+`ejercicio-cobertura-comprobado`, desde la 1.8.6 `ejercicio-entrega-pdf` y desde la 1.8.7 `ejercicio-cobertura-entrega-pdf`, `qr-generado`, `descarga-qr-png`, `descarga-qr-svg` y, desde la 1.5,
 `perdidas-linea-aplicadas`, `disponibilidad-calculada`, `gases-incluidos`, `altura-p530-aplicada`, desde la 1.4.3 `contacto-correo`, desde la 1.4.4 `capacidad-calculada` y `sensibilidad-etsi-aplicada`, desde la 1.5.1 `descarga-manual` y `manual-abierto`, desde la 1.5.3 `diagrama-cargado`, `diagrama-generico`, `apuntamiento-manual`, `diagrama-ampliado` y `antena-girada` y desde la 1.5.4 `vista-basica` (vista básica activada con el botón) y `vista-basica-enlace` (app abierta en la vista básica desde un enlace o un QR) desde la 1.5.5 `cobertura-diagrama` (mapa de cobertura con diagrama de radiación), desde la 1.5.6 `haz-en-mapa` y desde la 1.7.0 `radiolin-abierto` (una vez por sesión), `radiolin-sin-respuesta` y `radiolin-llevame`, **sin el texto de la pregunta**, desde la 1.7.2 `objetivo-disponibilidad` (al cambiar el objetivo de disponibilidad o su tramo de la F.1703) desde la 1.7.3 `capacidad-objetivo-datos` (botón «Usar el objetivo de Datos» de la capacidad) desde la 1.7.4 `repetidor-activado` (casilla «Con repetidor R») y desde la 1.7.5 `proyecto-guardado` y `proyecto-abierto` (sin ningún dato del proyecto).
 Los niveles 10 y 11 de ejercicios (1.5.7), y el 12 y el 13 (1.7.9), usan los eventos de siempre: `ejercicio-creado`, `-iniciado` y `-comprobado`.
 Nunca se envían los datos de los enlaces compartidos ni los identificadores de los alumnos. No hay ningún contador

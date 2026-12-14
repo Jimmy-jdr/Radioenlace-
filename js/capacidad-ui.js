@@ -1,4 +1,4 @@
-/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es */
+/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es */
 // =====================================================================
 // capacidad-ui.js — Tarjeta «Capacidad según la modulación» (versión 1.5; aviso del objetivo de Datos en la 1.7.3)
 // El cálculo lo hace capacidad.js; app.js le pasa el resultado en cada recálculo.

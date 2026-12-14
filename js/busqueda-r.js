@@ -1,4 +1,4 @@
-/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es */
+/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es */
 // =====================================================================
 // busqueda-r.js — Búsqueda automática de la posición del repetidor R (versión 1.7.8, R6). Sin DOM:
 // se usa igual en el Web Worker (busqueda-r-worker.js), en el respaldo sin worker y en las pruebas de Node.

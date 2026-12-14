@@ -1,4 +1,4 @@
-/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es */
+/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es */
 // =====================================================================
 // proyecto.js — Proyecto en archivo (versión 1.7.5): «Guardar proyecto» y «Abrir proyecto…»
 // Sin DOM. El archivo (.radioenlace.json, texto JSON legible) lleva TODO el estado de la app tal como

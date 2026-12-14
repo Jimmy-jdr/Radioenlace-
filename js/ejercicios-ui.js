@@ -1,4 +1,4 @@
-/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es */
+/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es */
 // =====================================================================
 // ejercicios-ui.js — Ejercicios y código QR en la interfaz (versión 1.4)
 //   · Ejercicio aleatorio: creación (profesor), enlace ?g=, identificador
@@ -14,7 +14,8 @@ import { codificarQR, qrSVG } from './qr.js';
 import { aCSV, descargar } from './informe.js';
 import { distanciaKm } from './radio.js';
 import { pixelDe, PIXEL } from './cobertura.js';
-import { generarEntregaPDF, codigoEntrega, nombreEntrega } from './entrega.js';   // 1.8.6
+import { generarEntregaPDF, codigoEntrega, nombreEntrega, generarEntregaCobPDF, codigoEntregaCob, nombreEntregaCob } from './entrega.js';   // 1.8.6 y 1.8.7
+import { obtenerModelo } from './modelos.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 
@@ -57,6 +58,21 @@ export function iniciarEjercicios(h) {
     const clave = `${g.c}|${g.n}|${E.normalizarId(g.id)}`;
     if (cache?.clave !== clave) cache = { clave, ...E.generarDatos(g, g.id) };
     return cache;
+  }
+
+  // Versión 1.8.7: entrega en PDF del ejercicio de cobertura (petición del autor, 13-12-2026). Como la de los
+  // niveles: solo las respuestas del alumno, sin la solución ni la corrección de la app.
+  async function descargarEntregaCob() {
+    const x = ejc(), R0 = resultadoListo(), pts = puntosCob();
+    if (!x || !R0 || !pts) { h.toast('Calcula antes el mapa de cobertura con los datos del ejercicio.'); return; }
+    const fecha = new Date();
+    try {
+      const lista = pts.map((p) => ({ k: p.k, lat: p.lat, lon: p.lon, dKm: distanciaKm(R0.params.a, p) }));
+      const codigo = await codigoEntregaCob(x, lista);
+      const pdf = generarEntregaCobPDF(x, lista, { fecha, codigo, params: R0.params, nombreModelo: obtenerModelo(R0.params.modelo).nombre });
+      const r = await descargar(pdf, nombreEntregaCob(x, fecha), 'application/pdf');
+      if (r !== 'cancelado') { h.toast(`Entrega descargada (código de comprobación ${codigo}).`); h.contar('ejercicio-cobertura-entrega-pdf', 'Ejercicio de cobertura: entrega en PDF'); }
+    } catch { h.toast('No se pudo generar la entrega en este navegador.'); }
   }
 
   // ---------- Creación (profesor) ----------
@@ -118,8 +134,9 @@ export function iniciarEjercicios(h) {
     const cob = p.tipo === 'cob';
     $('#hoja-id-tit').textContent = cob ? 'Ejercicio con el mapa de cobertura' : 'Ejercicio aleatorio';
     $('#hoja-id-texto').textContent = cob
-      ? `Código ${h.estado().ejcob?.c}. Cada alumno tiene sus propios puntos del mapa.`
+      ? (p.entrega ? `Código ${h.estado().ejcob?.c}. Escribe tu número de lista (o tu identificador) para la entrega.` : `Código ${h.estado().ejcob?.c}. Cada alumno tiene sus propios puntos del mapa.`)
       : `Código ${p.cfg.c} · ${E.NIVELES[p.cfg.n].titulo}. Cada alumno tiene sus propios datos.`;
+    $('#id-empezar').textContent = p.entrega ? 'Descargar la entrega' : 'Empezar';
     $('#id-alumno').value = '';
     $('#id-alumno').classList.remove('invalido');
     $('#hoja-id .error').textContent = '';
@@ -135,6 +152,15 @@ export function iniciarEjercicios(h) {
     cerrar('#hoja-id');
     const p = pendiente;
     pendiente = null;
+    if (p.tipo === 'cob' && p.entrega) {   // 1.8.7: puntos fijos sin identificador; se conservan las respuestas
+      const ejc = h.estado().ejcob;
+      if (!ejc) return;
+      ejc.id = id;
+      h.guardar();
+      pintarCob();
+      descargarEntregaCob();
+      return;
+    }
     if (p.tipo === 'cob') {
       const ejc = h.estado().ejcob;
       if (!ejc) return;
@@ -314,8 +340,10 @@ export function iniciarEjercicios(h) {
       }).join('')}</ol>
       ${e.bOrig ? '<p class="aviso-texto">B está ahora en un punto del ejercicio. <button type="button" data-acc="volver" class="boton secundario">Volver a B</button></p>' : ''}
       ${corr ? `<p class="resumen-resp">Llega o no llega: <b>${cuentan.filter((c) => c.llega).length} de ${cuentan.length}</b> · margen: <b>${cuentan.filter((c) => c.banda).length} de ${cuentan.length}</b>.</p>` : ''}
+      <p class="nota">Para entregar tus respuestas al profesor, descarga la entrega en PDF: lleva tus puntos y lo que has elegido (sin la solución).</p>
       <div class="botones-exportar">
         <button type="button" data-acc="comprobar" class="boton">Comprobar mis respuestas</button>
+        <button type="button" data-acc="entrega" class="boton secundario">Descargar la entrega (PDF)</button>
         ${e.s ? `<button type="button" data-acc="solucion" class="boton secundario">${ver ? 'Ocultar la solución' : 'Ver la solución'}</button>` : ''}
       </div>`;
     }
@@ -342,6 +370,7 @@ export function iniciarEjercicios(h) {
       h.contar('ejercicio-cobertura-comprobado', 'Ejercicio de cobertura comprobado');
     }
     if (acc === 'solucion' && x.s) h.revelar(!h.revelado());
+    if (acc === 'entrega') { if (x.id) descargarEntregaCob(); else pedirId({ tipo: 'cob', entrega: true }); }
     if (acc === 'volver' && x.bOrig) { const o = x.bOrig; delete x.bOrig; h.restaurarB(o); h.guardar(); pintarCob(); h.toast('B ha vuelto a su emplazamiento.'); }
     if (est != null) {
       const R0 = resultadoListo(), p = puntosCob()?.[+est];

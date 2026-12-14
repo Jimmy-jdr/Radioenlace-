@@ -1,4 +1,4 @@
-/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-ND 4.0: https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es */
+/* Radioenlace PtP — © 2026 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es */
 // =====================================================================
 // novedades.js — Aviso de versión nueva (1.7.0).
 // Cuando el service worker de una versión nueva se activa y encuentra la
@@ -12,6 +12,14 @@
 import { VERSION } from './version.js';
 
 export const NOVEDADES = [
+  {
+    version: '1.8.7',
+    puntos: [
+      'Ejercicios de cobertura: el alumno también puede descargar su entrega en PDF («Descargar la entrega (PDF)», en la tarjeta del ejercicio), con sus puntos, sus coordenadas y la respuesta elegida, sin la solución.',
+      'La hoja de entrega lleva el logotipo de la app, cabe en una sola hoja (con todas las respuestas escritas, en los trece niveles) y tiene todo el texto y las líneas en negro.',
+      'Licencia: desde esta versión, CC BY-NC-SA 4.0. Puedes adaptar la app, sin fines comerciales, citando al autor y compartiendo tu versión con la misma licencia. Las versiones anteriores conservan la suya (CC BY-NC-ND 4.0).',
+    ],
+  },
   {
     version: '1.8.6',
     puntos: [
