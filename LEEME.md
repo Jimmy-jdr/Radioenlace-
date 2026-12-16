@@ -31,7 +31,9 @@ escalones, añade **«Borrar los datos de este dispositivo»** (al final de Dato
 de los deslizadores y hace que los proyectos y enlaces dañados no rompan la app. La **1.8.6** añade la **entrega del
 ejercicio en PDF** para el alumno y aclara los rótulos de los planos («terreno + mástil = antena»). La **1.8.7** añade
 la **entrega del ejercicio de cobertura**, pone el **logotipo** en la hoja de entrega (en una sola hoja y todo en negro) y
-cambia la **licencia a CC BY-NC-SA 4.0** (hasta la 1.8.6, CC BY-NC-ND 4.0).
+cambia la **licencia a CC BY-NC-SA 4.0** (hasta la 1.8.6, CC BY-NC-ND 4.0). La **1.8.8** da **umbrales orientativos
+del cuadro C.6** entre 3,41 y 11,7 GHz fuera de las bandas de la norma (por ejemplo a 5,8 GHz, la frecuencia por defecto),
+explica la banda en la tarjeta de capacidad y revisa las bandas contra la ETSI EN 302 217-2.
 Hasta la versión 1.1 se llamaba *Radioenlace PxP*.
 
 No necesita cuentas, claves ni servidor propio: son archivos estáticos.

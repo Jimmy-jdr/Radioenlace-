@@ -13,6 +13,15 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.8.8',
+    puntos: [
+      'Capacidad a 5,8 GHz (la frecuencia por defecto): ahora salen el umbral, el margen y la disponibilidad de cada modulación. Como 5,8 GHz no es una banda de la ETSI EN 302 217-2, la app usa como orientación el cuadro C.6 (marcado con ≈) y lo explica en la tarjeta. Pasa igual en cualquier frecuencia entre 3,41 y 11,7 GHz que no sea banda de la norma.',
+      'La tarjeta de capacidad dice en qué banda de la norma está el enlace, con su rango de frecuencias y sus cuadros, y qué hacer si no está en ninguna.',
+      'Bandas revisadas contra la norma: la de 7 GHz llega a 7,9 GHz; la de 15 GHz son dos tramos (14,5–14,62 y 15,23–15,35 GHz); el canal de 112 MHz del anexo C solo existe a 11 GHz (en las demás bandas se deriva, con asterisco), y el de 40 MHz a 8 GHz, hasta 8,275 GHz.',
+      'Radiolín: nueva respuesta con todas las bandas de la norma, para probar frecuencias y comparar umbrales.',
+    ],
+  },
+  {
     version: '1.8.7',
     puntos: [
       'Ejercicios de cobertura: el alumno también puede descargar su entrega en PDF («Descargar la entrega (PDF)», en la tarjeta del ejercicio), con sus puntos, sus coordenadas y la respuesta elegida, sin la solución.',

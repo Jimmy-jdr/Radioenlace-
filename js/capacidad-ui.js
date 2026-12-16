@@ -5,7 +5,7 @@
 // =====================================================================
 
 import { CLASES, CS_HABITUALES, NORMA } from './etsi.js';
-import { claveDe } from './capacidad.js';
+import { claveDe, fuenteUmbral } from './capacidad.js';
 
 export function iniciarCapacidad(h) {
   const { f, esc, contar } = h;
@@ -70,6 +70,22 @@ export function iniciarCapacidad(h) {
     h.toast(`Sensibilidad del receptor: ${f(fila.umbral, 1)} dBm (${fila.nombre}).`);
   });
 
+  // Versión 1.8.8: de dónde salen los umbrales, con la banda, su rango, el cuadro y qué hacer (detallado para el alumno)
+  const fG = (x) => f(x, x < 10 ? 3 : 2).replace(/,?0+$/, '');
+  function textoBanda(r) {
+    const cuadros = (b) => (b.anexo === 'C' ? 'cuadro C.6 (y D.5 para canales de 40 y 80 MHz donde la norma los tiene)' : b.anexo === 'E' ? (b.banda === '18' ? 'cuadro E.5b' : 'cuadro E.5a') : 'cuadros F.5a y F.5b');
+    if (r.banda) {
+      const b = r.banda;
+      return `Banda de la norma: <b>${b.banda} GHz (${b.rango})</b>, anexo ${b.anexo} de la ${NORMA}${b.tambien ? `; esta frecuencia está también en la banda de ${b.tambien.banda} GHz (${b.tambien.rango}), con los mismos umbrales` : ''}. Umbrales y RIC mínima del ${cuadros(b)}: son el límite que el equipo debe garantizar; las fichas suelen dar valores algo mejores.`;
+    }
+    if (r.hueco) {
+      const { abajo, arriba, usoComun58 } = r.hueco;
+      const entre = abajo && arriba ? ` (está entre la banda ${abajo.banda}, ${abajo.rango}, y la ${arriba.banda}, ${arriba.rango})` : '';
+      return `<span class="aviso-texto">${fG(r.fGHz)} GHz no es una banda de la ${NORMA}</span>${entre}.${usoComun58 ? ' La banda de 5,8 GHz (5,725–5,875 GHz) es de uso común, sin licencia, y la rige la ETSI EN 302 502, que no fija umbrales de receptor.' : ''} Como <b>orientación</b>, la app usa los umbrales y la RIC del cuadro C.6, que la norma da iguales para todas las bandas del anexo C, de 3,5 a 11 GHz (criterio de la app; marcados con ≈). Para un proyecto real, escribe en «Umbral» los de la ficha de tu equipo. Radiolín te da la lista de bandas para probar otras frecuencias.`;
+    }
+    return `La frecuencia del enlace no está en las bandas de los anexos C a F de la ${NORMA} (de 3,41 a 43,5 GHz, con huecos entre bandas): escribe los umbrales de la ficha de tu equipo. La RIC mínima sale de la densidad del cuadro 1. Radiolín te da la lista de bandas de la norma.`;
+  }
+
   function pintar(r) {
     ultimo = r;
     const c = h.estado().cap;
@@ -84,18 +100,17 @@ export function iniciarCapacidad(h) {
     $('#cap-obj-aviso').hidden = !distinto;
     if (distinto) $('#cap-obj-texto').textContent = `En Datos el objetivo de disponibilidad es el ${h.textoObjetivo(od)}; aquí se usa el ${h.textoObjetivo(c.objetivo)} para la capacidad garantizada.`;
     if (!r) return;
-    $('#cap-banda').innerHTML = r.banda
-      ? `Banda de la norma: <b>${r.banda.banda} GHz</b> (anexo ${r.banda.anexo} de la ${NORMA}).`
-      : `La frecuencia del enlace no está en las bandas de los anexos C a F de la ${NORMA} (3,4–43,5 GHz): escribe los umbrales de la ficha de tu equipo. La RIC mínima sale de la densidad del cuadro 1.`;
+    $('#cap-banda').innerHTML = textoBanda(r);
     for (const x of r.filas) {
       const tr = document.querySelector(`#cap-filas tr[data-k="${x.clave}"]`);
       tr.querySelector('.cap-sel').checked = x.sel;
       tr.classList.toggle('apagada', !x.sel);
       tr.querySelector('.cap-rb').textContent = f(x.Rb, 1);
-      tr.querySelector('.cap-ric').innerHTML = x.ricMin == null ? '—' : `${f(x.ricMin, 0)}${x.etsi?.derivado ? '<sup title="Derivada del canal más próximo (nota del § 4.1.6)">*</sup>' : ''}${x.cumpleRIC === false ? ' <span class="aviso-texto" title="Rb no llega a la RIC mínima">⚠</span>' : ''}`;
+      tr.querySelector('.cap-ric').innerHTML = x.ricMin == null ? '—' : `${x.etsi?.orientativo ? '≈' : ''}${f(x.ricMin, 0)}${x.etsi?.derivado ? '<sup title="Derivada del canal más próximo (nota del § 4.1.6)">*</sup>' : ''}${x.cumpleRIC === false ? ' <span class="aviso-texto" title="Rb no llega a la RIC mínima">⚠</span>' : ''}`;
       const inp = tr.querySelector('.cap-umbral');
       if (document.activeElement !== inp) inp.value = x.umbralPropio ? String(x.umbral).replace('.', ',') : '';
-      inp.placeholder = x.etsi ? `${f(x.etsi.rsl, 1)}${x.etsi.derivado ? '*' : ''}` : '—';
+      inp.placeholder = x.etsi ? `${x.etsi.orientativo ? '≈' : ''}${f(x.etsi.rsl, 1)}${x.etsi.derivado ? '*' : ''}` : '—';
+      inp.title = x.etsi ? `Umbral de la norma: ${fuenteUmbral({ ...x, umbralPropio: false })}${x.etsi.derivado ? '; derivado del canal más próximo (nota del § 4.1.6)' : ''}. Escribe el de tu equipo para usarlo en su lugar.` : 'Escribe el umbral de la ficha de tu equipo.';
       tr.querySelector('.cap-margen').textContent = x.margen == null ? '—' : `${f(x.margen, 1)} dB`;
       tr.querySelector('.cap-disp').textContent = x.disp == null ? '—' : x.margen <= 0 ? 'sin margen' : `${f(x.disp, x.disp > 99.999 ? 5 : 4)} %`;
       tr.querySelector('.cap-usar').disabled = x.umbral == null;

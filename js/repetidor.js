@@ -287,7 +287,7 @@ export function capacidadSaltos(h1, h2, cap) {
     }
     return fila;
   });
-  const res = resumirCapacidad({ filas, banda: c1.banda, banda2: c2.banda, cs: cap.cs, alfa: cap.alfa, r: cap.r, objetivo: cap.objetivo, saltos: [c1, c2], repetidor: true });
+  const res = resumirCapacidad({ filas, banda: c1.banda, banda2: c2.banda, hueco: c1.hueco, fGHz: c1.fGHz, cs: cap.cs, alfa: cap.alfa, r: cap.r, objetivo: cap.objetivo, saltos: [c1, c2], repetidor: true });
   const pend = c1.pendiente || c2.pendiente;
   if (pend) res.pendiente = pend;
   return res;

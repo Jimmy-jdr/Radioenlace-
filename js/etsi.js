@@ -13,6 +13,8 @@
 // Cada fila: [CS (MHz) o lista de CS con los mismos valores, RIC mínima (Mbit/s),
 // RSL para BER ≤ 10⁻⁶ (dBm)]. La RSL es el límite superior que el equipo debe
 // garantizar: las fichas de los fabricantes suelen ser varios dB mejores.
+// 1.8.8: bandas revisadas contra los cuadros C.1, D.1, E.1 y F.1; 112 MHz solo en 11 GHz (anexo C);
+// orientación con el cuadro C.6 entre 3,41 y 11,7 GHz fuera de las bandas (criterio de la app).
 // =====================================================================
 
 export const NORMA = 'ETSI EN 302 217-2 V3.4.1 (2025-07)';
@@ -110,32 +112,60 @@ const F5 = {
     [56, 431, [-48, -47, -46.5, -46, -46]], [112, 862, [-45.5, -44.5, -44, -43, -43]], [224, 1724, [-42.5, -41.5, -41, -40, -40]]],
 };
 
-// Bandas (cuadros C.1, D.1, E.1 y F.1), en GHz
+// Bandas (cuadros C.1, E.1 y F.1), en GHz. Versión 1.8.8 (revisadas contra la norma el 16-12-2026):
+// la de 7 GHz llega a 7,9 GHz (se solapa con la de 8 GHz entre 7,725 y 7,9: sus umbrales del C.6 son
+// iguales); la de 15 GHz son dos tramos emparejados (14,5–14,62 y 15,23–15,35); U6 llega a 7,1 GHz en el
+// cuadro C.1 y a 7,11 en el D.1 (se toma 7,11). «rango» es el texto que ve el usuario.
 export const BANDAS = [
-  { anexo: 'C', banda: '3,5', f: [3.41, 3.6] }, { anexo: 'C', banda: '4', f: [3.6, 4.2] }, { anexo: 'C', banda: 'U4', f: [4.4, 5.0] },
-  { anexo: 'C', banda: 'L6', f: [5.925, 6.425] }, { anexo: 'C', banda: 'U6', f: [6.425, 7.11] }, { anexo: 'C', banda: '7', f: [7.11, 7.725] },
-  { anexo: 'C', banda: '8', f: [7.725, 8.5] }, { anexo: 'C', banda: '10,5', f: [10.0, 10.68] }, { anexo: 'C', banda: '11', f: [10.7, 11.7] },
-  { anexo: 'E', banda: '13', f: [12.75, 13.25] }, { anexo: 'E', banda: '15', f: [14.5, 15.35] }, { anexo: 'E', banda: '18', f: [17.7, 19.7] },
-  { anexo: 'F', banda: '23', f: [22.0, 23.6], col: 0 }, { anexo: 'F', banda: '26', f: [24.5, 26.5], col: 1 }, { anexo: 'F', banda: '28', f: [27.5, 29.5], col: 1 },
-  { anexo: 'F', banda: '31', f: [31.0, 31.3], col: 2 }, { anexo: 'F', banda: '32', f: [31.8, 33.4], col: 2 }, { anexo: 'F', banda: '38', f: [37.0, 39.5], col: 3 },
-  { anexo: 'F', banda: '42', f: [40.5, 43.5], col: 4 },
+  { anexo: 'C', banda: '3,5', f: [3.41, 3.6], rango: '3,41–3,6 GHz' }, { anexo: 'C', banda: '4', f: [3.6, 4.2], rango: '3,6–4,2 GHz' },
+  { anexo: 'C', banda: 'U4', f: [4.4, 5.0], rango: '4,4–5,0 GHz' }, { anexo: 'C', banda: 'L6', f: [5.925, 6.425], rango: '5,925–6,425 GHz' },
+  { anexo: 'C', banda: 'U6', f: [6.425, 7.11], rango: '6,425–7,11 GHz' }, { anexo: 'C', banda: '7', f: [7.11, 7.9], rango: '7,11–7,9 GHz' },
+  { anexo: 'C', banda: '8', f: [7.725, 8.5], rango: '7,725–8,5 GHz' }, { anexo: 'C', banda: '10,5', f: [10.0, 10.68], rango: '10,0–10,68 GHz' },
+  { anexo: 'C', banda: '11', f: [10.7, 11.7], rango: '10,7–11,7 GHz' },
+  { anexo: 'E', banda: '13', f: [12.75, 13.25], rango: '12,75–13,25 GHz' },
+  { anexo: 'E', banda: '15', f: [14.5, 14.62], rango: '14,5–14,62 GHz' }, { anexo: 'E', banda: '15', f: [15.23, 15.35], rango: '15,23–15,35 GHz' },
+  { anexo: 'E', banda: '18', f: [17.7, 19.7], rango: '17,7–19,7 GHz' },
+  { anexo: 'F', banda: '23', f: [22.0, 23.6], col: 0, rango: '22,0–23,6 GHz' }, { anexo: 'F', banda: '26', f: [24.5, 26.5], col: 1, rango: '24,5–26,5 GHz' },
+  { anexo: 'F', banda: '28', f: [27.5, 29.5], col: 1, rango: '27,5–29,5 GHz' }, { anexo: 'F', banda: '31', f: [31.0, 31.3], col: 2, rango: '31,0–31,3 GHz' },
+  { anexo: 'F', banda: '32', f: [31.8, 33.4], col: 2, rango: '31,8–33,4 GHz' }, { anexo: 'F', banda: '38', f: [37.0, 39.5], col: 3, rango: '37,0–39,5 GHz' },
+  { anexo: 'F', banda: '42', f: [40.5, 43.5], col: 4, rango: '40,5–43,5 GHz' },
 ];
+// Cuadro D.1: bandas con canales de 40 MHz (y de 80 MHz solo en U6 y 11 GHz, nota del cuadro D.5)
+export const BANDAS_D = [
+  { banda: '4', f: [3.6, 4.2], cs80: false }, { banda: 'U4', f: [4.4, 5.0], cs80: false }, { banda: 'U6', f: [6.425, 7.11], cs80: true },
+  { banda: '8', f: [7.725, 8.275], cs80: false }, { banda: '11', f: [10.7, 11.7], cs80: true },
+];
+const dentro = (x, f) => x >= f[0] - 1e-9 && x <= f[1] + 1e-9;
+// Criterio de la app (1.8.8): entre 3,41 y 11,7 GHz, fuera de las bandas del anexo C (por ejemplo 5,8 GHz,
+// banda de uso común que rige la ETSI EN 302 502, sin umbrales de receptor), se usan como orientación los
+// umbrales y la RIC del cuadro C.6, que la norma da iguales para todas las bandas del anexo C.
+export const ORIENTATIVO = { f: [3.41, 11.7], tabla: 'C.6' };
+/** Banda de la norma que contiene la frecuencia; null si no está en ninguna. Si está en dos (7 y 8 GHz), «tambien». */
 export function bandaETSI(fGHz) {
-  return BANDAS.find((b) => fGHz >= b.f[0] - 1e-9 && fGHz <= b.f[1] + 1e-9) || null;
+  const b = BANDAS.filter((x) => dentro(fGHz, x.f));
+  if (!b.length) return null;
+  return b.length > 1 ? { ...b[0], tambien: b[1] } : b[0];
+}
+/** Entre 3,41 y 11,7 GHz y fuera de las bandas: bandas de la norma más próximas por abajo y por arriba. */
+export function huecoOrientativo(fGHz) {
+  if (bandaETSI(fGHz) || !dentro(fGHz, ORIENTATIVO.f)) return null;
+  const c = BANDAS.filter((x) => x.anexo === 'C');
+  return { abajo: [...c].reverse().find((x) => x.f[1] < fGHz) || null, arriba: c.find((x) => x.f[0] > fGHz) || null, usoComun58: dentro(fGHz, [5.725, 5.875]) };
 }
 
 // Separaciones de canal que aparecen en los cuadros (para el selector)
 export const CS_HABITUALES = [1.75, 3.5, 7, 13.75, 14, 15, 20, 27.5, 28, 29.65, 30, 40, 55, 56, 59.3, 60, 80, 110, 112, 220, 224];
 
-// Filas {cs: [..], ric, rsl, tabla} de una clase en la banda dada
-function filas(banda, clase) {
+// Filas {cs: [..], ric, rsl, tabla} de una clase en la banda dada (o en el hueco orientativo, banda = null)
+function filas(banda, clase, fGHz) {
   const norm = (rows, tabla, valor = (r) => r[2]) => (rows || []).map((r) => ({ cs: Array.isArray(r[0]) ? r[0] : [r[0]], ric: r[1], rsl: valor(r), tabla })).filter((r) => r.rsl != null);
-  if (banda.anexo === 'C') {
-    const r = norm(C6[clase], 'C.6');
-    const d = D5[clase];
-    if (d && ['4', 'U4', 'U6', '8', '11'].includes(banda.banda)) {
-      const col = banda.banda === '11' ? 1 : 0;
-      for (const [cs, ric, v] of d) if (cs === 40 || ['U6', '11'].includes(banda.banda)) r.push({ cs: [cs], ric, rsl: v[col], tabla: 'D.5' });
+  if (!banda || banda.anexo === 'C') {
+    // 1.8.8: el canal de 112 MHz del anexo C solo existe en la banda de 11 GHz (cuadro C.1); en las demás se deriva
+    const r = norm(C6[clase], 'C.6').filter((x) => banda?.banda === '11' || x.cs[0] !== 112);
+    const d = D5[clase], bd = banda ? BANDAS_D.find((x) => dentro(fGHz, x.f)) : null;
+    if (d && bd) {
+      const col = bd.banda === '11' ? 1 : 0;
+      for (const [cs, ric, v] of d) if (cs === 40 || bd.cs80) r.push({ cs: [cs], ric, rsl: v[col], tabla: 'D.5' });
     }
     return r;
   }
@@ -152,18 +182,18 @@ function filas(banda, clase) {
  * @returns {{rsl, ric, tabla, csRef, derivado}} | null
  */
 export function valoresETSI(fGHz, clase, csMHz) {
-  const banda = bandaETSI(fGHz);
-  if (!banda || clase == null) return null;
-  const fs = filas(banda, String(clase));
+  const banda = bandaETSI(fGHz), orientativo = !banda && !!huecoOrientativo(fGHz);
+  if ((!banda && !orientativo) || clase == null) return null;
+  const fs = filas(banda, String(clase), fGHz);
   if (!fs.length) return null;
   const exacta = fs.find((x) => x.cs.some((c) => Math.abs(c - csMHz) < 1e-6));
-  if (exacta) return { rsl: exacta.rsl, ric: exacta.ric, tabla: exacta.tabla, csRef: csMHz, derivado: false, banda };
+  if (exacta) return { rsl: exacta.rsl, ric: exacta.ric, tabla: exacta.tabla, csRef: csMHz, derivado: false, banda, orientativo };
   // Fila más próxima (por cualquiera de sus CS); se escala desde su CS nominal (el primero:
   // la RIC de «unos 56 MHz» se evalúa sobre los 56 MHz nominales, § 4.1.7)
   let mejor = null;
   for (const x of fs) for (const c of x.cs) { const dist = Math.abs(Math.log(csMHz / c)); if (!mejor || dist < mejor.dist - 1e-12) mejor = { x, dist }; }
   const c0 = mejor.x.cs[0], k = csMHz / c0;
-  return { rsl: mejor.x.rsl + 10 * Math.log10(k), ric: mejor.x.ric * k, tabla: mejor.x.tabla, csRef: c0, derivado: true, banda };
+  return { rsl: mejor.x.rsl + 10 * Math.log10(k), ric: mejor.x.ric * k, tabla: mejor.x.tabla, csRef: c0, derivado: true, banda, orientativo };
 }
 
 // RIC mínima por la densidad del cuadro 1 (cuando la banda no está en la norma)

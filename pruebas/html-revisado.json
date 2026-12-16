@@ -1,5 +1,5 @@
 {
- "nota": "Revisión, uno a uno, de los valores que se intercalan en el HTML generado (innerHTML, outerHTML e insertAdjacentHTML de js/). La comprueba pruebas/prueba-seguridad.mjs: si se añade o cambia una de esas líneas, hay que revisarla y ponerla aquí (node pruebas/prueba-seguridad.mjs --listar muestra las que faltan). Revisada para la 1.8.2 y la 1.8.3 (10-12-2026).",
+ "nota": "Revisión, uno a uno, de los valores que se intercalan en el HTML generado (innerHTML, outerHTML e insertAdjacentHTML de js/). La comprueba pruebas/prueba-seguridad.mjs: si se añade o cambia una de esas líneas, hay que revisarla y ponerla aquí (node pruebas/prueba-seguridad.mjs --listar muestra las que faltan). Revisada para la 1.8.2 y la 1.8.3 (10-12-2026) y, en la 1.8.8, textoBanda de capacidad-ui.js: textos fijos, bandas y norma de etsi.js y números con formato (16-12-2026).",
  "tipos": {
   "letra o código": "Letra del lado o del punto (a, b, R, P1…), valor de una lista propia de la app o código de ejercicio ya validado con codigoValido (seis caracteres de un alfabeto fijo).",
   "número": "Un número calculado por la app (contadores, índices, radios, tamaños).",
@@ -495,21 +495,6 @@
   },
   {
    "archivo": "js/capacidad-ui.js",
-   "tipo": "letra o código",
-   "expr": "r.banda.banda"
-  },
-  {
-   "archivo": "js/capacidad-ui.js",
-   "tipo": "letra o código",
-   "expr": "r.banda.anexo"
-  },
-  {
-   "archivo": "js/capacidad-ui.js",
-   "tipo": "html de la app",
-   "expr": "NORMA"
-  },
-  {
-   "archivo": "js/capacidad-ui.js",
    "tipo": "texto y números de la app",
    "expr": "x.etsi?.derivado ? '<sup title=\"Derivada del canal más próximo (nota del § 4.1.6)\">*</sup>' : ''"
   },
@@ -542,6 +527,16 @@
    "archivo": "js/capacidad-ui.js",
    "tipo": "texto y números de la app",
    "expr": "g ? '' : `<p class=\"aviso-texto\">⚠ Ninguna modulación marcada alcanza el ${obj} % de disponibilidad: hace falta más margen (antenas, potencia o un canal más estrecho).</p>`"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "html de la app",
+   "expr": "textoBanda(r)"
+  },
+  {
+   "archivo": "js/capacidad-ui.js",
+   "tipo": "texto y números de la app",
+   "expr": "x.etsi?.orientativo ? '≈' : ''"
   },
   {
    "archivo": "js/cobertura-ui.js",

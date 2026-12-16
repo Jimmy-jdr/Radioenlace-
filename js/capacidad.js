@@ -11,7 +11,7 @@
 // en que es la más alta que funciona. Sin DOM.
 // =====================================================================
 
-import { CLASES, valoresETSI, ricPorDensidad, bandaETSI } from './etsi.js';
+import { CLASES, valoresETSI, ricPorDensidad, bandaETSI, huecoOrientativo } from './etsi.js';
 
 export const CAP_DEFECTO = { cs: 28, alfa: 0.25, r: 0.9, objetivo: 99.99, sel: CLASES.filter((c) => c.clase).map((c) => c.clase), umbrales: {} };
 
@@ -60,7 +60,7 @@ export function calcularCapacidad({ fGHz, cap, F = null, sens = null, dispCon = 
     }
     return fila;
   });
-  return resumirCapacidad({ filas, banda, cs: cap.cs, alfa: cap.alfa, r: cap.r, objetivo: cap.objetivo });
+  return resumirCapacidad({ filas, banda, hueco: huecoOrientativo(fGHz), fGHz, cs: cap.cs, alfa: cap.alfa, r: cap.r, objetivo: cap.objetivo });
 }
 
 /**
@@ -89,6 +89,13 @@ export function resumirCapacidad(res) {
 }
 
 // ---------- Cálculos paso a paso ----------
+/** De dónde sale el umbral de una fila, en palabras (1.8.8: incluye el caso orientativo). */
+export function fuenteUmbral(x) {
+  if (x.umbralPropio) return 'valor propio';
+  if (!x.etsi) return '—';
+  return x.etsi.orientativo ? `cuadro ${x.etsi.tabla}, orientativo (la frecuencia no es banda de la norma)` : `cuadro ${x.etsi.tabla}`;
+}
+
 export function pasosCapacidad(r, f) {
   if (!r?.filas) return [];
   const G = 'Capacidad (ETSI EN 302 217-2)';
@@ -107,7 +114,7 @@ export function pasosCapacidad(r, f) {
     formula: 'F<sub>M</sub> = F + S<sub>rx</sub> − U<sub>M</sub> (el margen se mide ahora frente al umbral de esa modulación)',
     sustitucion: `F<sub>M</sub> = ${f(top.margen + top.umbral, 2)} − (${f(top.umbral, 1)})`,
     resultado: `F<sub>M</sub> = ${f(top.margen, 2)} dB`,
-    nota: `Umbral para BER ≤ 10⁻⁶: ${top.umbralPropio ? 'valor propio' : `${top.etsi ? `cuadro ${top.etsi.tabla} de la norma (límite que el equipo debe garantizar)` : '—'}`}.`,
+    nota: `Umbral para BER ≤ 10⁻⁶: ${top.umbralPropio ? 'valor propio' : !top.etsi ? '—' : top.etsi.orientativo ? `cuadro ${top.etsi.tabla} de la norma, como orientación: la frecuencia no es una banda de la EN 302 217-2 y la app usa el cuadro del anexo C, que da los mismos umbrales de 3,5 a 11 GHz (criterio de la app); para un proyecto, el de la ficha del equipo` : `cuadro ${top.etsi.tabla} de la norma (límite que el equipo debe garantizar)`}.`,
   });
   if (r.media != null) pasos.push({
     grupo: G, id: 'cap-adaptativa', titulo: 'Modulación adaptativa: capacidad garantizada y media',
@@ -124,12 +131,12 @@ export function filasCapacidad(r) {
   if (!r?.filas) return [];
   const A = 'Capacidad (ETSI EN 302 217-2)';
   const out = [[A, 'Separación de canal (CS)', '', '', r.cs, 'MHz'], [A, 'Factor de caída (α)', '', '', r.alfa, ''], [A, 'Tasa del código (r)', '', '', r.r, ''],
-    [A, 'Banda de la norma', '', '', r.banda ? `Anexo ${r.banda.anexo}, ${r.banda.banda} GHz` : 'Fuera de las bandas incluidas', '', false]];
+    [A, 'Banda de la norma', '', '', r.banda ? `Anexo ${r.banda.anexo}, banda ${r.banda.banda} GHz (${r.banda.rango})${r.banda.tambien ? ` y banda ${r.banda.tambien.banda} GHz (${r.banda.tambien.rango})` : ''}` : r.hueco ? 'Fuera de las bandas; orientativo con el cuadro C.6 (criterio de la app)' : 'Fuera de las bandas incluidas', '', false]];
   for (const x of r.filas) {
     if (!x.sel) continue;
     out.push([A, `${x.nombre}: velocidad binaria`, 'Rb = CS/(1+α)·log2M·r', '', x.Rb, 'Mbit/s']);
-    if (x.ricMin != null) out.push([A, `${x.nombre}: RIC mínima (clase ${x.clase})`, x.etsi?.derivado ? 'derivada (§ 4.1.6)' : x.etsi ? `cuadro ${x.etsi.tabla}` : 'cuadro 1', '', x.ricMin, 'Mbit/s']);
-    if (x.umbral != null) out.push([A, `${x.nombre}: umbral (BER ≤ 10⁻⁶)`, x.umbralPropio ? 'valor propio' : `cuadro ${x.etsi?.tabla}`, '', x.umbral, 'dBm']);
+    if (x.ricMin != null) out.push([A, `${x.nombre}: RIC mínima (clase ${x.clase})`, `${x.etsi?.derivado ? 'derivada (§ 4.1.6)' : x.etsi ? `cuadro ${x.etsi.tabla}` : 'cuadro 1'}${x.etsi?.orientativo ? ', orientativa' : ''}`, '', x.ricMin, 'Mbit/s']);
+    if (x.umbral != null) out.push([A, `${x.nombre}: umbral (BER ≤ 10⁻⁶)`, fuenteUmbral(x), '', x.umbral, 'dBm']);
     if (x.margen != null) out.push([A, `${x.nombre}: margen`, 'F + Srx − U', '', x.margen, 'dB']);
     if (x.disp != null) out.push([A, `${x.nombre}: disponibilidad`, 'P.530-19', '', x.disp, '%']);
   }
