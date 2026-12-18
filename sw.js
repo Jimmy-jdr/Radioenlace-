@@ -7,7 +7,7 @@
 // actualizar (zonas guardadas para usar sin conexión).
 // Al publicar una versión nueva, cambia el número de VERSION.
 // =====================================================================
-const VERSION = 'radioenlace-v1.8.8';
+const VERSION = 'radioenlace-v1.8.9';
 // Las dos últimas líneas de NUCLEO (1.6.3 a 1.7.0) son Radiolín, el asistente sin conexión (estilos, motor, interfaz, contexto,
 // configuración, base, figura y arranque), y el aviso de novedades (novedades.js). La 1.7.2 añade objetivo.js, la 1.7.3 repetidor.js (motor del repetidor) la 1.7.4 antenas.js (ganancia de cada antena hacia el otro extremo, común al enlace A–B y a cada salto del repetidor) la 1.7.5 proyecto.js (proyecto en archivo) la 1.7.7 difraccion.js (difracción de uno o dos obstáculos, UIT-R P.526-16) y la 1.7.8 la búsqueda automática de R (busqueda-r.js, su worker y su interfaz).
 const NUCLEO = [
@@ -42,7 +42,8 @@ self.addEventListener('activate', (e) => {
   // Si había una versión anterior, se deja su número en la caché de novedades (la lee js/novedades.js, 1.7.0)
   e.waitUntil(caches.keys().then(async (ks) => {
     const previas = ks.map((k) => k.match(/^radioenlace-v(\d+\.\d+\.\d+)/)?.[1]).filter((v) => v && `radioenlace-v${v}` !== VERSION);
-    await Promise.all(ks.filter((k) => !k.startsWith(VERSION) && k !== RELIEVE_APP && k !== NOVEDADES).map((k) => caches.delete(k)));
+    // Solo cachés propias (prefijo radioenlace-): el sitio jimmy-jdr.github.io lo comparten otras apps (1.8.9)
+    await Promise.all(ks.filter((k) => k.startsWith('radioenlace-') && !k.startsWith(VERSION) && k !== RELIEVE_APP && k !== NOVEDADES).map((k) => caches.delete(k)));
     if (previas.length) {
       const num = (v) => v.split('.').reduce((s, x) => s * 1000 + Number(x), 0);
       const ultima = previas.sort((a, b) => num(b) - num(a))[0];

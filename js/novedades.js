@@ -13,6 +13,13 @@ import { VERSION } from './version.js';
 
 export const NOVEDADES = [
   {
+    version: '1.8.9',
+    puntos: [
+      'Corregido: al actualizarse, Radioenlace ya no borra la copia sin conexión de otras apps del mismo sitio web.',
+      'Corregido: el aviso de novedades sale al abrir la versión nueva, no la vez siguiente.',
+    ],
+  },
+  {
     version: '1.8.8',
     puntos: [
       'Capacidad a 5,8 GHz (la frecuencia por defecto): ahora salen el umbral, el margen y la disponibilidad de cada modulación. Como 5,8 GHz no es una banda de la ETSI EN 302 217-2, la app usa como orientación el cuadro C.6 (marcado con ≈) y lo explica en la tarjeta. Pasa igual en cualquier frecuencia entre 3,41 y 11,7 GHz que no sea banda de la norma.',
@@ -200,4 +207,13 @@ async function revisar() {
   } catch { /* sin caché: sin aviso */ }
 }
 revisar();
-navigator.serviceWorker?.addEventListener('controllerchange', revisar);
+// Al cambiar de service worker se espera a que el nuevo esté activado: hasta entonces no ha dejado
+// la marca de la versión anterior en la caché de novedades y el aviso saldría una apertura tarde (1.8.9)
+const sw = navigator.serviceWorker;
+sw?.addEventListener('controllerchange', () => {
+  const nuevo = sw.controller;
+  if (!nuevo || nuevo.state === 'activated') { revisar(); return; }
+  nuevo.addEventListener('statechange', function alActivar() {
+    if (nuevo.state === 'activated') { nuevo.removeEventListener('statechange', alActivar); revisar(); }
+  });
+});
