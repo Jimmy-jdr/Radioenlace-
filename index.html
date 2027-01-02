@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Radioenlace PtP se ha mudado</title>
+<meta name="description" content="Radioenlace PtP está ahora en radioenlace.jaimakes.com">
+<link rel="canonical" href="https://radioenlace.jaimakes.com/">
+<meta name="theme-color" content="#10222c">
+<link rel="icon" href="favicon-32.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <img src="icono-192.png" width="72" height="72" alt="">
+  <h1>Radioenlace PtP se ha mudado</h1>
+  <p>Ahora está en <strong>radioenlace.jaimakes.com</strong>. Es la misma aplicación. Guarda la dirección nueva en tus marcadores.</p>
+
+  <section id="con-datos" hidden>
+    <h2>Tus datos siguen aquí</h2>
+    <p id="resumen"></p>
+    <p id="sustituye">Si ya has empezado otro enlace en la dirección nueva, este lo sustituirá. Para no perderlo, guárdalo antes allí: Descargas → «Guardar proyecto».</p>
+    <p id="solo-archivo" hidden></p>
+    <div class="botones">
+      <button type="button" id="llevar">Llevar mis datos a la nueva dirección</button>
+      <button type="button" id="archivo" class="secundario">Guardar mis datos en un archivo</button>
+    </div>
+    <p class="nota">Se copian: en esta dirección no se borra nada.</p>
+    <p id="aviso" role="status"></p>
+  </section>
+
+  <section id="con-zonas" hidden>
+    <h2>Relieve para usar sin conexión</h2>
+    <p>Tenías guardado el de <span id="zonas"></span>. No se puede pasar. Para volver a tenerlo, calcula en la dirección nueva el mapa de cobertura de esa zona: el relieve se guarda solo.</p>
+  </section>
+
+  <p><a class="boton" id="abrir" href="https://radioenlace.jaimakes.com/">Abrir Radioenlace PtP</a></p>
+
+  <section>
+    <h2>Si la tienes instalada</h2>
+    <ol>
+      <li id="paso-archivo" hidden>Pulsa aquí «Guardar mis datos en un archivo».</li>
+      <li>Abre <a href="https://radioenlace.jaimakes.com/">radioenlace.jaimakes.com</a> en tu navegador e instálala desde allí.</li>
+      <li id="paso-abrir" hidden>En la aplicación nueva, entra en Descargas, pulsa «Abrir proyecto…» y elige el archivo.</li>
+      <li>Cuando compruebes que todo está, quita el icono antiguo.</li>
+    </ol>
+  </section>
+</main>
+<script type="module" src="mudanza.js"></script>
+</body>
+</html>

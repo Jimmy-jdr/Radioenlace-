@@ -1,0 +1,18 @@
+/* Radioenlace PtP, página de mudanza — © 2026-2027 Jaime Díaz Rodríguez (Jimmy-jdr). Licencia CC BY-NC-SA 4.0 */
+:root { color-scheme: light dark; --fondo: #eef1ee; --texto: #14212a; --suave: #56656e; --acento: #1257d6; --sobre: #fff; --borde: #c3ccc8; --foco: #14212a; }
+@media (prefers-color-scheme: dark) { :root { --fondo: #0c1316; --texto: #e5edf0; --suave: #9db0b8; --acento: #6aa8ff; --sobre: #08161d; --borde: #2a3940; --foco: #e5edf0; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 1.06rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 38rem; margin: 0 auto; padding: 2rem 1.1rem 3rem; }
+img { border-radius: 16px; }
+h1 { font-size: 1.9rem; line-height: 1.15; margin: 1rem 0 .5rem; }
+h2 { font-size: 1.2rem; margin: 0 0 .4rem; }
+p { margin: .5rem 0; } ol { padding-left: 1.3rem; } li { margin: .35rem 0; }
+section { border-top: 1px solid var(--borde); margin-top: 1.5rem; padding-top: 1.2rem; }
+a { color: var(--acento); } .nota { color: var(--suave); font-size: .95rem; }
+main > p:has(.boton) { margin: 1.1rem 0; }
+.botones { display: flex; flex-wrap: wrap; gap: .6rem; margin: .9rem 0; }
+button, .boton { display: inline-block; min-height: 44px; padding: .6rem 1rem; border: 2px solid var(--acento); border-radius: 10px; background: var(--acento); color: var(--sobre); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.secundario { background: transparent; color: var(--acento); }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
